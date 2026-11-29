@@ -1651,7 +1651,7 @@ async function dailyJoin(ws, m) {
   if (!A.prof) return err(ws, 'Задача дня доступна игрокам из Telegram');
   if (ws.readyState !== 1 || ws.R) return;
   const R0 = Object.values(rooms).find(R => R.daily && R.daily.uid === A.uid && !R.over);   // перезагрузили страницу посреди задачи
-  if (R0) return ws.send(JSON.stringify({ ev: 'matched', room: R0.code }));
+  if (R0) return reattach(ws, R0, A.uid);
   if (await CL.dailyDoneBy(A.uid)) return err(ws, 'Вы уже прошли задачу дня. Новая будет завтра!');
   A.cl = await CL.get(A.uid, { name: A.prof.name, photo: A.prof.photo }).catch(() => null);
   const code = rcode(5), R = rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: g,
@@ -2324,6 +2324,16 @@ const MM_BOT = +process.env.MM_BOT_MS || 20000;
 const MM = { durak: { max: 4, fill: 3 }, chess: { max: 2, fill: 2 }, billiards: { max: 2, fill: 2 }, bowling: { max: 4, fill: 2 }, mafia: { max: 12, fill: 7 }, eye: { max: 6, fill: 3 }, rainbow: { max: 4, fill: 4 }, checkers: { max: 2, fill: 2 }, sea: { max: 2, fill: 2 }, nardy: { max: 2, fill: 2 }, croc: { max: 6, fill: 3 } };
 const MMQ = { durak: [], chess: [], mafia: [], billiards: [], bowling: [], eye: [], rainbow: [], checkers: [], sea: [], nardy: [], croc: [] };
 function mmLeave(ws) { const Q = MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => e.ws === ws); if (k >= 0) Q.splice(k, 1); } ws.q = null; }
+// игрок уже за этим столом (приложение закрыли и открыли снова): подключаем новое соединение к его месту
+function reattach(ws, R, uid) {
+  const p = R.players.find(q => q.uid === uid && !q.bot);
+  if (!p || p.left) return err(ws, 'Вы покинули эту партию. Дождитесь ее окончания.');
+  const o = p.ws; p.ws = ws; ws.p = p; ws.R = R; ws.quid = uid; clearTimeout(R.gc); R.idleKey = null;
+  if (p.off) { clearTimeout(p.tm); p.off = false; sys(R, p.name + ' вернулся'); }
+  if (o && o !== ws) o.close();
+  ws.send(JSON.stringify({ ev: 'matched', room: R.code }));
+  send(R);
+}
 async function mmJoin(ws, m) {
   if (ws.R || ws.q) return;
   const g = gameOf(m); let A;
@@ -2332,7 +2342,7 @@ async function mmJoin(ws, m) {
   if (ws.readyState !== 1 || ws.R || ws.q) return;
   // уже играет в этой игре (например, приложение перезапустилось посреди партии): возвращаем за тот же стол
   const R0 = Object.values(rooms).find(R => R.game === g && R.started && !R.over && R.players.some(p => p.uid === A.uid && !p.left && !p.bot));
-  if (R0) return ws.send(JSON.stringify({ ev: 'matched', room: R0.code }));
+  if (R0) return reattach(ws, R0, A.uid);
   for (const e of MMQ[g].filter(e => e.uid === A.uid)) { mmLeave(e.ws); err(e.ws, 'Поиск продолжается в другом окне'); }
   ws.q = g; ws.quid = A.uid; CL.touch(A.uid);
   MMQ[g].push({ ws, A, uid: A.uid, name: String(m.name || 'Игрок').slice(0, 12), r: A.prof ? A.prof.rating : RT.ELO.bot[g], t: Date.now() - Math.max(0, Math.min(+m.since || 0, 60000)) });
