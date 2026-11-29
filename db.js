@@ -4,7 +4,7 @@ const fs = require('fs'), crypto = require('crypto');
 // Рейтинг начинается с 0. Профили со старой шкалой (старт 800) переводятся: из рейтинга вычитается 800,
 // то есть каждый сохраняет то, что заработал сверх старта. Отметка rv: 2 значит «уже переведён»,
 // а прежнее значение остаётся в поле rating_old на случай отката.
-const START = 0, OLD_START = 800, RV = 2, COLS = { durak: 'players', chess: 'chess_players', mafia: 'mafia_players', billiards: 'billiards_players', bowling: 'bowling_players', eye: 'eye_players', rainbow: 'rainbow_players' };
+const START = 0, OLD_START = 800, RV = 2, COLS = { durak: 'players', chess: 'chess_players', mafia: 'mafia_players', billiards: 'billiards_players', bowling: 'bowling_players', eye: 'eye_players', rainbow: 'rainbow_players', checkers: 'checkers_players', sea: 'sea_players', nardy: 'nardy_players', croc: 'croc_players' };
 let cols = null, mem = {}, fsx = null, FV = null;
 const FILE = process.env.DATA_FILE || 'data.json';
 
@@ -28,7 +28,7 @@ if (!cols) {
   console.log('Firestore не подключен: рейтинг хранится в файле и пропадет при перезапуске на Render.');
 }
 const flush = () => { if (!cols) try { fs.writeFileSync(FILE, JSON.stringify(mem)); } catch {} };
-const fresh = (uid, name, photo, game) => ({ uid, name, photo, game, rating: START, rv: RV, games: 0, wins: 0, losses: 0, streak: 0, since: Date.now(), ...(game == 'chess' ? { draws: 0 } : {}), ...(game == 'bowling' ? { best: 0 } : {}) });
+const fresh = (uid, name, photo, game) => ({ uid, name, photo, game, rating: START, rv: RV, games: 0, wins: 0, losses: 0, streak: 0, since: Date.now(), ...(game == 'chess' || game == 'checkers' ? { draws: 0 } : {}), ...(game == 'bowling' ? { best: 0 } : {}) });
 const key = (uid, game) => game + ':' + uid;
 
 // перевод со старой шкалы; возвращает true, если профиль изменился
@@ -51,7 +51,7 @@ async function getUser(uid, name, photo, game = 'durak') {
 async function saveUser(p) {
   const game = p.game || 'durak';
   const f = { rating: p.rating, rv: RV, games: p.games, wins: p.wins, losses: p.losses, streak: p.streak };
-  if (game == 'chess') f.draws = p.draws || 0;
+  if (game == 'chess' || game == 'checkers') f.draws = p.draws || 0;
   if (game == 'bowling') f.best = p.best || 0;   // лучший счёт за игру
   if (cols) return cols[game].doc(p.uid).update(f).catch(e => console.error('db save:', e.message));
   mem[key(p.uid, game)] = { ...mem[key(p.uid, game)], ...f }; flush();

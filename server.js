@@ -4,7 +4,11 @@ const db = require('./db');
 const CL = require('./club.js');   // общий профиль клуба: фишки, задания, неделя, коллекция, приглашения
 const BL = require('./billiards.js');
 const BW = require('./bowling.js');
-const RT = require('./rating.js');   // общий рейтинг по Эло для всех игр   // боулинг: физика и счёт, этот же файл грузит браузер
+const RT = require('./rating.js');
+const CK = require('./checkers.js');   // шашки: правила и компьютер
+const SB = require('./seabattle.js');
+const NR = require('./nardy.js');      // нарды: правила и компьютер
+const CW = require('./crocwords.js');  // «Крокодил»: слова  // морской бой: расстановка, выстрелы, компьютер   // общий рейтинг по Эло для всех игр   // боулинг: физика и счёт, этот же файл грузит браузер
 const { Chess } = require('./chess-lib.js');   // правила шахмат: chess.js, положен в проект целиком
 
 // ---------- Telegram-бот: кнопка «Играть» по /start (через webhook) ----------
@@ -19,7 +23,7 @@ const tgJ = (m, b) => fetch(`https://api.telegram.org/bot${TOKEN}/${m}`, {
 // Ссылки на игры внутри Telegram (Mini App в @BotFather): по ним открывается нужная игра, startapp передаёт код комнаты
 // и того, кто позвал (например K7QX-u12345). Имя бота уточняется при запуске через getMe.
 let BOT = process.env.BOT_USERNAME || 'duraktelega_bot';
-const APPS = { durak: 'durakvtelege', chess: 'chess', mafia: 'mafia', billiards: 'billiards', bowling: 'bowling', eye: 'eye', rainbow: 'rainbow' };
+const APPS = { durak: 'durakvtelege', chess: 'chess', mafia: 'mafia', billiards: 'billiards', bowling: 'bowling', eye: 'eye', rainbow: 'rainbow', checkers: 'checkers', sea: 'seabattle', nardy: 'nardy', croc: 'croc' };
 const appLink = (g, sp) => `https://t.me/${BOT}/${APPS[g] || APPS.durak}` + (sp ? '?startapp=' + sp : '');
 const ADMINS = String(process.env.ADMIN_ID || '').split(/[\s,]+/).filter(Boolean);   // кто видит /stats
 const escH = s => String(s).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -28,6 +32,10 @@ const KB_D = APP_URL ? { inline_keyboard: [[{ text: '🃏 Играть в дур
 const KB_M = APP_URL ? { inline_keyboard: [[{ text: '🔪 Играть в мафию', web_app: { url: APP_URL + '/mafia' } }], [{ text: '📖 Правила', callback_data: 'rules_mafia' }]] } : undefined;
 const KB_B = APP_URL ? { inline_keyboard: [[{ text: '🎱 Играть в бильярд', web_app: { url: APP_URL + '/billiards' } }], [{ text: '📖 Правила', callback_data: 'rules_billiards' }]] } : undefined;
 const KB_C = APP_URL ? { inline_keyboard: [[{ text: '♞ Играть в шахматы', web_app: { url: APP_URL + '/chess' } }], [{ text: '📖 Правила', callback_data: 'rules_chess' }]] } : undefined;
+const KB_N = APP_URL ? { inline_keyboard: [[{ text: '🎲 Играть в нарды', web_app: { url: APP_URL + '/nardy' } }], [{ text: '📖 Правила', callback_data: 'rules_nardy' }]] } : undefined;
+const KB_Z = APP_URL ? { inline_keyboard: [[{ text: '🐊 Играть в «Крокодил»', web_app: { url: APP_URL + '/croc' } }], [{ text: '📖 Правила', callback_data: 'rules_croc' }]] } : undefined;
+const KB_K = APP_URL ? { inline_keyboard: [[{ text: '⛀ Играть в шашки', web_app: { url: APP_URL + '/checkers' } }], [{ text: '📖 Правила', callback_data: 'rules_checkers' }]] } : undefined;
+const KB_S = APP_URL ? { inline_keyboard: [[{ text: '⚓ Играть в морской бой', web_app: { url: APP_URL + '/sea' } }], [{ text: '📖 Правила', callback_data: 'rules_sea' }]] } : undefined;
 const KB_R = APP_URL ? { inline_keyboard: [[{ text: '🌈 Играть в «Радугу»', web_app: { url: APP_URL + '/rainbow' } }], [{ text: '📖 Правила', callback_data: 'rules_rainbow' }]] } : undefined;
 const KB_E = APP_URL ? { inline_keyboard: [[{ text: '👀 Играть в «Зоркий глаз»', web_app: { url: APP_URL + '/eye' } }], [{ text: '📖 Правила', callback_data: 'rules_eye' }]] } : undefined;
 const KB_W = APP_URL ? { inline_keyboard: [[{ text: '🎳 Играть в боулинг', web_app: { url: APP_URL + '/bowling' } }], [{ text: '📖 Правила', callback_data: 'rules_bowling' }]] } : undefined;
@@ -188,6 +196,107 @@ const RULES_E = `📖 <b>ПРАВИЛА «ЗОРКОГО ГЛАЗА»</b>
 🏆 Когда колода из 30 карточек закончится, побеждает тот, у кого больше всех.
 
 <b>Рейтинг</b> по системе Эло: каждый с каждым по числу карточек, новичок начинает с 0, за победу над сильными дают больше. Первые 20 игр рейтинг меняется быстрее.`;
+const CARD_N = `🎲 <b>НАРДЫ</b>
+𝗟𝗢𝗡𝗚 𝗡𝗔𝗥𝗗𝗬 · 𝟭 𝗩𝗦 𝟭
+
+<i>Длинные нарды: проведите все 15 шашек по кругу в дом и выбросьте их первым.</i>
+
+<blockquote>🎲 Партия с другом или с компьютером
+✨ Кости бросаются сами, ходы подсвечиваются
+⏱ Минута на ход
+🏅 Свой рейтинг и ранги: от Новичка до Султана</blockquote>
+
+${WAIT}`;
+const RULES_N = `📖 <b>ПРАВИЛА НАРД</b>
+𝗟𝗢𝗡𝗚 𝗡𝗔𝗥𝗗𝗬
+
+<blockquote>🎲 У каждого 15 шашек на своей «голове». Оба игрока ходят в одну сторону, против часовой стрелки.
+➡️ Бросаются две кости: шашки ходят на выпавшие числа, одной шашкой или двумя. Дубль играется четыре раза.
+🚫 Ставить шашку на пункт, где стоит шашка соперника, нельзя. Бить шашки в длинных нардах нельзя.
+👑 С головы за ход можно снять только одну шашку. Исключение — первый ход дублем 6, 4 или 3: тогда две.</blockquote>
+
+🧱 <b>Заграждение:</b> нельзя ставить 6 своих шашек на пункты подряд, если впереди них нет ни одной шашки соперника.
+🎯 Кости нужно сыграть полностью, если это возможно. Если можно сыграть только одну — играется большая.
+🏠 <b>Дом:</b> последняя четверть доски. Когда все 15 шашек дома, их выбрасывают с доски по выпавшим числам.
+🏆 <b>Победа:</b> кто первым выбросил все шашки. Если соперник не успел выбросить ни одной — это <b>марс</b>.
+⏱ На ход минута: не успели, ход доиграется сам. Три раза подряд — поражение.
+
+<b>Рейтинг</b> по системе Эло: новичок начинает с 0, за победу над сильным дают больше. Партии с компьютером тоже идут в зачёт.`;
+const CARD_Z = `🐊 <b>КРОКОДИЛ</b>
+𝗗𝗥𝗔𝗪 & 𝗚𝗨𝗘𝗦𝗦 · 𝟮–𝟴 𝗣𝗟𝗔𝗬𝗘𝗥𝗦
+
+<i>Рисуйте загаданное слово пальцем — друзья угадывают в чате, пока идёт время.</i>
+
+<blockquote>🎨 Холст, 12 цветов, ластик и отмена
+⚡ Угадал быстрее — больше очков
+🤖 Компьютер угадывает и сам рисует загадки
+🏅 Свой рейтинг и ранги: от Каракули до Шедевра</blockquote>
+
+${WAIT}`;
+const RULES_Z = `📖 <b>ПРАВИЛА «КРОКОДИЛА»</b>
+𝗗𝗥𝗔𝗪 & 𝗚𝗨𝗘𝗦𝗦
+
+<blockquote>🎨 Игроки рисуют по очереди. Художник выбирает одно из трёх слов: лёгкое, среднее или сложное — и рисует его.
+✍️ Буквы и цифры рисовать нельзя, писать слово в чат тоже: сервер такие подсказки не пропустит.
+💬 Остальные пишут догадки в чат. Верный ответ никто не увидит, все узнают только, что вы угадали.
+🔤 Сколько букв в слове, видно сразу. Через половину времени откроется буква, ближе к концу — ещё одна.</blockquote>
+
+⚡ <b>Очки:</b> угадали быстрее — больше очков, первому бонус. Сложное слово дороже. Художник получает очки за каждого, кто угадал.
+⏱ На рисунок 80 секунд. Каждый рисует по разу, а если игроков двое или трое — по два раза.
+🏆 Побеждает тот, у кого больше всех очков.
+🤖 Компьютер тоже играет: угадывает, когда рисунок уже есть, а сам «рисует» эмодзи, который проявляется по частям.
+
+<b>Рейтинг</b> по системе Эло: считается место в игре и сила соперников.`;
+const CARD_K = `⛀ <b>ШАШКИ</b>
+𝗥𝗨𝗦𝗦𝗜𝗔𝗡 𝗗𝗥𝗔𝗨𝗚𝗛𝗧𝗦 · 𝟭 𝗩𝗦 𝟭
+
+<i>Русские шашки: бить обязательно, дамка ходит на любое расстояние.</i>
+
+<blockquote>⛀ Партия с другом или с компьютером
+🎯 Подсветка ходов и обязательных взятий
+⏱ Минута на ход
+🏅 Свой рейтинг и ранги: от Новичка до Гроссмейстера</blockquote>
+
+${WAIT}`;
+const RULES_K = `📖 <b>ПРАВИЛА ШАШЕК</b>
+𝗥𝗨𝗦𝗦𝗜𝗔𝗡 𝗗𝗥𝗔𝗨𝗚𝗛𝗧𝗦
+
+<blockquote>⛀ У каждого 12 шашек на тёмных клетках. Первыми ходят белые.
+↗️ Простая шашка ходит по диагонали вперёд на одну клетку.
+⚔️ Бить обязательно: перепрыгните шашку соперника на свободную клетку за ней. Простая бьёт и вперёд, и назад.
+🔗 Если после взятия можно бить дальше, серию нужно продолжить до конца.</blockquote>
+
+👑 <b>Дамка:</b> шашка, дошедшая до последнего ряда. Ходит и бьёт по диагонали на любое расстояние. Если простая доходит до последнего ряда во время боя, она сразу бьёт дальше уже как дамка.
+🏆 <b>Победа:</b> у соперника не осталось шашек или ходов.
+🤝 <b>Ничья:</b> 30 ходов подряд одними дамками без взятий или позиция повторилась трижды.
+⏱ На ход минута: не успели, ход сделается сам. Три раза подряд — поражение.
+
+<b>Рейтинг</b> по системе Эло: новичок начинает с 0, за победу над сильным дают больше. Партии с компьютером тоже идут в зачёт.`;
+const CARD_S = `⚓ <b>МОРСКОЙ БОЙ</b>
+𝗡𝗔𝗩𝗔𝗟 𝗕𝗔𝗧𝗧𝗟𝗘 · 𝟭 𝗩𝗦 𝟭
+
+<i>Найдите и потопите вражеский флот раньше, чем он потопит ваш.</i>
+
+<blockquote>🚢 Флот: линкор, 2 крейсера, 3 эсминца, 4 катера
+🔀 Расстановка в одно касание
+🎯 Попал — стреляй ещё
+🏅 Свой рейтинг и ранги: от Юнги до Адмирала</blockquote>
+
+${WAIT}`;
+const RULES_S = `📖 <b>ПРАВИЛА МОРСКОГО БОЯ</b>
+𝗡𝗔𝗩𝗔𝗟 𝗕𝗔𝗧𝗧𝗟𝗘
+
+<blockquote>🗺 Поле 10×10. Флот: 1 линкор (4 клетки), 2 крейсера (3), 3 эсминца (2), 4 катера (1).
+🚫 Корабли не касаются друг друга даже углами.
+🔀 Расстановка готова сразу, её можно перемешать сколько угодно раз, затем «В бой!».</blockquote>
+
+🎯 Стреляйте по клеткам поля соперника по очереди.
+💥 <b>Попал</b> или <b>потопил</b>: стреляйте ещё раз. <b>Мимо</b>: ход соперника.
+🌊 Клетки вокруг потопленного корабля отмечаются сами, стрелять туда незачем.
+🏆 Кто первым потопил весь флот соперника, тот победил.
+⏱ На выстрел 30 секунд: не успели, выстрел будет наугад. Три раза подряд — поражение.
+
+<b>Рейтинг</b> по системе Эло: новичок начинает с 0, за победу над сильным дают больше. Партии с компьютером тоже идут в зачёт.`;
 const CARD_R = `🌈 <b>РАДУГА</b>
 𝗖𝗢𝗟𝗢𝗥 𝗖𝗔𝗥𝗗𝗦 · 𝟮–𝟲 𝗣𝗟𝗔𝗬𝗘𝗥𝗦
 
@@ -237,14 +346,19 @@ const TIPS = {
   tip_chess: '♞ Мат королю выигрывает партию. Есть рокировка, взятие на проходе и превращение пешки. Ничья: пат, повтор, 50 ходов. Упало время: поражение. Нажмите фигуру, затем клетку с точкой.',
   tip_mafia: '🔪 Ночью мафия убивает, доктор лечит, комиссар проверяет. Днем город обсуждает и голосует. Мирные побеждают, изгнав всю мафию, мафия: когда ее не меньше остальных.',
   tip_billiards: '🎱 Забейте все шары своей группы (цельные 1–7 или полосатые 9–15), затем восьмерку. Фол: биток в лузе, нет касания или борта. После фола шар в руке у соперника.',
+  tip_nardy: '🎲 Длинные нарды: 15 шашек с головы по кругу в дом и с доски. Бить нельзя, на занятый соперником пункт вставать нельзя. С головы — одна шашка за ход. Кто первым выбросил все шашки, тот победил.',
+  tip_croc: '🐊 Художник рисует слово, остальные угадывают в чате. Угадал быстрее — больше очков, художнику — очки за каждого угадавшего. Буквы рисовать нельзя.',
+  tip_checkers: '⛀ Простая ходит вперёд по диагонали, бьёт вперёд и назад. Бить обязательно, серию взятий доводят до конца. Дамка ходит и бьёт на любое расстояние. Нет шашек или ходов: поражение.',
+  tip_sea: '⚓ Флот 4-3-3-2-2-2-1-1-1-1, корабли не касаются. Стреляйте по очереди: попал или потопил — стреляйте ещё. Кто первым потопил весь флот, тот победил.',
   tip_rainbow: '🌈 Кладите карту того же цвета или значения, «Радугу» можно всегда. +2 и +4: сосед берёт карты и пропускает ход. Оставляя одну карту, нажмите «Последняя!». Первый без карт победил.',
   tip_eye: '👀 У любых двух карточек ровно одна общая картинка. Найдите её на своей карточке и в центре и нажмите первым: центральная карточка ваша. Ошибка: пауза 1,5 с. Больше карточек, победа.',
   tip_bowling: '🎳 10 фреймов по 2 броска. Страйк: 10 + два следующих броска, спэр: 10 + следующий. Цельтесь в «карман» между 1-й и 3-й кеглей. Зажмите «Бросок» и отпустите.'
 };
 // полные правила каждой игры: их присылает бот и показывает приложение (окно 📖)
-const RULES_BY = { durak: RULES, chess: RULES_C, mafia: RULES_M, billiards: RULES_B, bowling: RULES_W, eye: RULES_E, rainbow: RULES_R };
+const RULES_BY = { durak: RULES, chess: RULES_C, mafia: RULES_M, billiards: RULES_B, bowling: RULES_W, eye: RULES_E, rainbow: RULES_R, checkers: RULES_K, sea: RULES_S, nardy: RULES_N, croc: RULES_Z };
 // Меню игр на /start: одна картинка с панелью на каждую игру + кнопки. Правила показываются всплывающим окошком (как подсказка).
-const menuCap = () => `<b>ИГРОВОЙ КЛУБ</b>
+const menuCap = () => `✨ <b>KWAZAR GAMES</b>
+<i>Игры в телеге с друзьями</i>
 Нажмите <b>🎮 Открыть клуб</b>: все игры карточками, правила, задания и турнир недели на одном экране. Или сразу выберите игру кнопкой ниже, 📖 коротко покажет правила.
 
 ⚡ В клубе: быстрый подбор соперника, задача дня, лиги недели, турнир выходных по субботам, друзья, медали и задания с фишками.
@@ -259,7 +373,11 @@ const MENU_KB = APP_URL ? { inline_keyboard: [
   [{ text: '🎱 Бильярд', web_app: { url: APP_URL + '/billiards' } }, { text: '📖 Правила', callback_data: 'tip_billiards' }],
   [{ text: '🎳 Боулинг', web_app: { url: APP_URL + '/bowling' } }, { text: '📖 Правила', callback_data: 'tip_bowling' }],
   [{ text: '👀 Зоркий глаз', web_app: { url: APP_URL + '/eye' } }, { text: '📖 Правила', callback_data: 'tip_eye' }],
-  [{ text: '🌈 Радуга', web_app: { url: APP_URL + '/rainbow' } }, { text: '📖 Правила', callback_data: 'tip_rainbow' }]] } : undefined;
+  [{ text: '🌈 Радуга', web_app: { url: APP_URL + '/rainbow' } }, { text: '📖 Правила', callback_data: 'tip_rainbow' }],
+  [{ text: '⛀ Шашки', web_app: { url: APP_URL + '/checkers' } }, { text: '📖 Правила', callback_data: 'tip_checkers' }],
+  [{ text: '⚓ Морской бой', web_app: { url: APP_URL + '/sea' } }, { text: '📖 Правила', callback_data: 'tip_sea' }],
+  [{ text: '🎲 Нарды', web_app: { url: APP_URL + '/nardy' } }, { text: '📖 Правила', callback_data: 'tip_nardy' }],
+  [{ text: '🐊 Крокодил', web_app: { url: APP_URL + '/croc' } }, { text: '📖 Правила', callback_data: 'tip_croc' }]] } : undefined;
 let MENU_ID = null;   // file_id картинки: после первой отправки Telegram хранит ее у себя
 async function sendMenu(chat) {
   try {
@@ -285,6 +403,10 @@ const INL = {
   chess: { kw: /шах|chess/, title: '♞ Сыграем в шахматы?', desc: 'Партия один на один с часами', btn: '♞ Сесть за доску', text: c => `♞ <b>Сыграем в шахматы?</b>\nКомната <code>${c}</code>: кто первым нажмёт кнопку, тот и соперник.` },
   mafia: { kw: /маф|mafia/, title: '🔪 Сыграем в мафию?', desc: 'От 5 игроков, недостающих заменят боты', btn: '🔪 Войти в город', text: c => `🔪 <b>Сыграем в мафию?</b>\nГород <code>${c}</code> ждёт жителей. Чем больше людей, тем интереснее, недостающих заменят боты.` },
   billiards: { kw: /бил|пул|pool|бильярд/, title: '🎱 Сыграем в бильярд?', desc: 'Американка на 8 шаров, один на один', btn: '🎱 К столу', text: c => `🎱 <b>Сыграем в бильярд?</b>\nСтол <code>${c}</code> накрыт, кий ждёт. Нажмите кнопку, чтобы разбить пирамиду.` },
+  nardy: { kw: /нард|кост|backgammon|nard/, title: '🎲 Сыграем в нарды?', desc: 'Длинные нарды один на один', btn: '🎲 За доску', text: c => `🎲 <b>Сыграем в нарды?</b>\nДоска <code>${c}</code> расставлена: кто первым нажмёт кнопку, тот и соперник.` },
+  croc: { kw: /крокод|рису|угада|croc|draw/, title: '🐊 Сыграем в «Крокодил»?', desc: 'Рисуем и угадываем слова', btn: '🐊 Играть', text: c => `🐊 <b>Сыграем в «Крокодил»?</b>\nКомната <code>${c}</code>: рисуем по очереди, остальные угадывают. Заходите все!` },
+  checkers: { kw: /шаш|дамк|checker|draught/, title: '⛀ Сыграем в шашки?', desc: 'Русские шашки один на один', btn: '⛀ За доску', text: c => `⛀ <b>Сыграем в шашки?</b>\nДоска <code>${c}</code> расставлена: кто первым нажмёт кнопку, тот и соперник.` },
+  sea: { kw: /морск|бой|флот|корабл|sea|battle/, title: '⚓ Сыграем в морской бой?', desc: 'Найди и потопи флот соперника', btn: '⚓ В бой', text: c => `⚓ <b>Сыграем в морской бой?</b>\nАкватория <code>${c}</code>: расставьте флот и потопите корабли соперника первым.` },
   rainbow: { kw: /радуг|цвет|уно|uno|rainbow|сброс/, title: '🌈 Сыграем в «Радугу»?', desc: 'Карты на сброс: цвет к цвету, +2 и +4, до 6 игроков', btn: '🌈 За стол', text: c => `🌈 <b>Сыграем в «Радугу»?</b>\nСтол <code>${c}</code>: цвет к цвету, число к числу, и не забудьте крикнуть «Последняя!». До 6 игроков, пустые места займут боты.` },
   eye: { kw: /глаз|зорк|пар|карт|eye/, title: '👀 Сыграем в «Зоркий глаз»?', desc: 'Кто первым найдёт одинаковую картинку, 2–6 игроков', btn: '👀 Играть', text: c => `👀 <b>Сыграем в «Зоркий глаз»?</b>\nСтол <code>${c}</code>: кто быстрее найдёт одинаковую картинку на двух карточках? До 6 игроков, можно с детьми.` },
   bowling: { kw: /боул|кегл|bowl/, title: '🎳 Сыграем в боулинг?', desc: 'До 4 игроков, 10 фреймов, страйки', btn: '🎳 На дорожку', text: c => `🎳 <b>Сыграем в боулинг?</b>\nДорожка <code>${c}</code> свободна, до 4 игроков. Нажмите кнопку и выбирайте шар.` }
@@ -305,10 +427,10 @@ function inlineAnswer(q) {
 // в группе кнопки web_app запрещены, поэтому ссылки вида t.me/бот/игра?startapp=КОД: все, кто нажал, садятся за один стол
 const groupInvite = (chat, g, from) => { const code = rcode(); return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: INL[g].text(code), reply_markup: { inline_keyboard: [[{ text: INL[g].btn, url: appLink(g, code + (from ? '-u' + from : '')) }]] } }); };
 function groupMenu(chat, from) {
-  const b = g => ({ text: INL[g].title.split(' ')[0] + ' ' + ({ durak: 'Дурак', chess: 'Шахматы', mafia: 'Мафия', billiards: 'Бильярд', bowling: 'Боулинг', eye: 'Зоркий глаз', rainbow: 'Радуга' })[g], url: appLink(g, rcode() + (from ? '-u' + from : '')) });
+  const b = g => ({ text: INL[g].title.split(' ')[0] + ' ' + ({ durak: 'Дурак', chess: 'Шахматы', mafia: 'Мафия', billiards: 'Бильярд', bowling: 'Боулинг', eye: 'Зоркий глаз', rainbow: 'Радуга', checkers: 'Шашки', sea: 'Морской бой', nardy: 'Нарды', croc: 'Крокодил' })[g], url: appLink(g, rcode() + (from ? '-u' + from : '')) });
   return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML',
-    text: '🎲 <b>Игровой клуб в вашем чате</b>\nВыберите игру: каждая кнопка открывает отдельный стол, и все, кто нажмёт её, играют вместе.\n\nКоманды: /durak /chess /mafia /billiards /bowling /eye /rainbow',
-    reply_markup: { inline_keyboard: [[b('durak'), b('chess')], [b('mafia'), b('billiards')], [b('bowling'), b('eye')], [b('rainbow')]] } });
+    text: '🎲 <b>Kwazar Games в вашем чате</b>\nВыберите игру: каждая кнопка открывает отдельный стол, и все, кто нажмёт её, играют вместе.\n\nКоманды: /durak /chess /mafia /billiards /bowling /eye /rainbow /checkers /seabattle /nardy /croc',
+    reply_markup: { inline_keyboard: [[b('durak'), b('chess')], [b('mafia'), b('billiards')], [b('bowling'), b('eye')], [b('rainbow'), b('checkers')], [b('sea'), b('nardy')], [b('croc')]] } });
 }
 async function onUpdate(u) {
   const msg = (chat, text, kb) => tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text, reply_markup: kb, disable_web_page_preview: true });
@@ -333,17 +455,21 @@ async function onUpdate(u) {
     else if (cb.data == 'rules_bowling') msg(ch, RULES_W, KB_W);
     else if (cb.data == 'rules_eye') msg(ch, RULES_E, KB_E);
     else if (cb.data == 'rules_rainbow') msg(ch, RULES_R, KB_R);
+    else if (cb.data == 'rules_checkers') msg(ch, RULES_K, KB_K);
+    else if (cb.data == 'rules_sea') msg(ch, RULES_S, KB_S);
+    else if (cb.data == 'rules_nardy') msg(ch, RULES_N, KB_N);
+    else if (cb.data == 'rules_croc') msg(ch, RULES_Z, KB_Z);
     else if (cb.data == 'rules_durak' || cb.data == 'rules') msg(ch, RULES, KB_D);
     return;
   }
   const m = u.message; if (!m || !m.text) return;
   const cm = /^\/([a-z]+)(?:@(\w+))?/i.exec(m.text); if (!cm) return;
   if (cm[2] && cm[2].toLowerCase() !== BOT.toLowerCase()) return;   // команда другому боту
-  const c = cm[1].toLowerCase(), id = m.chat.id, from = m.from && m.from.id;
+  const c0 = cm[1].toLowerCase(), c = c0 === 'seabattle' ? 'sea' : c0, id = m.chat.id, from = m.from && m.from.id;
   if (m.chat.type !== 'private') {   // группа
     if (GAMES.includes(c)) { CL.stat('group'); return groupInvite(id, c, from); }
     if (c == 'start' || c == 'menu' || c == 'play') return groupMenu(id, from);
-    if (c == 'rules' || c == 'help') return msg(id, RULES).then(() => msg(id, RULES_C)).then(() => msg(id, RULES_M)).then(() => msg(id, RULES_B)).then(() => msg(id, RULES_W)).then(() => msg(id, RULES_E)).then(() => msg(id, RULES_R));
+    if (c == 'rules' || c == 'help') return msg(id, RULES).then(() => msg(id, RULES_C)).then(() => msg(id, RULES_M)).then(() => msg(id, RULES_B)).then(() => msg(id, RULES_W)).then(() => msg(id, RULES_E)).then(() => msg(id, RULES_R)).then(() => msg(id, RULES_K)).then(() => msg(id, RULES_S)).then(() => msg(id, RULES_N)).then(() => msg(id, RULES_Z));
     return;
   }
   if (c == 'start' || c == 'menu' || c == 'play') { if (from) CL.markPM('tg' + from, true, { name: String(m.from.first_name || 'Игрок').slice(0, 24) }).catch(() => {}); return sendMenu(id); }
@@ -354,7 +480,11 @@ async function onUpdate(u) {
   if (c == 'bowling') return msg(id, CARD_W, KB_W);
   if (c == 'eye') return msg(id, CARD_E, KB_E);
   if (c == 'rainbow') return msg(id, CARD_R, KB_R);
-  if (c == 'rules' || c == 'help') return msg(id, RULES, KB_D).then(() => msg(id, RULES_C, KB_C)).then(() => msg(id, RULES_M, KB_M)).then(() => msg(id, RULES_B, KB_B)).then(() => msg(id, RULES_W, KB_W)).then(() => msg(id, RULES_E, KB_E)).then(() => msg(id, RULES_R, KB_R));
+  if (c == 'checkers') return msg(id, CARD_K, KB_K);
+  if (c == 'sea') return msg(id, CARD_S, KB_S);
+  if (c == 'nardy') return msg(id, CARD_N, KB_N);
+  if (c == 'croc') return msg(id, CARD_Z, KB_Z);
+  if (c == 'rules' || c == 'help') return msg(id, RULES, KB_D).then(() => msg(id, RULES_C, KB_C)).then(() => msg(id, RULES_M, KB_M)).then(() => msg(id, RULES_B, KB_B)).then(() => msg(id, RULES_W, KB_W)).then(() => msg(id, RULES_E, KB_E)).then(() => msg(id, RULES_R, KB_R)).then(() => msg(id, RULES_K, KB_K)).then(() => msg(id, RULES_S, KB_S)).then(() => msg(id, RULES_N, KB_N)).then(() => msg(id, RULES_Z, KB_Z));
   if (c == 'stats') {
     if (!ADMINS.includes(String(from))) return msg(id, ADMINS.length ? 'Эта команда только для владельца клуба.' : `Статистика видна только владельцу. Добавьте на Render переменную <code>ADMIN_ID</code> со значением <code>${from}</code> (это ваш номер в Telegram) и перезапустите сервер.`);
     return msg(id, await CL.statsText(online()));
@@ -422,6 +552,10 @@ const srv = http.createServer((q, r) => {
     r.writeHead(200, { 'content-type': 'application/javascript;charset=utf-8', 'cache-control': 'no-cache' });
     return r.end(fs.readFileSync(path.join(__dirname, 'bowling.js')));
   }
+  if (pth === '/logo.jpg') {   // логотип Kwazar Games для экрана клуба
+    r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400' });
+    return r.end(fs.readFileSync(path.join(__dirname, 'brand', 'kwazar_logo.jpg')));
+  }
   if (pth === '/menu.jpg') {   // картинка меню: из неё экран клуба вырезает карточки игр
     r.writeHead(200, { 'content-type': 'image/jpeg', 'cache-control': 'public, max-age=86400' });
     return r.end(fs.readFileSync(path.join(__dirname, 'menu.jpg')));
@@ -466,7 +600,7 @@ const srv = http.createServer((q, r) => {
 });
 const wss = new WebSocketServer({ server: srv, perMessageDeflate: { threshold: 1024 } });
 const rooms = {};
-const GAMES = ['durak', 'chess', 'mafia', 'billiards', 'bowling', 'eye', 'rainbow'], GN = { durak: 'дурака', chess: 'шахмат', mafia: 'мафии', billiards: 'бильярда', bowling: 'боулинга', eye: '«Зоркого глаза»', rainbow: '«Радуги»' };
+const GAMES = ['durak', 'chess', 'mafia', 'billiards', 'bowling', 'eye', 'rainbow', 'checkers', 'sea', 'nardy', 'croc'], GN = { durak: 'дурака', chess: 'шахмат', mafia: 'мафии', billiards: 'бильярда', bowling: 'боулинга', eye: '«Зоркого глаза»', rainbow: '«Радуги»', checkers: 'шашек', sea: 'морского боя', nardy: 'нард', croc: '«Крокодила»' };
 const gameOf = m => (GAMES.includes(m.game) ? m.game : 'durak');
 // Радио: каждый телефон качает поток сам, через сервер трафик не идет. Список можно менять здесь, без правки приложения.
 const STATIONS = [
@@ -593,6 +727,10 @@ function drop(R, p) { R.mv++; if (R.game === 'chess') return chDrop(R, p);
   if (R.game === 'bowling') return bwDrop(R, p);
   if (R.game === 'eye') return eyDrop(R, p);
   if (R.game === 'rainbow') return rbDrop(R, p);
+  if (R.game === 'checkers') return ckDrop(R, p);
+  if (R.game === 'sea') return sbDrop(R, p);
+  if (R.game === 'nardy') return nrDrop(R, p);
+  if (R.game === 'croc') return crDrop(R, p);
   const i = R.players.indexOf(p); if (i < 0 || p.left) return;
   p.left = true; p.off = false; p.hand = [];
   sys(R, p.name + ' покинул игру');
@@ -612,6 +750,10 @@ function afkTick(R) {
   if (R.game === 'billiards') return blTick(R);
   if (R.game === 'bowling') return bwTick(R);
   if (R.game === 'rainbow') return rbTick(R);
+  if (R.game === 'checkers') return ckTick(R);
+  if (R.game === 'sea') return sbTick(R);
+  if (R.game === 'nardy') return nrTick(R);
+  if (R.game === 'croc') return crTick(R);
   if (R.game === 'eye') return;   // раунды короткие: ждать некого, отключившихся убирает общий таймер
   if (!R.started || R.over) { R.idleKey = null; return; }
   const i = actor(R), p = R.players[i], key = R.mv + ':' + i;
@@ -1572,7 +1714,7 @@ function blDailyShot(R, i, a, p) {
   return true;
 }
 // ---------- друзья: кто где сейчас ----------
-function roomMax(R) { return R.game == 'chess' || R.game == 'billiards' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : 6; }
+function roomMax(R) { return R.game == 'croc' ? CR_MAX : R.game == 'chess' || R.game == 'billiards' || R.game == 'checkers' || R.game == 'sea' || R.game == 'nardy' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : 6; }
 function presence(uid) {
   for (const R of Object.values(rooms)) {
     const p = R.players.find(q => q.uid === uid && !q.bot && !q.left && q.ws && q.ws.readyState === 1);
@@ -1580,6 +1722,506 @@ function presence(uid) {
   }
   for (const [g, Q] of Object.entries(MMQ)) if (Q.some(e => e.uid === uid && e.ws.readyState === 1)) return { g, q: 1 };
   return null;
+}
+
+// ================= ШАШКИ =================
+// Русские шашки (правила в checkers.js). На ход минута: время вышло — ход делается сам, три раза подряд — поражение.
+// Ничья: 30 ходов подряд одними дамками без взятий или трёхкратное повторение позиции.
+const CK_MS = +process.env.CK_MOVE_MS || 60000;
+function ckStart(R) {
+  const again = R.over && R.ck;
+  R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
+  R.players.forEach(p => { p.off = false; clearTimeout(p.tm); });
+  if (R.players.length < 2) { R.started = false; R.over = false; return; }
+  R.col = again && R.col ? [R.col[1], R.col[0]] : (Math.random() < .5 ? ['w', 'b'] : ['b', 'w']);
+  R.ck = { b: CK.start(), turn: 'w', last: null, seq: 0, quiet: 0, reps: {}, over: false, winner: null, reason: '', to: [0, 0], end: Date.now() + CK_MS, caps: { w: 0, b: 0 }, botKey: '', botAt: 0 };
+  R.started = true; R.over = false; R.rres = null; R.mv++;
+  sys(R, `⛀ Игра началась. Белыми играет ${R.players[R.col.indexOf('w')].name}`);
+}
+function ckDo(R, i, mv) {
+  const ck = R.ck, col = R.col[i], wasMan = !CK.isKing(ck.b[mv.path[0]]);
+  ck.b = CK.apply(ck.b, mv); ck.caps[col] += mv.caps.length; ck.seq++; R.mv++;
+  ck.last = { path: mv.path, caps: mv.caps, by: i, king: !!(mv.king && wasMan), seq: ck.seq };
+  ck.turn = CK.other(col); ck.end = Date.now() + CK_MS;
+  ck.quiet = mv.caps.length || wasMan ? 0 : ck.quiet + 1;
+  const kk = CK.key(ck.b, ck.turn); ck.reps[kk] = (ck.reps[kk] || 0) + 1;
+  const opp = ck.turn;
+  if (!CK.moves(ck.b, opp).length) return ckEnd(R, col, ck.b.some(p => CK.colorOf(p) === opp) ? 'blocked' : 'all');
+  if (ck.quiet >= 30) return ckEnd(R, null, 'quiet');
+  if (ck.reps[kk] >= 3) return ckEnd(R, null, 'rep');
+}
+function ckMove(R, i, m) {
+  const ck = R.ck; if (!ck || ck.over || R.over || ck.turn !== R.col[i]) return;
+  const ms = CK.moves(ck.b, R.col[i]), mv = ms[+m.k];
+  if (!mv || !Array.isArray(m.path) || m.path.join() !== mv.path.join()) return;
+  ck.to[i] = 0; ckDo(R, i, mv);
+}
+const CK_RS = { all: 'все шашки соперника сбиты', blocked: 'соперник заперт: ходов нет', quiet: 'ничья: 30 ходов без взятий', rep: 'ничья: позиция повторилась трижды', resign: 'соперник сдался', time: 'соперник не ходит', leave: 'соперник покинул игру' };
+function ckEnd(R, winCol, reason) {
+  const ck = R.ck; if (ck.over) return;
+  ck.over = true; R.over = true; ck.winner = winCol; ck.reason = reason; R.rres = [];
+  const [a, b] = R.players, sa = !winCol ? .5 : (R.col[0] === winCol ? 1 : 0), res = sc => (sc === 1 ? 'win' : sc === 0 ? 'loss' : 'draw');
+  if (ck.seq >= 4) {   // очень короткие партии рейтинг не меняют
+    const ra = rOf(a, 'checkers'), rb = rOf(b, 'checkers');
+    [[a, 0, sa, ra, rb], [b, 1, 1 - sa, rb, ra]].forEach(([p, i, sc, r1, r2]) => { if (!p.prof || p.bot) return; R.rres.push({ i, ...rate(p.prof, RT.duel(p.prof.games, r1, r2, sc), res(sc)) }); });
+    clubEnd(R, [[a, sa], [b, 1 - sa]].map(([p, sc]) => ({ p, res: res(sc) })));
+  }
+  sys(R, winCol ? `🏆 Победили ${winCol === 'w' ? 'белые' : 'чёрные'}: ${R.players[R.col.indexOf(winCol)].name}` : '🤝 ' + CK_RS[reason]);
+}
+function ckDrop(R, p) {
+  if (p.left) return; p.left = true; p.off = false;
+  sys(R, p.name + ' покинул игру');
+  if (R.started && !R.over && R.ck) ckEnd(R, CK.other(R.col[R.players.indexOf(p)]), 'leave');
+}
+function ckMsg(R, i, m) {
+  if (!R.started) {
+    if (m.t == 'bot' && R.players.length < 2) R.players.push(mkBot(R));
+    else if (m.t == 'start' && R.players.length >= 2) ckStart(R);
+    return;
+  }
+  if (R.over) { if (m.t == 'again') ckStart(R); return; }
+  if (m.t == 'move') ckMove(R, i, m);
+  else if (m.t == 'resign') ckEnd(R, CK.other(R.col[i]), 'resign');
+}
+function ckTick(R) {
+  if (!R.started || R.over || !R.ck) return;
+  const ck = R.ck, i = R.col.indexOf(ck.turn), p = R.players[i];
+  if (!p || p.bot || p.left || Date.now() < ck.end) return;
+  if (!p.off && ++ck.to[i] >= 3) { sys(R, `⏱ ${p.name} трижды не сделал ход`); ckEnd(R, CK.other(ck.turn), 'time'); return send(R); }
+  sys(R, `⏱ ${p.name}: время вышло, ход сделан автоматически`);
+  const mv = CK.botMove(ck.b, ck.turn, 1); if (mv) ckDo(R, i, mv);
+  send(R);
+}
+function ckSchedule(R) {
+  const ck = R.ck; if (!R.started || R.over || !ck || ck.over) return;
+  const i = R.col.indexOf(ck.turn), p = R.players[i]; if (!p || !p.bot) return;
+  const key = ck.seq + ':' + ck.turn; if (ck.botKey !== key) { ck.botKey = key; ck.botAt = Date.now() + 700 + Math.random() * 700 + (ck.last ? ck.last.path.length * 180 : 0); }
+  R.tm = setTimeout(() => {
+    if (!R.started || R.over || R.ck !== ck || ck.botKey !== key) return;
+    const mv = CK.botMove(ck.b, ck.turn, 4); if (mv) ckDo(R, i, mv); send(R);
+  }, Math.max(30, ck.botAt - Date.now()));
+}
+function ckState(R, i) {
+  const ck = R.ck, now = Date.now(), playing = R.started && !R.over, my = R.col ? R.col[i] : null;
+  return {
+    game: 'checkers', room: R.code, you: i, host: true, started: R.started, over: R.over, status: playing ? 'play' : (R.over ? 'over' : 'lobby'),
+    col: my, b: ck ? ck.b : CK.start(), turn: ck ? ck.turn : 'w', seq: ck ? ck.seq : 0, last: ck ? ck.last : null,
+    moves: playing && ck.turn === my ? CK.moves(ck.b, my).map(m => ({ p: m.path, c: m.caps })) : [],
+    caps: ck ? ck.caps : { w: 0, b: 0 }, left: playing ? Math.max(0, ck.end - now) : 0, moveMs: CK_MS,
+    winner: ck && ck.over ? (ck.winner ? R.col.indexOf(ck.winner) : -1) : null, reason: ck && ck.over ? ck.reason : '', rres: R.rres || null,
+    players: R.players.map((p, j) => ({
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: p.prof.streak || 0, since: p.prof.since } : null
+    })),
+    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+  };
+}
+
+// ================= МОРСКОЙ БОЙ =================
+// Сначала расстановка (флот ставится сам, можно перемешать, минута на раздумья), потом стрельба по очереди.
+// Попал или потопил: стреляешь ещё. На выстрел 30 секунд: не успел — выстрел наугад, три раза подряд — поражение.
+const SB_MS = +process.env.SB_SHOT_MS || 30000, SB_SETUP = +process.env.SB_SETUP_MS || 60000;
+function sbStart(R) {
+  R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
+  R.players.forEach(p => { p.off = false; clearTimeout(p.tm); });
+  if (R.players.length < 2) { R.started = false; R.over = false; return; }
+  const z = () => new Array(SB.N * SB.N).fill(0);
+  R.sb = { phase: 'setup', ships: [SB.place(), SB.place()], shots: [z(), z()], ready: R.players.map(p => !!p.bot), turn: Math.random() < .5 ? 0 : 1,
+    last: null, seq: 0, end: Date.now() + SB_SETUP, to: [0, 0], over: false, winner: null, reason: '', count: [0, 0], hitc: [0, 0], botKey: '', botAt: 0 };
+  R.started = true; R.over = false; R.rres = null; R.mv++;
+  sys(R, '⚓ Расставьте флот: можно перемешать корабли, потом «В бой!»');
+}
+function sbGo(R) { const sb = R.sb; sb.phase = 'play'; sb.end = Date.now() + SB_MS; sb.seq++; R.mv++; sys(R, `🎯 К бою! Первым стреляет ${R.players[sb.turn].name}`); }
+function sbFire(R, i, cell) {
+  const sb = R.sb; if (!sb || sb.over || sb.phase !== 'play' || sb.turn !== i || !Number.isInteger(cell) || cell < 0 || cell >= SB.N * SB.N) return;
+  const r = SB.fire(sb.ships[1 - i], sb.shots[i], cell); if (r.res === 'again') return;
+  sb.count[i]++; sb.seq++; R.mv++; sb.to[i] = 0;
+  if (r.res !== 'miss') sb.hitc[i]++;
+  sb.last = { by: i, cell, res: r.res, ship: r.ship || null, seq: sb.seq };
+  if (r.all) return sbEnd(R, i, 'fleet');
+  if (r.res === 'miss') sb.turn = 1 - i;
+  sb.end = Date.now() + SB_MS + 1200;
+}
+const SB_RS = { fleet: 'весь флот потоплен', resign: 'соперник сдался', time: 'соперник не стреляет', leave: 'соперник покинул игру' };
+function sbEnd(R, w, reason) {
+  const sb = R.sb; if (sb.over) return;
+  sb.over = true; R.over = true; sb.winner = w; sb.reason = reason; sb.phase = 'over'; R.rres = [];
+  const [a, b] = R.players, ra = rOf(a, 'sea'), rb = rOf(b, 'sea');
+  if (sb.count[0] + sb.count[1] >= 6) {
+    [[a, 0, ra, rb], [b, 1, rb, ra]].forEach(([p, i, r1, r2]) => { if (!p.prof || p.bot) return; const sc = w === i ? 1 : 0; R.rres.push({ i, ...rate(p.prof, RT.duel(p.prof.games, r1, r2, sc), sc ? 'win' : 'loss') }); });
+    clubEnd(R, [a, b].map((p, i) => ({ p, res: w === i ? 'win' : 'loss' })));
+  }
+  sys(R, `🏆 ${R.players[w].name}: ${SB_RS[reason]}`);
+}
+function sbDrop(R, p) {
+  if (p.left) return; p.left = true; p.off = false;
+  sys(R, p.name + ' покинул игру');
+  if (R.started && !R.over && R.sb) sbEnd(R, 1 - R.players.indexOf(p), 'leave');
+}
+function sbMsg(R, i, m) {
+  if (!R.started) {
+    if (m.t == 'bot' && R.players.length < 2) R.players.push(mkBot(R));
+    else if (m.t == 'start' && R.players.length >= 2) sbStart(R);
+    return;
+  }
+  if (R.over) { if (m.t == 'again') sbStart(R); return; }
+  const sb = R.sb;
+  if (m.t == 'shuffle' && sb.phase === 'setup' && !sb.ready[i]) sb.ships[i] = SB.place();
+  else if (m.t == 'ready' && sb.phase === 'setup') { sb.ready[i] = true; if (sb.ready.every(Boolean)) sbGo(R); }
+  else if (m.t == 'fire') sbFire(R, i, +m.cell);
+  else if (m.t == 'resign') sbEnd(R, 1 - i, 'resign');
+}
+function sbTick(R) {
+  if (!R.started || R.over || !R.sb) return;
+  const sb = R.sb, now = Date.now(); if (now < sb.end) return;
+  if (sb.phase === 'setup') { sb.ready = sb.ready.map(() => true); sbGo(R); return send(R); }
+  const i = sb.turn, p = R.players[i]; if (!p || p.bot || p.left) return;
+  if (!p.off && ++sb.to[i] >= 3) { sbEnd(R, 1 - i, 'time'); return send(R); }
+  sys(R, `⏱ ${p.name}: время вышло, выстрел наугад`);
+  sbFire(R, i, SB.botShot(sb.shots[i], Math.random, 1)); send(R);
+}
+function sbSchedule(R) {
+  const sb = R.sb; if (!R.started || R.over || !sb || sb.over || sb.phase !== 'play') return;
+  const p = R.players[sb.turn]; if (!p || !p.bot) return;
+  const key = sb.seq + ':' + sb.turn; if (sb.botKey !== key) { sb.botKey = key; sb.botAt = Date.now() + 900 + Math.random() * 700 + (sb.last ? 700 : 0); }
+  R.tm = setTimeout(() => {
+    if (!R.started || R.over || R.sb !== sb || sb.botKey !== key) return;
+    sbFire(R, sb.turn, SB.botShot(sb.shots[sb.turn], Math.random, .6)); send(R);
+  }, Math.max(30, sb.botAt - Date.now()));
+}
+function sbState(R, i) {
+  const sb = R.sb, now = Date.now(), playing = R.started && !R.over, o = 1 - i;
+  const fleetLeft = ships => SB.FLEET.map((_, k) => k).map(k => ships[k]).filter(s => s.hits.length < s.cells.length).map(s => s.cells.length);
+  return {
+    game: 'sea', room: R.code, you: i, host: true, started: R.started, over: R.over, status: playing ? 'play' : (R.over ? 'over' : 'lobby'),
+    phase: sb ? sb.phase : 'lobby', turn: sb ? sb.turn : 0, seq: sb ? sb.seq : 0, last: sb ? sb.last : null, ready: sb ? sb.ready : [],
+    my: sb ? { ships: sb.ships[i].map(s => s.cells), hit: sb.shots[o] } : null,
+    en: sb ? { shots: sb.shots[i], sunk: sb.ships[o].filter(s => s.hits.length === s.cells.length).map(s => s.cells), ships: R.over ? sb.ships[o].map(s => s.cells) : null } : null,
+    fleet: sb ? [fleetLeft(sb.ships[i]), fleetLeft(sb.ships[o])] : null, count: sb ? sb.count : [0, 0], hitc: sb ? sb.hitc : [0, 0],
+    left: playing && sb ? Math.max(0, sb.end - now) : 0, shotMs: SB_MS, setupMs: SB_SETUP,
+    winner: sb && sb.over ? sb.winner : null, reason: sb && sb.over ? sb.reason : '', rres: R.rres || null,
+    players: R.players.map(p => ({
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
+    })),
+    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+  };
+}
+
+// ================= НАРДЫ =================
+// Длинные нарды (правила в nardy.js). Кости бросаются сами. На ход минута: время вышло — ход доигрывается сам,
+// три раза подряд — поражение. Нет ходов — ход переходит к сопернику.
+const NR_MS = +process.env.NR_TURN_MS || 60000;
+function nrStart(R) {
+  const again = R.over && R.nr;
+  R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
+  R.players.forEach(p => { p.off = false; clearTimeout(p.tm); });
+  if (R.players.length < 2) { R.started = false; R.over = false; return; }
+  R.col = again && R.col ? [R.col[1], R.col[0]] : (Math.random() < .5 ? ['w', 'b'] : ['b', 'w']);
+  R.nr = { S: NR.start(), turn: 'w', T: null, steps: [], roll: null, seq: 0, turns: 0, first: { w: true, b: true }, cur: [], prev: null,
+    over: false, winner: null, reason: '', mars: false, to: [0, 0], end: 0, pass: 0, plan: null, botKey: '', botAt: 0 };
+  R.started = true; R.over = false; R.rres = null; R.mv++;
+  sys(R, `🎲 Игра началась. Белыми, первым ходом, играет ${R.players[R.col.indexOf('w')].name}`);
+  nrRoll(R);
+}
+function nrRoll(R) {
+  const nr = R.nr, c = nr.turn, d1 = 1 + (Math.random() * 6 | 0), d2 = 1 + (Math.random() * 6 | 0);
+  nr.T = NR.turnOf(c, d1, d2, nr.first[c]); nr.first[c] = false; nr.roll = [d1, d2]; nr.turns++;
+  nr.steps = NR.steps(nr.S, nr.T); nr.cur = []; nr.plan = null; nr.pass = 0;
+  nr.end = Date.now() + NR_MS; nr.seq++; R.mv++;
+  if (!nr.steps.length) { nr.pass = Date.now() + 1800; sys(R, `🎲 ${R.players[R.col.indexOf(c)].name}: ${d1} и ${d2} — ходов нет`); }
+}
+function nrNext(R) {
+  const nr = R.nr; nr.prev = { c: nr.turn, roll: nr.roll, path: nr.cur };
+  nr.turn = NR.other(nr.turn); nrRoll(R);
+}
+function nrDo(R, i, st) {
+  const nr = R.nr, c = R.col[i], r = NR.after(nr.S, nr.T, st.p, st.d); if (!r) return;
+  nr.S = r.S; nr.T = r.T; nr.cur.push({ p: st.p, d: st.d, q: Math.min(24, st.p + st.d) }); nr.seq++; R.mv++;
+  if (nr.S.off[c] === 15) return nrEnd(R, c, 'off');
+  nr.steps = NR.steps(nr.S, nr.T);
+  if (!nr.steps.length) nrNext(R);
+}
+function nrStep(R, i, m) {
+  const nr = R.nr; if (!nr || nr.over || R.over || nr.pass || nr.turn !== R.col[i]) return;
+  const st = nr.steps.find(s => s.p === +m.p && s.d === +m.d); if (!st) return;
+  nr.to[i] = 0; nrDo(R, i, st);
+}
+const NR_RS = { off: 'все шашки выброшены', resign: 'соперник сдался', time: 'соперник не ходит', leave: 'соперник покинул игру' };
+function nrEnd(R, winCol, reason) {
+  const nr = R.nr; if (nr.over) return;
+  nr.over = true; R.over = true; nr.winner = winCol; nr.reason = reason; nr.steps = []; R.rres = [];
+  nr.mars = reason === 'off' && nr.S.off[NR.other(winCol)] === 0;
+  const [a, b] = R.players, sa = R.col[0] === winCol ? 1 : 0, res = sc => (sc === 1 ? 'win' : 'loss');
+  if (nr.turns >= 6) {   // очень короткие партии рейтинг не меняют
+    const ra = rOf(a, 'nardy'), rb = rOf(b, 'nardy');
+    [[a, 0, sa, ra, rb], [b, 1, 1 - sa, rb, ra]].forEach(([p, i, sc, r1, r2]) => { if (!p.prof || p.bot) return; R.rres.push({ i, ...rate(p.prof, RT.duel(p.prof.games, r1, r2, sc), res(sc)) }); });
+    clubEnd(R, [[a, sa], [b, 1 - sa]].map(([p, sc]) => ({ p, res: res(sc), extra: nr.mars && sc === 1 ? { mars: 1 } : {} })));
+  }
+  sys(R, `🏆 Победил${winCol === 'w' ? 'и белые' : 'и чёрные'}: ${R.players[R.col.indexOf(winCol)].name}${nr.mars ? ' — марс!' : ''}`);
+}
+function nrDrop(R, p) {
+  if (p.left) return; p.left = true; p.off = false;
+  sys(R, p.name + ' покинул игру');
+  if (R.started && !R.over && R.nr) nrEnd(R, NR.other(R.col[R.players.indexOf(p)]), 'leave');
+}
+function nrMsg(R, i, m) {
+  if (!R.started) {
+    if (m.t == 'bot' && R.players.length < 2) R.players.push(mkBot(R));
+    else if (m.t == 'start' && R.players.length >= 2) nrStart(R);
+    return;
+  }
+  if (R.over) { if (m.t == 'again') nrStart(R); return; }
+  if (m.t == 'step') nrStep(R, i, m);
+  else if (m.t == 'resign') nrEnd(R, NR.other(R.col[i]), 'resign');
+}
+// доиграть ход за игрока (время вышло): лучший вариант по оценке компьютера
+function nrAuto(R, i, level) {
+  const nr = R.nr, path = NR.botTurn(nr.S, nr.T, level);
+  for (const st of path) { if (nr.over || nr.turn !== R.col[i]) break; nrDo(R, i, st); }
+  if (!nr.over && nr.turn === R.col[i] && !nr.pass) nrNext(R);
+}
+function nrTick(R) {
+  if (!R.started || R.over || !R.nr) return;
+  const nr = R.nr, now = Date.now();
+  if (nr.pass) { if (now >= nr.pass) { nrNext(R); send(R); } return; }
+  const i = R.col.indexOf(nr.turn), p = R.players[i];
+  if (!p || p.bot || p.left || now < nr.end) return;
+  if (!p.off && ++nr.to[i] >= 3) { sys(R, `⏱ ${p.name} трижды не сделал ход`); nrEnd(R, NR.other(nr.turn), 'time'); return send(R); }
+  sys(R, `⏱ ${p.name}: время вышло, ход доигран автоматически`);
+  nrAuto(R, i, 1); send(R);
+}
+function nrSchedule(R) {
+  const nr = R.nr; if (!R.started || R.over || !nr || nr.over || nr.pass) return;
+  const i = R.col.indexOf(nr.turn), p = R.players[i]; if (!p || !p.bot || !nr.steps.length) return;
+  const key = nr.seq + ':' + nr.turn;
+  if (nr.botKey !== key) { nr.botKey = key; nr.botAt = Date.now() + (nr.cur.length ? 550 + Math.random() * 300 : 900 + Math.random() * 700); }
+  R.tm = setTimeout(() => {
+    if (!R.started || R.over || R.nr !== nr || nr.botKey !== key) return;
+    if (!nr.plan) nr.plan = NR.botTurn(nr.S, nr.T, 2);
+    const st = nr.plan.shift(), ok = st && nr.steps.find(s => s.p === st.p && s.d === st.d);
+    if (ok) nrDo(R, i, ok); else nrAuto(R, i, 2);
+    send(R);
+  }, Math.max(30, nr.botAt - Date.now()));
+}
+function nrState(R, i) {
+  const nr = R.nr, now = Date.now(), playing = R.started && !R.over, my = R.col ? R.col[i] : null, S = nr ? nr.S : NR.start();
+  return {
+    game: 'nardy', room: R.code, you: i, host: true, started: R.started, over: R.over, status: playing ? 'play' : (R.over ? 'over' : 'lobby'),
+    col: my, b: S.b, off: S.off, turn: nr ? nr.turn : 'w', roll: nr ? nr.roll : null, dice: nr && nr.T ? nr.T.dice : [], seq: nr ? nr.seq : 0,
+    steps: playing && nr.turn === my && !nr.pass ? nr.steps : [], cur: nr ? nr.cur : [], prev: nr ? nr.prev : null, pass: !!(nr && nr.pass),
+    pip: { w: NR.pip(S, 'w'), b: NR.pip(S, 'b') }, left: playing && !nr.pass ? Math.max(0, nr.end - now) : 0, turnMs: NR_MS,
+    winner: nr && nr.over ? R.col.indexOf(nr.winner) : null, reason: nr && nr.over ? nr.reason : '', mars: !!(nr && nr.mars), rres: R.rres || null,
+    players: R.players.map((p, j) => ({
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
+    })),
+    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+  };
+}
+
+// ================= КРОКОДИЛ =================
+// Художник выбирает одно из трёх слов (лёгкое, среднее, сложное) и рисует его, остальные пишут догадки в чат.
+// Кто угадал быстрее, получает больше очков; художник — очки за каждого угадавшего. Каждый рисует по разу
+// (при двух-трёх игроках — по два). Компьютер угадывает, когда рисунок уже есть, а сам «рисует» эмодзи по частям.
+const CR_MAX = 8, CR_PICK = +process.env.CR_PICK_MS || 12000, CR_DRAW = +process.env.CR_DRAW_MS || 80000, CR_SHOW = +process.env.CR_SHOW_MS || 5000;
+const CR_COLORS = 12, CR_WIDTHS = 4, CR_PTS = 40000, CR_STROKES = 800;
+const CR_BOTN = ['Кисточка', 'Мелок', 'Ластик', 'Фломастер', 'Палитра', 'Акварель', 'Гуашь'];
+const crNorm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim();
+function lev(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, k) => k);
+  for (let x = 1; x <= a.length; x++) {
+    const cur = [x];
+    for (let y = 1; y <= b.length; y++) cur[y] = Math.min(prev[y] + 1, cur[y - 1] + 1, prev[y - 1] + (a[x - 1] === b[y - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// подсказка словом: само слово или его корень (первые буквы длинных слов)
+function crLeak(g, w) {
+  if (!g || !w) return false;
+  if (g.replace(/ /g, '').includes(w.replace(/ /g, ''))) return true;
+  const roots = w.split(' ').filter(t => t.length >= 4).map(t => t.slice(0, Math.max(4, t.length - 2)));
+  return g.split(' ').some(t => roots.some(r => t.startsWith(r)));
+}
+const crNear = (g, w) => g !== w && g.length >= 3 && lev(g, w) <= (w.length >= 8 ? 2 : w.length >= 4 ? 1 : 0);
+function crPickWords(cr) {
+  const take = list => { const free = list.filter(w => !cr.used.has(w)); const w = (free.length ? free : list)[Math.random() * (free.length || list.length) | 0]; cr.used.add(w); return w; };
+  return [CW.EASY, CW.MEDIUM, CW.HARD].map(take);
+}
+function crStart(R) {
+  R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
+  R.players.forEach(p => { p.off = false; clearTimeout(p.tm); p.sk = p.bot ? .7 + Math.random() * .6 : 1; });
+  if (R.players.length < 2) { R.started = false; R.over = false; return; }
+  const n = R.players.length;
+  R.cr = { turns: n * (n <= 3 ? 2 : 1), k: -1, sc: Array(n).fill(0), gs: Array(n).fill(0), phase: '', drawer: -1, word: '', lvl: 0, opts: [],
+    end: 0, t0: 0, phaseMs: 0, got: [], strokes: [], ver: 0, pts: 0, hint: [], used: new Set(), over: false, win: [], turnId: 0, last: null, emo: '', stage: 0 };
+  R.started = true; R.over = false; R.rres = null; R.mv++;
+  sys(R, '🐊 Игра началась! Рисуем по очереди, остальные угадывают в чате');
+  crNext(R);
+}
+const crGuessers = (R, cr) => R.players.map((p, j) => j).filter(j => j !== cr.drawer && !R.players[j].left);
+function crNext(R) {
+  const cr = R.cr, P = R.players;
+  if (P.filter(p => !p.left).length < 2) return crEnd(R);
+  do { cr.k++; } while (cr.k < cr.turns && P[cr.k % P.length].left);
+  if (cr.k >= cr.turns) return crEnd(R);
+  cr.drawer = cr.k % P.length; cr.turnId++; cr.word = ''; cr.lvl = 0; cr.got = []; cr.strokes = []; cr.ver = 0; cr.pts = 0; cr.hint = []; cr.emo = ''; cr.stage = 0;
+  R.mv++;
+  if (P[cr.drawer].bot) {   // компьютер берёт слово, которое можно показать эмодзи
+    const free = CW.BOT_EASY.filter(w => !cr.used.has(w)), w = (free.length ? free : CW.BOT_EASY)[Math.random() * (free.length || CW.BOT_EASY.length) | 0];
+    cr.used.add(w); cr.opts = [{ w, l: 1 }]; return crBegin(R, 0);
+  }
+  cr.opts = crPickWords(cr).map((w, k) => ({ w, l: k + 1 }));
+  cr.phase = 'pick'; cr.phaseMs = CR_PICK; cr.end = Date.now() + CR_PICK;
+  sys(R, `✏️ Рисует ${P[cr.drawer].name}: выбирает слово`);
+}
+function crBegin(R, k) {
+  const cr = R.cr, o = cr.opts[k] || cr.opts[0];
+  cr.word = o.w; cr.lvl = o.l; cr.phase = 'draw'; cr.phaseMs = CR_DRAW; cr.t0 = Date.now(); cr.end = cr.t0 + CR_DRAW; R.mv++;
+  if (R.players[cr.drawer].bot) { cr.emo = CW.EMOJI[o.w] || '❓'; crEmo(R, 1); }
+  sys(R, `🎨 ${R.players[cr.drawer].name} рисует! Слово: ${[...cr.word].filter(ch => ch !== ' ').length} ${plurRu([...cr.word].filter(ch => ch !== ' ').length, 'буква', 'буквы', 'букв')}`);
+}
+const plurRu = (n, a, b, c) => (n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c);
+function crEmo(R, stage) {   // рисунок компьютера: эмодзи проявляется по частям
+  const cr = R.cr; cr.stage = stage; cr.strokes = [{ e: cr.emo, k: stage }]; cr.ver++;
+  crBc(R, { op: 'e', e: cr.emo, k: stage });
+}
+function crBc(R, o) {
+  const cr = R.cr, msg = JSON.stringify({ ev: 'crd', id: cr.turnId, v: cr.ver, ...o });
+  R.players.forEach((p, j) => { if (j !== cr.drawer && p.ws && p.ws.readyState == 1) p.ws.send(msg); });
+}
+function crMask(cr, open) {
+  return [...cr.word].map((ch, k) => (ch === ' ' || ch === '-' ? ch : open || cr.hint.includes(k) ? ch : '_')).join('');
+}
+function crHit(R, j) {
+  const cr = R.cr, P = R.players, left = Math.max(0, cr.end - Date.now()), first = !cr.got.length;
+  const pts = 4 + Math.ceil(6 * left / CR_DRAW) + (cr.lvl - 1) + (first ? 2 : 0), dp = 1 + cr.lvl;
+  cr.got.push(j); cr.sc[j] += pts; cr.gs[j]++; cr.sc[cr.drawer] += dp; R.mv++;
+  sys(R, `✅ ${P[j].name} угадывает${first ? ' первым' : ''}! +${pts}`);
+  notify(P[j], { ev: 'crhit', pts, word: cr.word });
+  if (crGuessers(R, cr).every(g => cr.got.includes(g))) crReveal(R);
+}
+function crReveal(R) {
+  const cr = R.cr; if (cr.phase !== 'draw' && cr.phase !== 'pick') return;
+  if (cr.phase === 'pick') { cr.word = cr.opts[0].w; cr.lvl = 1; }
+  cr.last = { word: cr.word, by: cr.drawer, got: cr.got.slice() };
+  cr.phase = 'show'; cr.phaseMs = CR_SHOW; cr.end = Date.now() + CR_SHOW; R.mv++;
+  sys(R, `🐊 Было слово «${cr.word}»${cr.got.length ? '' : ' — никто не угадал'}`);
+}
+function crChat(R, i, m) {
+  const tx = String(m.text || '').trim().slice(0, 80); if (!tx) return;
+  const cr = R.cr, p = R.players[i];
+  if (R.started && !R.over && cr && cr.phase === 'draw') {
+    const w = crNorm(cr.word), g = crNorm(tx);
+    if (i === cr.drawer || cr.got.includes(i)) {
+      if (crLeak(g, w)) return notify(p, { ev: 'crwarn', text: i === cr.drawer ? 'Слово писать нельзя: только рисовать 🙂' : 'Не подсказывайте другим 🙂' });
+    } else if (g === w) return crHit(R, i);
+    else if (crNear(g, w)) notify(p, { ev: 'crnear', text: tx });
+  }
+  R.log.push({ n: i, name: p.name, text: tx }); R.log = R.log.slice(-30); R.logN++;
+}
+// линии рисунка художника: рассылаются сразу, без общего состояния
+function crDraw(R, i, m) {
+  const cr = R.cr; if (!R.started || R.over || !cr || cr.phase !== 'draw' || i !== cr.drawer) return;
+  const op = m.op, ci = (v, n) => clamp(Math.floor(+v) || 0, 0, n - 1);
+  if (op === 's' || op === 'a') {
+    const src = Array.isArray(m.p) ? m.p.slice(0, 400) : [], pts = [];
+    for (let k = 0; k + 1 < src.length; k += 2) { const x = +src[k], y = +src[k + 1]; if (!Number.isFinite(x) || !Number.isFinite(y)) return; pts.push(clamp(Math.round(x), 0, 1000), clamp(Math.round(y), 0, 1000)); }
+    if (!pts.length || cr.pts + pts.length / 2 > CR_PTS) return;
+    if (op === 's') {
+      if (cr.strokes.length >= CR_STROKES) return;
+      const s = { c: ci(m.c, CR_COLORS), w: ci(m.w, CR_WIDTHS), p: pts }; cr.strokes.push(s); cr.pts += pts.length / 2; cr.ver++;
+      crBc(R, { op, c: s.c, w: s.w, p: pts });
+    } else {
+      const s = cr.strokes[cr.strokes.length - 1]; if (!s || s.e) return;
+      s.p.push(...pts); cr.pts += pts.length / 2; cr.ver++; crBc(R, { op, p: pts });
+    }
+  } else if (op === 'u') { if (!cr.strokes.length) return; cr.strokes.pop(); cr.ver++; crBc(R, { op }); }
+  else if (op === 'x') { if (!cr.strokes.length) return; cr.strokes = []; cr.ver++; crBc(R, { op }); }
+}
+function crEnd(R) {
+  const cr = R.cr, P = R.players; if (cr.over) return;
+  cr.over = true; R.over = true; cr.phase = 'end'; R.rres = [];
+  const alive = P.map((_, j) => j).filter(j => !P[j].left), top = alive.length ? Math.max(...alive.map(j => cr.sc[j])) : 0;
+  cr.win = top > 0 ? alive.filter(j => cr.sc[j] === top) : [];
+  const res = j => (cr.win.includes(j) ? (cr.win.length > 1 ? 'draw' : 'win') : 'loss');
+  if (cr.k >= P.length && alive.length >= 2) {   // рейтинг, если каждый успел порисовать
+    const R0 = P.map(p => rOf(p, 'croc')), sc = P.map((p, j) => (p.left ? -1 : cr.sc[j]));
+    P.forEach((p, j) => { if (!p.prof || p.bot) return; const f = RT.fieldSE(R0, sc, j); R.rres.push({ i: j, ...rate(p.prof, RT.delta(p.prof.games, f.S, f.E), res(j)) }); });
+    clubEnd(R, P.map((p, j) => ({ p, res: res(j), extra: { guess: cr.gs[j] } })));
+  }
+  sys(R, cr.win.length ? `🏆 ${cr.win.map(j => P[j].name).join(', ')}: ${top} ${plurRu(top, 'очко', 'очка', 'очков')}` : '🐊 Игра окончена');
+}
+function crDrop(R, p) {
+  if (p.left) return; p.left = true; p.off = false;
+  sys(R, p.name + ' покинул игру');
+  const cr = R.cr; if (!R.started || R.over || !cr) return;
+  if (R.players.filter(q => !q.left).length < 2) return crEnd(R);
+  const j = R.players.indexOf(p);
+  if (j === cr.drawer && (cr.phase === 'pick' || cr.phase === 'draw')) crReveal(R);
+  else if (cr.phase === 'draw' && crGuessers(R, cr).every(g => cr.got.includes(g))) crReveal(R);
+}
+// false — ответ уже разослан, общее состояние не нужно
+function crMsg(R, i, m) {
+  if (m.t == 'draw') { crDraw(R, i, m); return false; }
+  if (m.t == 'crsync') { const cr = R.cr; if (cr) notify(R.players[i], { ev: 'crsync', id: cr.turnId, v: cr.ver, s: cr.strokes }); return false; }
+  if (!R.started) {
+    if (m.t == 'bot' && R.players.length < CR_MAX) R.players.push(mkBot(R));
+    else if (m.t == 'start' && R.players.length >= 2) crStart(R);
+    return true;
+  }
+  if (R.over) { if (m.t == 'again') crStart(R); return true; }
+  const cr = R.cr;
+  if (m.t == 'pick' && cr.phase === 'pick' && i === cr.drawer) crBegin(R, clamp(+m.k | 0, 0, 2));
+  else if (m.t == 'skip' && i === cr.drawer && cr.phase === 'draw') crReveal(R);
+  else if (m.t == 'resign') crDrop(R, R.players[i]);
+  return true;
+}
+function crTick(R) {
+  const cr = R.cr; if (!R.started || R.over || !cr) return;
+  const now = Date.now(), P = R.players;
+  if (cr.phase === 'pick' && now >= cr.end) { crBegin(R, 0); return send(R); }
+  if (cr.phase === 'show' && now >= cr.end) { crNext(R); return send(R); }
+  if (cr.phase !== 'draw') return;
+  if (now >= cr.end) { crReveal(R); return send(R); }
+  const el = (now - cr.t0) / CR_DRAW, letters = [...cr.word].filter(ch => ch !== ' ' && ch !== '-').length;
+  let ch = false;
+  const reveal = () => { const free = [...cr.word].map((c, k) => k).filter(k => cr.word[k] !== ' ' && cr.word[k] !== '-' && !cr.hint.includes(k)); if (free.length > 1) { cr.hint.push(free[Math.random() * free.length | 0]); ch = true; } };
+  if (el >= .5 && cr.hint.length < 1 && letters >= 4) reveal();
+  if (el >= .75 && cr.hint.length < 2 && letters >= 6) reveal();
+  if (P[cr.drawer].bot) { const st = Math.min(6, 1 + Math.floor(el * 9)); if (st !== cr.stage) crEmo(R, st); }
+  // компьютеры угадывают: чем больше нарисовано, тем вероятнее
+  const sec = (now - cr.t0) / 1000;
+  for (const j of crGuessers(R, cr)) {
+    const p = P[j]; if (!p.bot || cr.got.includes(j) || cr.phase !== 'draw') continue;
+    const pr = P[cr.drawer].bot ? .02 + .05 * cr.stage / 6 : (cr.pts < 30 || sec < 5 ? 0 : .015 + .05 * Math.min(1, cr.pts / 1200));
+    if (Math.random() < pr * p.sk) { crHit(R, j); ch = true; continue; }
+    if (Math.random() < .07 && sec > 3) {   // промахи компьютера для живости
+      const list = cr.lvl === 3 ? CW.HARD : cr.lvl === 2 ? CW.MEDIUM : CW.EASY, w = list[Math.random() * list.length | 0];
+      if (crNorm(w) !== crNorm(cr.word)) { R.log.push({ n: j, name: p.name, text: w }); R.log = R.log.slice(-30); R.logN++; ch = true; }
+    }
+  }
+  if (ch) send(R);
+}
+function crState(R, i) {
+  const cr = R.cr, now = Date.now(), playing = R.started && !R.over;
+  const open = cr && cr.word && (i === cr.drawer || cr.got.includes(i) || cr.phase === 'show' || R.over);
+  return {
+    game: 'croc', room: R.code, you: i, host: true, started: R.started, over: R.over, status: playing ? 'play' : (R.over ? 'over' : 'lobby'),
+    phase: cr ? cr.phase : '', k: cr ? Math.max(0, cr.k) : 0, turns: cr ? cr.turns : 0, drawer: cr ? cr.drawer : -1,
+    word: open ? cr.word : '', mask: cr && cr.word ? crMask(cr, open) : '', lvl: cr ? cr.lvl : 0,
+    opts: cr && cr.phase === 'pick' && i === cr.drawer ? cr.opts.map(o => o.w) : [],
+    got: cr ? cr.got : [], sc: cr ? cr.sc : [], left: playing && cr ? Math.max(0, cr.end - now) : 0, phaseMs: cr ? cr.phaseMs : 0,
+    did: cr ? cr.turnId : 0, ver: cr ? cr.ver : 0, last: cr ? cr.last : null, max: CR_MAX,
+    win: cr && cr.over ? cr.win : null, rres: R.rres || null,
+    players: R.players.map((p, j) => ({
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
+    })),
+    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+  };
 }
 
 // ---------- бот (обычный алгоритм) ----------
@@ -1614,6 +2256,10 @@ function stateFor0(R, i) {
   if (R.game === 'bowling') return bwState(R, i);
   if (R.game === 'eye') return eyState(R, i);
   if (R.game === 'rainbow') return rbState(R, i);
+  if (R.game === 'checkers') return ckState(R, i);
+  if (R.game === 'sea') return sbState(R, i);
+  if (R.game === 'nardy') return nrState(R, i);
+  if (R.game === 'croc') return crState(R, i);
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
     tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table,
@@ -1636,6 +2282,10 @@ function send(R) {
   if (R.game === 'bowling') return bwSchedule(R);
   if (R.game === 'eye') return eySchedule(R);
   if (R.game === 'rainbow') return rbSchedule(R);
+  if (R.game === 'checkers') return ckSchedule(R);
+  if (R.game === 'sea') return sbSchedule(R);
+  if (R.game === 'nardy') return nrSchedule(R);
+  if (R.game === 'croc') return;
   if (R.started && !R.over && R.players.some(p => p.bot))
     R.tm = setTimeout(() => { if (botStep(R)) send(R); }, 900);
 }
@@ -1659,7 +2309,8 @@ function addPlayer(ws, A, name, R) {
 }
 function mkBot(R) {
   const n = R.players.length;
-  if (R.game === 'chess' || R.game === 'billiards') return { name: 'Компьютер', hand: [], bot: true, ws: null };
+  if (R.game === 'chess' || R.game === 'billiards' || R.game === 'checkers' || R.game === 'sea' || R.game === 'nardy') return { name: 'Компьютер', hand: [], bot: true, ws: null };
+  if (R.game === 'croc') return { name: CR_BOTN[n % CR_BOTN.length], hand: [], bot: true, ws: null };
   if (R.game === 'mafia') return { name: MF_BOTN[n % MF_BOTN.length], hand: [], bot: true, ws: null };
   if (R.game === 'bowling') return bwBot(R);
   if (R.game === 'eye') return { name: EY_BOTN[n % EY_BOTN.length], hand: [], bot: true, ws: null };
@@ -1670,8 +2321,8 @@ function mkBot(R) {
 // Очередь по каждой игре. Подбираем людей с близким рейтингом (окно растёт с ожиданием). Если за MM_BOT
 // никого нет, за стол садится компьютер. Мафия собирает всех, кто ищет, и добирает ботов до 7 игроков.
 const MM_BOT = +process.env.MM_BOT_MS || 20000;
-const MM = { durak: { max: 4, fill: 3 }, chess: { max: 2, fill: 2 }, billiards: { max: 2, fill: 2 }, bowling: { max: 4, fill: 2 }, mafia: { max: 12, fill: 7 }, eye: { max: 6, fill: 3 }, rainbow: { max: 4, fill: 4 } };
-const MMQ = { durak: [], chess: [], mafia: [], billiards: [], bowling: [], eye: [], rainbow: [] };
+const MM = { durak: { max: 4, fill: 3 }, chess: { max: 2, fill: 2 }, billiards: { max: 2, fill: 2 }, bowling: { max: 4, fill: 2 }, mafia: { max: 12, fill: 7 }, eye: { max: 6, fill: 3 }, rainbow: { max: 4, fill: 4 }, checkers: { max: 2, fill: 2 }, sea: { max: 2, fill: 2 }, nardy: { max: 2, fill: 2 }, croc: { max: 6, fill: 3 } };
+const MMQ = { durak: [], chess: [], mafia: [], billiards: [], bowling: [], eye: [], rainbow: [], checkers: [], sea: [], nardy: [], croc: [] };
 function mmLeave(ws) { const Q = MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => e.ws === ws); if (k >= 0) Q.splice(k, 1); } ws.q = null; }
 async function mmJoin(ws, m) {
   if (ws.R || ws.q) return;
@@ -1716,7 +2367,7 @@ function mmLaunch(g, grp) {
   for (const e of grp) { e.ws.q = null; addPlayer(e.ws, e.A, e.name, R); }
   while (R.players.length < MM[g].fill) R.players.push(mkBot(R));
   const bots = R.players.some(p => p.bot);
-  if (g === 'durak') start(R); else if (g === 'chess') chStart(R, 5); else if (g === 'mafia') mfStart(R); else if (g === 'billiards') blStart(R); else if (g === 'eye') eyStart(R); else if (g === 'rainbow') rbStart(R); else bwStart(R);
+  if (g === 'durak') start(R); else if (g === 'chess') chStart(R, 5); else if (g === 'mafia') mfStart(R); else if (g === 'billiards') blStart(R); else if (g === 'eye') eyStart(R); else if (g === 'rainbow') rbStart(R); else if (g === 'checkers') ckStart(R); else if (g === 'sea') sbStart(R); else if (g === 'nardy') nrStart(R); else if (g === 'croc') crStart(R); else bwStart(R);
   (g === 'mafia' ? mfSys : sys)(R, !bots ? '⚡ Быстрая игра: соперники найдены' : grp.length > 1 ? '⚡ Быстрая игра: соперники найдены, свободные места заняли боты' : '⚡ Быстрая игра: живых соперников сейчас нет, играет компьютер');
   CL.stat('quick'); if (bots) CL.stat('quickbot');
   for (const e of grp) e.ws.send(JSON.stringify({ ev: 'matched', room: code }));
@@ -1772,7 +2423,7 @@ async function onMessage(ws, raw) {
       }
       if (R.started && R.over) toLobby(R);
       if (R.started) return err(ws, 'Игра уже идет');
-      if (R.players.length >= (R.game == 'chess' || R.game == 'billiards' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : 6)) return err(ws, 'Комната заполнена');
+      if (R.players.length >= (R.game == 'chess' || R.game == 'billiards' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : R.game == 'checkers' || R.game == 'sea' || R.game == 'nardy' ? 2 : R.game == 'croc' ? CR_MAX : 6)) return err(ws, 'Комната заполнена');
       if (ws.q) mmLeave(ws);
       addPlayer(ws, A, m.name, R);
       return send(R);
@@ -1796,6 +2447,7 @@ async function onMessage(ws, raw) {
       return send(R);
     }
     if (R.game === 'mafia' && m.t == 'chat') { mfChat(R, i, m); return send(R); }
+    if (R.game === 'croc' && m.t == 'chat') { crChat(R, i, m); return send(R); }
     if (m.t == 'chat') {
       const tx = String(m.text || '').trim().slice(0, 80);
       if (tx) { R.log.push({ n: i, name: R.players[i].name, text: tx }); R.log = R.log.slice(-30); R.logN++; }
@@ -1808,6 +2460,10 @@ async function onMessage(ws, raw) {
     if (R.game === 'bowling') { bwMsg(R, i, m); return send(R); }
     if (R.game === 'eye') { eyMsg(R, i, m); return send(R); }
     if (R.game === 'rainbow') { rbMsg(R, i, m); return send(R); }
+    if (R.game === 'checkers') { ckMsg(R, i, m); return send(R); }
+    if (R.game === 'sea') { sbMsg(R, i, m); return send(R); }
+    if (R.game === 'nardy') { nrMsg(R, i, m); return send(R); }
+    if (R.game === 'croc') { if (crMsg(R, i, m)) send(R); return; }
     if (m.t == 'bot' && !R.started && R.players.length < 6)
       R.players.push({ name: BOTN[R.players.length % BOTN.length], hand: [], bot: true, ws: null });
     else if (m.t == 'start' && !R.started && R.players.length >= 2) start(R);
@@ -1865,18 +2521,16 @@ srv.listen(process.env.PORT || 3000, () => {
       if (r.result.username) BOT = r.result.username;
       if (!r.result.supports_inline_queries) console.log('Подсказка: включите инлайн-режим в @BotFather (/setinline), тогда друзей можно звать через @' + BOT + ' в любом чате');
     });
-    tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'play', description: 'Выбрать игру для чата' }, { command: 'durak', description: 'Стол для дурака' }, { command: 'chess', description: 'Партия в шахматы' }, { command: 'mafia', description: 'Город для мафии' }, { command: 'billiards', description: 'Стол для бильярда' }, { command: 'bowling', description: 'Дорожка для боулинга' }, { command: 'eye', description: 'Стол для «Зоркого глаза»' }, { command: 'rainbow', description: 'Стол для «Радуги»' }] });
-    tg('setMyCommands', { commands: [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'rules', description: 'Правила игр' }] });
-    tg('setMyDescription', { description: `♠️ Игровой клуб: подкидной дурак, шахматы, мафия, бильярд, боулинг, «Зоркий глаз» и «Радуга» онлайн
+    tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'play', description: 'Выбрать игру для чата' }, { command: 'durak', description: 'Стол для дурака' }, { command: 'chess', description: 'Партия в шахматы' }, { command: 'mafia', description: 'Город для мафии' }, { command: 'billiards', description: 'Стол для бильярда' }, { command: 'bowling', description: 'Дорожка для боулинга' }, { command: 'eye', description: 'Стол для «Зоркого глаза»' }, { command: 'rainbow', description: 'Стол для «Радуги»' }, { command: 'checkers', description: 'Доска для шашек' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Доска для нард' }, { command: 'croc', description: 'Крокодил: рисуем и угадываем' }] });
+    tg('setMyCommands', { commands: [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'checkers', description: 'Шашки' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Нарды' }, { command: 'croc', description: 'Крокодил' }, { command: 'rules', description: 'Правила игр' }] });
+    tg('setMyDescription', { description: `✨ Kwazar Games — игры в телеге с друзьями
 
-Играйте с друзьями или ботами прямо в Telegram: быстрый подбор соперника, задания дня, недельный турнир, коллекция украшений, чат и радио за столом, рейтинг с рангами в каждой игре.
+Подкидной дурак, шахматы, шашки, нарды, морской бой, мафия, «Крокодил», бильярд, боулинг, «Зоркий глаз» и «Радуга». Играйте с друзьями или с ботами прямо в Telegram: быстрый подбор соперника, задача дня, лиги недели, турнир выходных, медали и рейтинг в каждой игре.
 
 Зовите друзей: напишите @${BOT} в любом чате или добавьте бота в группу.
 
-Нажмите Start и выберите игру.
-
-⏳ Первый вход может занять 30–60 секунд: сервер просыпается. Просто подождите, и игра откроется.` });
-    tg('setMyShortDescription', { short_description: 'Дурак, шахматы, мафия, бильярд, боулинг, «Зоркий глаз», «Радуга»: друзья, боты, рейтинг ⏳' });
+⏳ Первый вход может занять 30–60 секунд: сервер просыпается.` });
+    tg('setMyShortDescription', { short_description: 'Kwazar Games: дурак, шахматы, нарды, шашки, морской бой, мафия, «Крокодил» и др. Играйте с друзьями ⏳' });
     tg('setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: APP_URL + '/club' } } });   // кнопка «Играть» в чате открывает экран клуба
   }
 });

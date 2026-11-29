@@ -76,6 +76,10 @@ const QP = {
   chess: [{ k: 'play', t: 'Сыграйте партию в шахматы', need: 1, r: 25 }, { k: 'win', t: 'Выиграйте партию в шахматы', need: 1, r: 45 }],
   mafia: [{ k: 'play', t: 'Сыграйте 2 партии в мафию', need: 2, r: 30 }, { k: 'win', t: 'Победите в мафии', need: 1, r: 40 }],
   billiards: [{ k: 'pot', t: 'Забейте 6 своих шаров в бильярде', need: 6, r: 30 }, { k: 'win', t: 'Выиграйте партию в бильярд', need: 1, r: 45 }],
+  nardy: [{ k: 'play', t: 'Сыграйте партию в нарды', need: 1, r: 25 }, { k: 'win', t: 'Выиграйте партию в нарды', need: 1, r: 45 }],
+  croc: [{ k: 'play', t: 'Сыграйте в «Крокодил»', need: 1, r: 25 }, { k: 'guess', t: 'Угадайте 5 слов в «Крокодиле»', need: 5, r: 35 }, { k: 'win', t: 'Победите в «Крокодиле»', need: 1, r: 40 }],
+  checkers: [{ k: 'play', t: 'Сыграйте партию в шашки', need: 1, r: 25 }, { k: 'win', t: 'Выиграйте партию в шашки', need: 1, r: 45 }],
+  sea: [{ k: 'play', t: 'Сыграйте партию в морской бой', need: 1, r: 25 }, { k: 'win', t: 'Победите в морском бою', need: 1, r: 40 }],
   rainbow: [{ k: 'play', t: 'Сыграйте 2 партии в «Радугу»', need: 2, r: 25 }, { k: 'win', t: 'Победите в «Радуге»', need: 1, r: 40 }, { k: 'wild', t: 'Сыграйте 3 «радужные» карты', need: 3, r: 30 }],
   eye: [{ k: 'play', t: 'Сыграйте 2 партии в «Зоркий глаз»', need: 2, r: 25 }, { k: 'win', t: 'Победите в «Зорком глазе»', need: 1, r: 40 }, { k: 'catch', t: 'Заберите 25 карточек в «Зорком глазе»', need: 25, r: 30 }],
   bowling: [{ k: 'strike', t: 'Выбейте 3 страйка', need: 3, r: 30 }, { k: 'score', t: 'Наберите 120 очков в боулинге', need: 120, r: 40, max: true }, { k: 'play', t: 'Сыграйте партию в боулинг', need: 1, r: 25 }]
@@ -301,7 +305,7 @@ const ACH = [
   { id: 'wins_10', i: '🏅', n: 'Победитель', d: '10 побед в любых играх', need: 10, r: 50 },
   { id: 'wins_100', i: '🏆', n: 'Легенда клуба', d: '100 побед в любых играх', need: 100, r: 300 },
   { id: 'games_50', i: '🎲', n: 'Завсегдатай', d: 'Сыграйте 50 партий', need: 50, r: 100 },
-  { id: 'all_games', i: '🌍', n: 'Мастер на все руки', d: 'Сыграйте во все 7 игр клуба', need: 7, r: 100 },
+  { id: 'all_games', i: '🌍', n: 'Мастер на все руки', d: 'Сыграйте во все 11 игр клуба', need: 11, r: 150 },
   { id: 'durak_10', i: '🃏', n: 'Не дурак', d: '10 побед в дураке', need: 10, r: 60 },
   { id: 'chess_10', i: '♛', n: 'Гроссмейстер клуба', d: '10 побед в шахматах', need: 10, r: 60 },
   { id: 'chess_fast', i: '♞', n: 'Блиц-мат', d: 'Поставьте мат за 10 ходов или быстрее', need: 1, r: 80 },
@@ -313,6 +317,10 @@ const ACH = [
   { id: 'eye_10', i: '👀', n: 'Орлиный глаз', d: '10 побед в «Зорком глазе»', need: 10, r: 60 },
   { id: 'eye_flash', i: '⚡', n: 'Молния', d: 'Найдите пару быстрее чем за секунду', need: 1, r: 50 },
   { id: 'rainbow_10', i: '🌈', n: 'Радужный', d: '10 побед в «Радуге»', need: 10, r: 60 },
+  { id: 'checkers_10', i: '⚫', n: 'Мастер шашек', d: '10 побед в шашках', need: 10, r: 60 },
+  { id: 'sea_10', i: '⚓', n: 'Адмирал', d: '10 побед в морском бою', need: 10, r: 60 },
+  { id: 'nardy_10', i: '🎲', n: 'Султан нард', d: '10 побед в нардах', need: 10, r: 60 },
+  { id: 'croc_10', i: '🐊', n: 'Художник', d: '10 побед в «Крокодиле»', need: 10, r: 60 },
   { id: 'rainbow_catch', i: '🫵', n: 'Поймал!', d: 'Поймайте 5 забывчивых в «Радуге»', need: 5, r: 50 },
   { id: 'streak_30', i: '📅', n: 'Месяц подряд', d: 'Заходите в клуб 30 дней подряд', need: 30, r: 300 },
   { id: 'quests_30', i: '📋', n: 'Исполнитель', d: 'Выполните 30 заданий дня', need: 30, r: 150 },
@@ -388,7 +396,7 @@ async function friendAdd(uid, to) {
   if (!f.frq.some(x => x.u === uid)) { f.frq.unshift({ u: uid, n: c.name, t: Date.now() }); f.frq = f.frq.slice(0, 30); }
   c.frd.n++; save(c); save(f); stat('frreq');
   O.push(to, { ev: 'club', toasts: [{ t: `👥 ${c.name} хочет добавить вас в друзья` }], me: view(f) });
-  if (!f.mute) sendPM(f, `👥 <b>${esc(c.name)}</b> хочет добавить вас в друзья в игровом клубе. Принять заявку можно в разделе «Друзья».`, kbOpen()).catch(() => {});
+  if (!f.mute) sendPM(f, `👥 <b>${esc(c.name)}</b> хочет добавить вас в друзья в Kwazar Games. Принять заявку можно в разделе «Друзья».`, kbOpen()).catch(() => {});
   return { ok: true, sent: true };
 }
 async function friendAnswer(uid, from, ok) {
@@ -431,8 +439,8 @@ async function friendsView(uid) {
 // Любая доигранная партия этой игры в это время приносит очки: победа над людьми 3, над ботами 2, ничья 1,
 // и +1 за каждую победу подряд после первой. Записаться можно заранее, тогда бот напомнит за полчаса.
 // =====================================================================================
-const AR_GAMES = ['durak', 'rainbow', 'chess', 'eye'], AR_HOUR = 19, AR_LEN = 60 * 60e3, AR_PRIZE = [500, 300, 200], AR_TOP10 = 100;
-const AR_GN = { durak: 'Дурак', rainbow: 'Радуга', chess: 'Шахматы', eye: 'Зоркий глаз' };
+const AR_GAMES = ['durak', 'rainbow', 'chess', 'eye', 'checkers', 'sea', 'nardy'], AR_HOUR = 19, AR_LEN = 60 * 60e3, AR_PRIZE = [500, 300, 200], AR_TOP10 = 100;
+const AR_GN = { durak: 'Дурак', rainbow: 'Радуга', chess: 'Шахматы', eye: 'Зоркий глаз', checkers: 'Шашки', sea: 'Морской бой', nardy: 'Нарды' };
 function arenaOf(t = Date.now()) {
   const id = weekOf(t), n = +id.slice(-2), mon = weekEnd(t) - 7 * 864e5, start = mon + 5 * 864e5 + AR_HOUR * 3600e3;
   return { id, g: AR_GAMES[n % AR_GAMES.length], start, end: start + AR_LEN };
@@ -562,7 +570,7 @@ async function notifyAuto(c, text) {
   return ok;
 }
 // позвать в комнату того, с кем уже играли
-const GV = { durak: 'в дурака', chess: 'в шахматы', mafia: 'в мафию', billiards: 'в бильярд', bowling: 'в боулинг', eye: 'в «Зоркий глаз»', rainbow: 'в «Радугу»' };
+const GV = { durak: 'в дурака', chess: 'в шахматы', mafia: 'в мафию', billiards: 'в бильярд', bowling: 'в боулинг', eye: 'в «Зоркий глаз»', rainbow: 'в «Радугу»', checkers: 'в шашки', sea: 'в морской бой', nardy: 'в нарды', croc: 'в «Крокодил»' };
 async function call(uid, to, x) {
   const c = await get(uid); if (!c) return { err: 'Звать друзей могут игроки из Telegram' };
   if (!c.recent.some(r => r.u === to)) return { err: 'Позвать можно только тех, с кем вы уже играли' };
@@ -606,7 +614,7 @@ function flushStats() {
   ST = { d: s.d, f: {} };
   return Promise.resolve(db.dinc('stats', s.d, s.f)).catch(e => console.error('stats:', e.message));
 }
-const GI = { durak: '🃏', chess: '♞', mafia: '🔪', billiards: '🎱', bowling: '🎳', eye: '👀', rainbow: '🌈' };
+const GI = { durak: '🃏', chess: '♞', mafia: '🔪', billiards: '🎱', bowling: '🎳', eye: '👀', rainbow: '🌈', checkers: '⚫', sea: '🚢', nardy: '🎲', croc: '🐊' };
 async function statsText(onl) {
   await flushStats();
   const d = dayOf(), days = [...Array(7)].map((_, i) => dayAdd(d, -i));
