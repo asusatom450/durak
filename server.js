@@ -23,6 +23,8 @@ const tgJ = (m, b) => fetch(`https://api.telegram.org/bot${TOKEN}/${m}`, {
 // Ссылки на игры внутри Telegram (Mini App в @BotFather): по ним открывается нужная игра, startapp передаёт код комнаты
 // и того, кто позвал (например K7QX-u12345). Имя бота уточняется при запуске через getMe.
 let BOT = process.env.BOT_USERNAME || 'duraktelega_bot';
+// секрет вебхука выводится из токена: настраивать ничего не нужно, а сам токен в адрес не попадает
+const HOOK_SECRET = TOKEN ? crypto.createHash('sha256').update('hook:' + TOKEN).digest('hex') : '';
 const APPS = { durak: 'durakvtelege', chess: 'chess', mafia: 'mafia', billiards: 'billiards', bowling: 'bowling', eye: 'eye', rainbow: 'rainbow', checkers: 'checkers', sea: 'seabattle', nardy: 'nardy', croc: 'croc' };
 const appLink = (g, sp) => `https://t.me/${BOT}/${APPS[g] || APPS.durak}` + (sp ? '?startapp=' + sp : '');
 const ADMINS = String(process.env.ADMIN_ID || '').split(/[\s,]+/).filter(Boolean);   // кто видит /stats
@@ -518,6 +520,7 @@ async function clubApi(b) {
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'equip') res = await CL.equip(me.uid, String(b.id || ''), String(b.kind || ''));
   else if (a == 'mute') res = await CL.setMute(me.uid, !!b.on);
+  else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
   else if (a == 'week') return { week: CL.weekView(me.uid) };
   else if (a == 'friends') return await CL.friendsView(me.uid);
   else if (a == 'fr_add') res = await CL.friendAdd(me.uid, String(b.to || ''));
@@ -586,19 +589,19 @@ const srv = http.createServer((q, r) => {
     })().catch(() => { r.writeHead(500); r.end('null'); });
     return;
   }
-  if (TOKEN && q.method === 'POST' && q.url === '/tg/' + TOKEN) {
-    let s = ''; q.on('data', d => s += d);
-    q.on('end', () => {
-      r.end('ok');
-      let u; try { u = JSON.parse(s); } catch { return; }
-      onUpdate(u).catch(e => console.error('update:', e && e.stack || e));
-    });
+  // Вебхук Telegram: токена в адресе больше нет, Telegram подтверждает себя секретом в заголовке
+  if (TOKEN && q.method === 'POST' && q.url === '/tg/hook') {
+    const got = String(q.headers['x-telegram-bot-api-secret-token'] || '');
+    if (got.length !== HOOK_SECRET.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(HOOK_SECRET))) { r.writeHead(403); r.end(); return; }
+    readBody(q, 1e6).then(u => { r.end('ok'); return onUpdate(u); }, () => { if (!r.writableEnded) { r.writeHead(400); r.end(); } })
+      .catch(e => console.error('update:', e && e.stack || e));
     return;
   }
   r.writeHead(200, { 'content-type': 'text/html;charset=utf-8' });
   r.end(fs.readFileSync(path.join(__dirname, 'index.html')));
 });
-const wss = new WebSocketServer({ server: srv, perMessageDeflate: { threshold: 1024 } });
+// maxPayload: сообщение больше 64 КБ сервер не принимает (самое большое у игры — штрих «Крокодила», 2–3 КБ)
+const wss = new WebSocketServer({ server: srv, perMessageDeflate: { threshold: 1024 }, maxPayload: 64 * 1024 });
 const rooms = {};
 const GAMES = ['durak', 'chess', 'mafia', 'billiards', 'bowling', 'eye', 'rainbow', 'checkers', 'sea', 'nardy', 'croc'], GN = { durak: 'дурака', chess: 'шахмат', mafia: 'мафии', billiards: 'бильярда', bowling: 'боулинга', eye: '«Зоркого глаза»', rainbow: '«Радуги»', checkers: 'шашек', sea: 'морского боя', nardy: 'нард', croc: '«Крокодила»' };
 const gameOf = m => (GAMES.includes(m.game) ? m.game : 'durak');
@@ -901,7 +904,7 @@ function chState(R, i) {
     clk: R.cl ? { w: R.cl.w - (playing && turn == 'w' ? now - R.cl.since : 0), b: R.cl.b - (playing && turn == 'b' ? now - R.cl.since : 0), turn, run: playing } : null,
     result: R.result || null, win: R.result ? (R.result.winner ? R.col.indexOf(R.result.winner) : -1) : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1101,7 +1104,7 @@ function mfState(R, i) {
     phase: mf ? mf.phase : 'lobby', day: mf ? mf.day : 0, left: mf ? Math.max(0, mf.end - now) : 0, dur: mf ? mf.dur : 0,
     myRole: my, alive: aliveMe, won: mf ? mf.won : null, need: 5,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       alive: mf ? mf.alive[j] : true, fate: mf && mf.fate ? mf.fate[j] || null : null,
       role: mf && (ghost || j === i || (mafiaMe && mf.roles[j] == 'mafia') || !mf.alive[j]) ? mf.roles[j] : null,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null
@@ -1204,7 +1207,7 @@ function blState(R, i) {
     msg: bl ? bl.msg : '', seq: bl ? bl.seq : 0, last: bl ? bl.last || null : null, left: bl ? Math.max(0, bl.end - now) : 0, shotMs: BL_MS,
     winner: bl && bl.over ? bl.winner : null, reason: bl && bl.over ? bl.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1346,7 +1349,7 @@ function bwState(R, i) {
     pins: bw ? bw.pins.map(q => [q.id, q.x, q.y]) : [], seq: bw ? bw.seq : 0, left: bw && playing ? Math.max(0, bw.end - now) : 0, rollMs: BW_MS,
     last: bw ? bw.last : null, win: bw && bw.over ? bw.win : null, tot: bw && bw.over ? bw.tot : null, rres: R.rres || null, max: BW_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, best: p.prof.best || 0 } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1457,7 +1460,7 @@ function eyState(R, i) {
     ready: ey && playing ? Math.max(0, ey.readyAt - now) : 0, frz: ey && playing ? Math.max(0, ey.frz[i] - now) : 0, last: ey ? ey.last : null,
     win: ey && ey.over ? ey.win : null, fast: ey ? ey.fast : [], miss: ey ? ey.miss : [], rres: R.rres || null, max: EY_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, draws: p.prof.draws || 0 } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1630,7 +1633,7 @@ function rbState(R, i) {
     left: playing ? Math.max(0, rb.end - now) : 0, turnMs: RB_MS, last: rb ? rb.last : null, seq: rb ? rb.seq : 0,
     winner: rb && rb.over ? rb.winner : null, rres: R.rres || null, max: RB_MAX,
     players: P.map(p => ({
-      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1810,7 +1813,7 @@ function ckState(R, i) {
     caps: ck ? ck.caps : { w: 0, b: 0 }, left: playing ? Math.max(0, ck.end - now) : 0, moveMs: CK_MS,
     winner: ck && ck.over ? (ck.winner ? R.col.indexOf(ck.winner) : -1) : null, reason: ck && ck.over ? ck.reason : '', rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1901,7 +1904,7 @@ function sbState(R, i) {
     left: playing && sb ? Math.max(0, sb.end - now) : 0, shotMs: SB_MS, setupMs: SB_SETUP,
     winner: sb && sb.over ? sb.winner : null, reason: sb && sb.over ? sb.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2013,7 +2016,7 @@ function nrState(R, i) {
     pip: { w: NR.pip(S, 'w'), b: NR.pip(S, 'b') }, left: playing && !nr.pass ? Math.max(0, nr.end - now) : 0, turnMs: NR_MS,
     winner: nr && nr.over ? R.col.indexOf(nr.winner) : null, reason: nr && nr.over ? nr.reason : '', mars: !!(nr && nr.mars), rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2217,7 +2220,7 @@ function crState(R, i) {
     did: cr ? cr.turnId : 0, ver: cr ? cr.ver : 0, last: cr ? cr.last : null, max: CR_MAX,
     win: cr && cr.over ? cr.win : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2263,7 +2266,7 @@ function stateFor0(R, i) {
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
     tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table,
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
@@ -2300,7 +2303,7 @@ function toLobby(R) {
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
   const cl = A.cl || null;
-  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '' };
+  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', md: CL.showcase(cl) };
   if (R.game === 'bowling') {   // у каждого свой шар по умолчанию, редкий из коллекции, если выбран
     const b = cl && /^ball_\d+$/.test(cl.eq.ball || '') ? +cl.eq.ball.slice(5) : -1;
     ws.p.ball = b >= BW.BASE && b < BW.BALLS.length && CL.has(cl, cl.eq.ball) ? b : R.players.length % BW.BASE;
@@ -2328,7 +2331,7 @@ function mmLeave(ws) { const Q = MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => 
 function reattach(ws, R, uid) {
   const p = R.players.find(q => q.uid === uid && !q.bot);
   if (!p || p.left) return err(ws, 'Вы покинули эту партию. Дождитесь ее окончания.');
-  const o = p.ws; p.ws = ws; ws.p = p; ws.R = R; ws.quid = uid; clearTimeout(R.gc); R.idleKey = null;
+  const o = p.ws; p.ws = ws; ws.p = p; ws.R = R; ws.quid = uid; if (CL.cached(uid)) p.md = CL.showcase(CL.cached(uid)); clearTimeout(R.gc); R.idleKey = null;
   if (p.off) { clearTimeout(p.tm); p.off = false; sys(R, p.name + ' вернулся'); }
   if (o && o !== ws) o.close();
   ws.send(JSON.stringify({ ev: 'matched', room: R.code }));
@@ -2396,11 +2399,23 @@ function online() {
   return { all: seen.size, g, play: at.size, queue, rooms: nr };
 }
 // сообщение всем открытым окнам игрока (задание выполнено, фишки и т. п.)
+const RL_CAP = 80, RL_RATE = 40;   // ограничение частоты сообщений от одного соединения (см. wss.on('connection'))
 function pushUser(uid, o) { const s = JSON.stringify(o); wss.clients.forEach(w => { if (w.readyState === 1 && w.quid === uid) w.send(s); }); }
 wss.on('connection', ws => {
   ws.send(JSON.stringify({ ev: 'stations', list: STATIONS }));
   // Любая ошибка при разборе сообщения не должна ронять сервер: иначе пропадают все комнаты
-  ws.on('message', raw => onMessage(ws, raw).catch(e => console.error('message:', e && e.stack || e)));
+  // Ограничение частоты: до 80 сообщений подряд, дальше 40 в секунду (рисование в «Крокодиле» шлёт ~22 в секунду).
+  // Лишние сообщения отбрасываются; кто набрал 500 отброшенных, тот явно шлёт мусор: соединение закрывается.
+  ws.tok = RL_CAP; ws.tokAt = Date.now(); ws.drops = 0;
+  ws.on('error', () => {});   // слишком большое сообщение или оборванная связь: ws сам закроет соединение
+
+  ws.on('message', raw => {
+    const now = Date.now();
+    ws.tok = Math.min(RL_CAP, ws.tok + (now - ws.tokAt) * RL_RATE / 1000); ws.tokAt = now;
+    if (ws.tok < 1) { if (++ws.drops >= 500) ws.terminate(); return; }
+    ws.tok--;
+    onMessage(ws, raw).catch(e => console.error('message:', e && e.stack || e));
+  });
   ws.on('close', () => { try { onClose(ws); } catch (e) { console.error('close:', e && e.stack || e); } });
 });
 async function onMessage(ws, raw) {
@@ -2426,7 +2441,7 @@ async function onMessage(ws, raw) {
       const old = uid && R.players.find(p => p.uid == uid);
       if (old) {
         if (old.left) return err(ws, 'Вы покинули эту партию. Дождитесь ее окончания.');
-        const o = old.ws; old.ws = ws; ws.p = old; ws.R = R; ws.quid = uid; clearTimeout(R.gc); R.idleKey = null;
+        const o = old.ws; old.ws = ws; ws.p = old; ws.R = R; ws.quid = uid; if (CL.cached(uid)) old.md = CL.showcase(CL.cached(uid)); clearTimeout(R.gc); R.idleKey = null;
         if (old.off) { clearTimeout(old.tm); old.off = false; sys(R, old.name + ' вернулся'); }
         if (o && o !== ws) o.close();
         return send(R);
@@ -2525,7 +2540,7 @@ srv.listen(process.env.PORT || 3000, () => {
   CL.init({ tg: TOKEN ? tgJ : null, push: pushUser, appUrl: APP_URL || '', link: appLink, presence });
   console.log('Дурак запущен на порту', process.env.PORT || 3000);
   if (TOKEN && APP_URL) {
-    tg('setWebhook', { url: APP_URL + '/tg/' + TOKEN, allowed_updates: ['message', 'callback_query', 'inline_query', 'my_chat_member'] });
+    tg('setWebhook', { url: APP_URL + '/tg/hook', secret_token: HOOK_SECRET, allowed_updates: ['message', 'callback_query', 'inline_query', 'my_chat_member'] });
     tgJ('getMe', {}).then(r => {
       if (!r.ok) return;
       if (r.result.username) BOT = r.result.username;

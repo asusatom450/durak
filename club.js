@@ -98,12 +98,12 @@ const fresh = (uid, info) => ({
   uid, name: info.name || 'Игрок', photo: info.photo || '', chips: START_CHIPS, streak: 0, best: 0, last: '', seen: '',
   q: null, own: [], eq: { ...DEF }, gp: 0, at: Date.now(), ref: '', refOk: false, refs: 0, crowns: 0, champ: null, wres: null,
   recent: [], calls: null, inc: null, pm: true, mute: false, push: '', rk: 0,
-  lg: 0, ach: {}, achd: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
+  lg: 0, ach: {}, achd: [], show: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
 });
 const C = new Map(), loading = new Map(), dirty = new Set(), active = new Map();
 let flushT = null;
 function adopt(raw) {   // документ из базы → профиль в памяти (новые поля получают значения по умолчанию)
-  const c = { ...fresh(raw.uid, {}), ...raw }; c.eq = { ...DEF, ...(raw.eq || {}) }; c.own = raw.own || []; c.recent = raw.recent || []; c.ach = raw.ach || {}; c.achd = raw.achd || []; c.fr = raw.fr || []; c.frq = raw.frq || []; c.gs = raw.gs || [];
+  const c = { ...fresh(raw.uid, {}), ...raw }; c.eq = { ...DEF, ...(raw.eq || {}) }; c.own = raw.own || []; c.recent = raw.recent || []; c.ach = raw.ach || {}; c.achd = raw.achd || []; c.show = raw.show || []; c.fr = raw.fr || []; c.frq = raw.frq || []; c.gs = raw.gs || [];
   C.set(c.uid, { c, t: Date.now() }); return c;
 }
 // info ({ name, photo }) передают при входе игрока: тогда профиль создаётся, если его ещё нет
@@ -148,7 +148,7 @@ function view(c) {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK,
-    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
+    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
 // Вход в клуб (экран игры открылся): серия входов, награда дня, приглашение
@@ -337,7 +337,23 @@ function achSet(c, id, v, mode, out) {
   const cur = c.ach[id] || 0, n = Math.min(a.need, mode === 'max' ? Math.max(cur, v) : cur + v);
   if (n === cur) return;
   c.ach[id] = n; save(c);
-  if (n >= a.need) { c.achd.push(id); c.chips += a.r; stat('ach'); if (out) out.push({ t: `🏅 Достижение «${a.n}»`, chips: a.r }); }
+  if (n >= a.need) { c.achd.push(id); c.chips += a.r; stat('ach'); if (out) out.push({ t: `🏅 Достижение «${a.n}»`, chips: a.r, ach: id }); }
+}
+// ---------- витрина: до 3 медалей, которые видят другие игроки ----------
+const SHOW_MAX = 3;
+async function showSet(uid, ids) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  const L = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
+  if (L.length > SHOW_MAX) return { err: `На витрине помещается ${SHOW_MAX} медали` };
+  if (L.some(id => !(c.achd || []).includes(id))) return { err: 'Сначала получите эту медаль' };
+  c.show = L; save(c); return { ok: true };
+}
+// что показать о игроке другим: медали с витрины [значок, название], кубки турниров, короны чемпиона недели
+function showcase(c) {
+  if (!c) return null;
+  const s = (c.show || []).map(id => ACH.find(a => a.id === id)).filter(Boolean).map(a => [a.i, a.n]);
+  const t = c.trophies || 0, k = c.crowns || 0;
+  return s.length || t || k ? { s, t, k } : null;
 }
 // событие из игры (три страйка подряд): сразу показать в приложении
 async function achEv(uid, id, v = 1) {
@@ -363,7 +379,7 @@ function lgGroup(W, e) { return ((W.groups || {})[e.lg] || [])[e.gr] || []; }
 function lgView(uid) {
   weekCheck();
   const e = WK.pts[uid], c = cached(uid), tier = e && e.lg != null ? e.lg : (c ? c.lg || 0 : 0);
-  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '' }; };
+  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)) }; };
   const grp = e && e.lg != null ? lgGroup(WK, e).slice().sort((a, b) => (WK.pts[b] || {}).p - (WK.pts[a] || {}).p) : [];
   const all = Object.entries(WK.pts).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
   const m = lgMult(tier);
@@ -428,7 +444,7 @@ async function friendsView(uid) {
     let x = null; try { x = await get(f); } catch {}
     if (!x) continue;
     const pr = O.presence ? O.presence(f) : null, act = active.get(f);
-    list.push({ u: f, n: x.name, fr: x.eq.frame || '', ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
+    list.push({ u: f, n: x.name, fr: x.eq.frame || '', md: showcase(x), ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
   }
   list.sort((a, b) => (!!b.at - !!a.at) || (!!b.club - !!a.club) || b.ls - a.ls);
   return { list, req: (c.frq || []).slice(0, 30), recent: c.recent.filter(r => !(c.fr || []).includes(r.u)).slice(0, 10) };
@@ -473,7 +489,7 @@ function arenaView(uid) {
   return {
     id: AR.id, g: AR.g, gn: AR_GN[AR.g], start: AR.start, end: AR.end, now, state: now < AR.start ? 'soon' : now < AR.end ? 'live' : 'over',
     reg: !!AR.reg[uid], regs: Object.keys(AR.reg).length, prize: AR_PRIZE, top10: AR_TOP10,
-    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '' })),
+    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)) })),
     me: i >= 0 ? { place: i + 1, ...AR.pts[uid] } : null, of: l.length
   };
 }
@@ -672,7 +688,7 @@ async function flushAll() { await Promise.all([flush(), wkDirty ? db.dset('weeks
 
 module.exports = {
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  ACH, LEAGUES, achEv, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  ACH, LEAGUES, achEv, showSet, showcase, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };
