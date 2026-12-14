@@ -8,6 +8,7 @@ const RT = require('./rating.js');
 const CK = require('./checkers.js');   // шашки: правила и компьютер
 const SB = require('./seabattle.js');
 const NR = require('./nardy.js');      // нарды: правила и компьютер
+const UR = require('./userrooms.js');   // свои комнаты игроков: название, пароль, общий список
 const CW = require('./crocwords.js');  // «Крокодил»: слова  // морской бой: расстановка, выстрелы, компьютер   // общий рейтинг по Эло для всех игр   // боулинг: физика и счёт, этот же файл грузит браузер
 const { Chess } = require('./chess-lib.js');   // правила шахмат: chess.js, положен в проект целиком
 
@@ -487,6 +488,19 @@ async function onUpdate(u) {
   if (c == 'nardy') return msg(id, CARD_N, KB_N);
   if (c == 'croc') return msg(id, CARD_Z, KB_Z);
   if (c == 'rules' || c == 'help') return msg(id, RULES, KB_D).then(() => msg(id, RULES_C, KB_C)).then(() => msg(id, RULES_M, KB_M)).then(() => msg(id, RULES_B, KB_B)).then(() => msg(id, RULES_W, KB_W)).then(() => msg(id, RULES_E, KB_E)).then(() => msg(id, RULES_R, KB_R)).then(() => msg(id, RULES_K, KB_K)).then(() => msg(id, RULES_S, KB_S)).then(() => msg(id, RULES_N, KB_N)).then(() => msg(id, RULES_Z, KB_Z));
+  if (c == 'rooms' || c == 'delroom') {   // свои комнаты игроков: список и удаление (только владелец клуба)
+    if (!ADMINS.includes(String(from))) return msg(id, 'Эта команда только для владельца клуба.');
+    try { await UR.load(); } catch { return msg(id, 'База не ответила, попробуйте позже'); }
+    const q = m.text.replace(/^\/\S+\s*/, '').trim();
+    if (c == 'rooms') {
+      const L = (await Promise.all(GAMES.map(g => UR.list(g, '', q, urLive)))).flatMap((x, k) => x.list.map(r => ({ ...r, g: GAMES[k] })));
+      return msg(id, `Своих комнат: ${UR.count()}${q ? '' : ' (ниже те, где сейчас играют; /rooms слово — поиск по названию)'}\n\n` + (L.length ? L.slice(0, 60).map(r => `${r.lock ? '🔒' : '🔓'} <b>${escH(r.name)}</b> · для ${GN[r.g]} · ${escH(r.oname)} · <code>${r.code}</code>${r.n ? ' · 👥 ' + r.n : ''}`).join('\n') : 'Ничего не найдено') + '\n\nУдалить: /delroom код или название');
+    }
+    if (!q) return msg(id, 'Напишите: /delroom код или название комнаты');
+    const r = UR.find(q); if (!r) return msg(id, 'Комната не найдена');
+    await UR.remove(r.code, '', true);
+    return msg(id, `Комната «${escH(r.name)}» для ${GN[r.game]} удалена`);
+  }
   if (c == 'stats') {
     if (!ADMINS.includes(String(from))) return msg(id, ADMINS.length ? 'Эта команда только для владельца клуба.' : `Статистика видна только владельцу. Добавьте на Render переменную <code>ADMIN_ID</code> со значением <code>${from}</code> (это ваш номер в Telegram) и перезапустите сервер.`);
     return msg(id, await CL.statsText(online()));
@@ -508,6 +522,9 @@ function webUser(b) {
   return b.uid ? { uid: 'dev' + String(b.uid).slice(0, 30), name: String(b.name || 'Игрок').slice(0, 24), photo: '' } : null;
 }
 const CARDS = new Map();   // картинки результатов для «Поделиться»: Telegram забирает их по ссылке, храним час
+// свои комнаты: какая игра и сколько людей сейчас за столом
+const urGame = g => (GAMES.includes(g) ? g : 'durak');
+const urLive = code => { const R = rooms[code]; return R ? { n: R.players.filter(p => !p.bot && !p.left).length, on: !!(R.started && !R.over) } : null; };
 async function clubApi(b) {
   const me = webUser(b); if (!me) return { err: 'Клуб доступен игрокам из Telegram' };
   const a = String(b.a || 'get'), info = { name: me.name, photo: me.photo };
@@ -520,6 +537,9 @@ async function clubApi(b) {
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'equip') res = await CL.equip(me.uid, String(b.id || ''), String(b.kind || ''));
   else if (a == 'mute') res = await CL.setMute(me.uid, !!b.on);
+  else if (a == 'ur_list') return await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive);   // свои комнаты игроков
+  else if (a == 'ur_new') return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c]);
+  else if (a == 'ur_del') return await UR.remove(String(b.code || ''), me.uid, false);
   else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
   else if (a == 'week') return { week: CL.weekView(me.uid) };
   else if (a == 'friends') return await CL.friendsView(me.uid);
@@ -2424,6 +2444,8 @@ async function onMessage(ws, raw) {
     if (m.t == 'join') {
       const code = String(m.room || '').toUpperCase().slice(0, 8);
       if (!code) return err(ws, 'Введите код комнаты');
+      const UR0 = UR.get(code);   // своя комната игрока: игра задана при создании, может быть пароль
+      if (UR0 && UR0.game !== gameOf(m)) return err(ws, 'Это комната для ' + GN[UR0.game]);
       if (rooms[code] && rooms[code].game !== gameOf(m)) return err(ws, 'Это комната для ' + GN[rooms[code].game]);
       const R = rooms[code] || (rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: gameOf(m) });
       let A;
@@ -2436,6 +2458,14 @@ async function onMessage(ws, raw) {
       if (rooms[code] !== R) {   // пока проверяли вход, последний игрок вышел и комнату убрали: возвращаем её
         if (rooms[code]) return err(ws, 'Комната закрылась, попробуйте ещё раз');
         rooms[code] = R;
+      }
+      if (UR0) {
+        const v = UR.enter(code, A.uid, m.pw == null ? null : String(m.pw).slice(0, 64));
+        if (!v.ok) {   // нужен пароль: клиент покажет окно ввода и зайдёт снова
+          if (!R.players.length && rooms[code] === R) delete rooms[code];
+          return ws.send(JSON.stringify({ ev: 'pwreq', room: code, name: UR0.name, bad: !!v.bad, err: v.err || '' }));
+        }
+        UR.touch(code);
       }
       const uid = A.uid;
       const old = uid && R.players.find(p => p.uid == uid);
@@ -2536,7 +2566,9 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   Promise.race([CL.flushAll(), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).then(() => process.exit(0));
 });
 srv.listen(process.env.PORT || 3000, () => {
-  db.migrate().catch(e => console.error('migrate:', e.message));   // старые профили на новую шкалу рейтинга
+  db.migrate().catch(e => console.error('migrate:', e.message));
+  UR.load().catch(() => {});   // свои комнаты игроков; раз в 10 минут убираем те, где сутки не играли
+  setInterval(() => UR.sweep(code => { const R = rooms[code]; return !!R && R.players.some(p => !p.bot && p.ws); }), 10 * 60e3).unref();   // старые профили на новую шкалу рейтинга
   CL.init({ tg: TOKEN ? tgJ : null, push: pushUser, appUrl: APP_URL || '', link: appLink, presence });
   console.log('Дурак запущен на порту', process.env.PORT || 3000);
   if (TOKEN && APP_URL) {

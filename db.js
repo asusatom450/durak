@@ -108,6 +108,10 @@ async function dset(col, id, data) {
   if (fsx) return fsx.collection(col).doc(id).set(data);
   mem[dk(col, id)] = copy(data); flush();
 }
+async function ddel(col, id) {   // удалить документ (свои комнаты игроков)
+  if (fsx) return fsx.collection(col).doc(id).delete();
+  delete mem[dk(col, id)]; flush();
+}
 async function dinc(col, id, fields) {   // счётчики: прибавить к полям, не читая документ
   if (fsx) { const o = {}; for (const [k, v] of Object.entries(fields)) o[k] = FV.increment(v); return fsx.collection(col).doc(id).set(o, { merge: true }); }
   const d = mem[dk(col, id)] = mem[dk(col, id)] || {}; for (const [k, v] of Object.entries(fields)) d[k] = (d[k] || 0) + v; flush();
@@ -142,4 +146,4 @@ function verify(d, token) {
     const u = JSON.parse(p.get('user')); return u && u.id ? u : null;
   } catch { return null; }
 }
-module.exports = { getUser, saveUser, top, verify, migrate, START, peekRating, dget, dset, dinc, dfind, dcount, played, GAMES: Object.keys(COLS) };
+module.exports = { getUser, saveUser, top, verify, migrate, START, peekRating, dget, dset, ddel, dinc, dfind, dcount, played, GAMES: Object.keys(COLS) };

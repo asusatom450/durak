@@ -724,6 +724,16 @@ body.rainbow{--gold:#ffd166;color:#f4f1ff;background:radial-gradient(ellipse 90%
 .mdcr b{font-size:26px;line-height:1.1}.mdcr small{font-size:10.5px;line-height:1.15;opacity:.8}
 .mdcx{font-size:12px;opacity:.85;margin-top:8px}
 .ctp{display:block;font-weight:600;font-size:11px;opacity:.75;margin-top:2px}
+.urw h4,.urh{font:800 13px Manrope,sans-serif;margin:12px 0 6px;opacity:.85}
+.urf,.urm{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:#0000003a;box-shadow:inset 0 0 0 1px #ffd54a55}
+.urf .urh,.urm .urh{margin:0 0 2px}
+.urf input,.urs input,#pwi{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #ffffff33;background:#0000004d;color:#fff;font:600 14px Manrope,sans-serif}
+.urf small,.urm small{font-size:11px;opacity:.7}
+.urs{display:flex;flex-direction:row;gap:6px;margin-top:10px}.urs input{flex:1;min-width:0}.urs .btn{width:auto;flex:none;margin:0}
+.urb{display:flex;gap:6px}.urb .btn{flex:1}
+.urr{display:flex;align-items:center;gap:10px}.urr span{flex:1;min-width:0;display:flex;flex-direction:column}
+.urr span b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.urr small{font-size:11px;opacity:.7}.urk{font-size:20px;flex:none}
+#pwf{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .frr span{display:flex;flex-direction:column}.frr small{font-size:11px;opacity:.7}.frr.on small{color:#7dffb0;opacity:1}
 .top10 .r.up{box-shadow:inset 3px 0 0 #3ddc84}.top10 .r.dn{box-shadow:inset 3px 0 0 #ff5a5a}.top10 .r small{opacity:.65;font-size:11px}
 .lgh{text-align:center;font:800 18px Manrope,sans-serif;margin:2px 0}
@@ -1930,7 +1940,7 @@ function entry(){
   a.innerHTML=`${sndBtn()}<button class="homeb" onclick="goHub()">🏠 Клуб</button>${chGame=='chess'?`<div class="hero" style="align-items:center;gap:6px">${[['w','n'],['b','q'],['w','k']].map(([c,t],i)=>`<span style="display:block;width:${i==1?96:78}px;height:${i==1?96:78}px;animation:fan 1s ${i*.1}s cubic-bezier(.2,1.2,.3,1) backwards;filter:drop-shadow(0 8px 12px #000b)">${pcSVG(c,t,'pch')}</span>`).join('')}</div>`:chGame=='billiards'?`<div class="hero" style="align-items:center;gap:14px">${[[1,'#f4c20d'],[8,'#1a1a1a'],[3,'#d62d20']].map(([n,c],i)=>`<span class="hb" style="--c:${c};animation:fan 1s ${i*.12}s cubic-bezier(.2,1.2,.3,1) backwards"><b>${n}</b></span>`).join('')}</div>`:chGame=='bowling'?`<div class="hero" style="align-items:flex-end;height:128px">${bwHero()}</div>`:chGame=='eye'?`<div class="hero" style="height:132px">${eyHero()}</div>`:chGame=='rainbow'?`<div class="hero" style="height:134px">${rbHero()}</div>`:chGame=='checkers'?`<div class="hero" style="height:140px">${ckHero()}</div>`:chGame=='sea'?`<div class="hero" style="height:150px">${sbHero()}</div>`:chGame=='nardy'?`<div class="hero" style="height:140px">${nrHero()}</div>`:chGame=='croc'?`<div class="hero" style="height:150px">${crHero()}</div>`:chGame=='mafia'?`<div class="hero" style="align-items:flex-end;gap:4px;height:128px">${['sheriff','mafia','doctor'].map((r,i)=>`<span style="display:block;width:${i==1?104:78}px;height:${i==1?122:92}px;animation:fan 1s ${i*.12}s cubic-bezier(.2,1.2,.3,1) backwards;filter:drop-shadow(0 8px 16px #000c)">${mfArt(r)}</span>`).join('')}</div>`:`<div class="hero">${face({r:14,s:0},'')}${face({r:14,s:1},'')}${face({r:13,s:2},'')}</div>`}
   <h1>${GT[chGame][0]}</h1><p class="sub">${GT[chGame][1]}</p><div id="me"></div><div class="clubbar" id="clubbar"></div><div id="dbn" class="dbn"></div>
   <button class="btn qbtn" onclick="quickGo()"><b>⚡ Быстрая игра</b><small>подберём соперника по силе</small></button><div class="onl" id="onl">Если живых соперников нет, через 20 секунд за стол сядет компьютер</div>
-  <form onsubmit="return go(event)" class="ef">${U?'':'<input id="nm" maxlength="12" placeholder="Ваше имя">'}<div class="rmr"><input id="rm" maxlength="8" placeholder="Код комнаты" value="${esc(SP_ROOM)}" autocomplete="off"><button class="btn ghost" type="submit">Войти</button></div><button class="btn ghost" type="button" onclick="$('#rm').value=Math.random().toString(36).slice(2,6);go()">＋ Своя комната для друзей</button></form>
+  <form onsubmit="return go(event)" class="ef">${U?'':'<input id="nm" maxlength="12" placeholder="Ваше имя">'}<div class="rmr"><input id="rm" maxlength="8" placeholder="Код комнаты" value="${esc(SP_ROOM)}" autocomplete="off"><button class="btn ghost" type="submit">Войти</button></div><button class="btn ghost" type="button" onclick="$('#rm').value=Math.random().toString(36).slice(2,6);go()">＋ Своя комната для друзей</button><button class="btn ghost" type="button" onclick="showRooms('')">🚪 Комнаты игроков</button></form>
   <div class="erow e3"><button class="btn ghost" onclick="showRules()">📖 Правила</button><button class="btn ghost" onclick="showTop('rating')">🏆 Рейтинг</button><button class="btn ghost" onclick="showQuests()">📋 Задания<i class="qdot" id="qdot" hidden></i></button><button class="btn ghost" onclick="showColl()">🎨 Коллекция</button><button class="btn ghost" onclick="showFriends()">👥 Друзья</button><button class="btn ghost" onclick="showAch()">🏅 Медали</button></div>`;
   loadMe();loadClub();onlTick();
   if(SP_ROOM&&U&&!ssGet('sp:'+SP)){ssSet('sp:'+SP,'1');setTimeout(go,60)}   // открыли по приглашению: сразу за стол (один раз)
@@ -1942,15 +1952,15 @@ function go(e){if(e)e.preventDefault();const room=$('#rm').value.trim();if(!room
   cur={room,name:myName(),game:chGame};conn();return false}
 function conn(){
   ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host);
-  ws.onopen=()=>{$('#net').hidden=true;const id={name:cur.name,game:cur.game,uid,initData:(tg&&tg.initData)||''};send(cur.room?{t:'join',room:cur.room,...id}:cur.daily?{t:'daily',...id}:{t:'quick',since:Date.now()-cur.t0,...id})};
+  ws.onopen=()=>{$('#net').hidden=true;const id={name:cur.name,game:cur.game,uid,initData:(tg&&tg.initData)||''};send(cur.room?{t:'join',room:cur.room,pw:cur.pw,...id}:cur.daily?{t:'daily',...id}:{t:'quick',since:Date.now()-cur.t0,...id})};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
-    if(m.err){alert(m.err);cur=null;ws.close();if($('#mmv'))entry();return}
+    if(m.ev=='pwreq')return pwAsk(m);if(m.err){alert(m.err);cur=null;ws.close();if($('#mmv'))entry();return}
     if(m.ev=='stations'){stations=m.list.filter(x=>x.url);return}if(m.ev=='mm')return mmView(m);if(m.ev=='matched'){cur={room:m.room,name:cur.name,game:cur.game};mmDone();return}if(m.ev=='club')return clubEv(m);if(m.ev=='callres')return callRes(m);if(m.ev=='react')return float(m);
     if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
   ws.onclose=()=>{if(cur){$('#net').hidden=false;setTimeout(conn,1500)}};
 }
 function lobby(a){
-  a.innerHTML=`${sndBtn()}<h1 style="font-size:40px;margin-top:20px">Комната ${esc(st.room)}</h1><p class="sub">Позовите друзей: пустые места займут боты.</p>
+  a.innerHTML=`${sndBtn()}${urName[st.room]?`<h1 style="font-size:30px;margin-top:20px">🚪 ${esc(urName[st.room])}</h1>`:`<h1 style="font-size:40px;margin-top:20px">Комната ${esc(st.room)}</h1>`}<p class="sub">Позовите друзей: пустые места займут боты.</p>
   <div class="lob">${st.players.map((p,j)=>`<div class="seat" onclick="showProf(${j})" style="animation:pop .4s ${j*.07}s backwards">${av({...p,n:''})}<div class="nm">${esc(p.name)}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:`<div class="role">${p.bot?'🤖 бот':'&nbsp;'}</div>`}</div>`).join('')}</div>
   <div style="flex:1"></div>
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻 Радио</button><button class="btn ghost" onclick="send({t:'bot'})" ${st.players.length>=6?'disabled':''}>+ Бот</button><button class="btn" onclick="send({t:'start'})" ${st.players.length<2?'disabled':''}>Начать</button></div>`;
@@ -2888,6 +2898,39 @@ async function achPin(id){if(achBusy||!CLUB)return;const sh=(CLUB.show||[]).filt
 // витрина другого игрока: значки в списках и блок в карточке игрока
 const mdIc=md=>md&&md.s&&md.s.length?`<i class="mdi" title="${esc(md.s.map(x=>x[1]).join(', '))}">${md.s.map(x=>x[0]).join('')}</i>`:'';
 const mdCard=md=>{if(!md)return'';const s=md.s||[];return`<div class="mdc">${s.length?`<div class="mdch">Витрина наград</div><div class="mdcr">${s.map(x=>`<div><b>${x[0]}</b><small>${esc(x[1])}</small></div>`).join('')}</div>`:''}${md.t||md.k?`<div class="mdcx">${md.t?`🏆 Кубков турнира: <b>${md.t}</b>`:''}${md.t&&md.k?' · ':''}${md.k?`👑 Чемпион недели: <b>${md.k}</b>`:''}</div>`:''}</div>`};
+// ---- свои комнаты игроков: название, пароль, общий список ----
+let urQ='',urMap={},pwCur=null;const urName={};
+async function showRooms(q){if(!CLUB)return clubNA();if(q!=null)urQ=q;const pm=$('#pm');
+  if(pm.hidden||!$('#urw')){pm.innerHTML='<div class="pc clubm urw" id="urw" onclick="event.stopPropagation()"><h3>Комнаты игроков</h3><p class="msub">Загружаем…</p></div>';pm.hidden=false}
+  let r=null;try{r=await clubPost({a:'ur_list',g:chGame,q:urQ})}catch(e){}
+  const w=$('#urw');if(!w)return;
+  if(!r||r.err||!r.list){w.innerHTML=`<h3>Комнаты игроков</h3><p class="msub">${esc(r&&r.err||'Не удалось загрузить, попробуйте ещё раз')}</p>`;return}
+  urMap={};r.list.concat(r.mine?[r.mine]:[]).forEach(x=>{urMap[x.code]=x;urName[x.code]=x.name});
+  const M=r.mine,hrs=Math.round(r.ttl/36e5),oth=r.list.filter(x=>!x.mine);
+  const row=x=>`<div class="r urr"><b class="urk">${x.lock?'🔒':'🚪'}</b><span><b>${esc(x.name)}</b><small>${x.mine?'ваша комната':esc(x.oname)}${x.n?` · 👥 ${x.n}${x.on?' · идёт игра':''}`:' · пока пусто'}</small></span><button class="btn sm" onclick="urJoin('${x.code}')">Войти</button></div>`;
+  w.innerHTML=`<h3>Комнаты игроков</h3><div class="msub">Своя комната с названием и паролем: зайдут те, кому вы его скажете</div>
+   ${M?`<div class="urm"><div class="urh">Ваша комната${M.lock?' · с паролем':''}</div>${row(M)}<div class="urb"><button class="btn ghost sm" onclick="urInvite('${M.code}')">📨 Позвать</button><button class="btn ghost sm" onclick="urDel('${M.code}')">🗑 Удалить</button></div><small>Если в комнате не играть, она удалится через ${fmtLeft(M.ends-Date.now())}</small></div>`
+    :`<form class="urf" onsubmit="urNew(event);return false"><div class="urh">Создать свою комнату</div><input id="urn" maxlength="24" placeholder="Название, например «Друзья Пети»" autocomplete="off"><input id="urp" maxlength="32" placeholder="Пароль (можно без пароля)" autocomplete="off"><button class="btn" type="submit">＋ Создать</button><small>Одна комната на игру. Удаляется, если ${hrs} ч в ней никто не играл</small></form>`}
+   <form class="urs" onsubmit="event.preventDefault();showRooms($('#urq').value.trim())"><input id="urq" maxlength="40" placeholder="Найти комнату по названию" value="${esc(urQ)}" autocomplete="off"><button class="btn ghost sm" type="submit" aria-label="Найти">🔍</button></form>
+   <div class="urh">${urQ?'Найдено':'Сейчас играют'}</div>
+   <div class="top10">${oth.length?oth.map(row).join(''):`<p class="msub">${urQ?'Ничего не найдено. Проверьте название':'Сейчас в комнатах никто не играет. Найдите комнату друзей по названию или создайте свою'}</p>`}</div>`}
+async function urNew(e){e.preventDefault();const b=e.target.querySelector('button');if(b)b.disabled=true;let r;
+  try{r=await clubPost({a:'ur_new',g:chGame,title:$('#urn').value,pw:$('#urp').value})}catch(x){r={err:'Сервер не ответил, попробуйте ещё раз'}}
+  if(b)b.disabled=false;if(!r||r.err||!r.room){toast((r&&r.err)||'Не получилось');return}
+  urName[r.room.code]=r.room.name;hap('light');urGo(r.room.code)}
+function urJoin(code){const x=urMap[code];if(x&&x.lock&&!x.mine)return pwAsk({room:code,name:x.name});urGo(code)}
+function urGo(code,pw){$('#pm').hidden=true;const rm=$('#rm');if(rm)rm.value=code;cur={room:code,name:myName(),game:chGame,pw};conn()}
+// окно пароля: и из списка, и когда сервер попросил пароль (зашли по ссылке или пароль неверный)
+function pwAsk(m){if(m.ev){pwCur=cur;cur=null;if(ws){ws.onclose=null;try{ws.close()}catch(e){}}}else pwCur={room:m.room,name:myName(),game:chGame};
+  if(m.name)urName[m.room]=m.name;
+  $('#pm').innerHTML=`<div class="pc" onclick="event.stopPropagation()"><h3>🔒 ${esc(m.name||'Комната')}</h3><p class="msub">${m.err?esc(m.err):m.bad?'Неверный пароль, попробуйте ещё раз':'Введите пароль: его знает создатель комнаты'}</p><form id="pwf" onsubmit="event.preventDefault();pwGo()"><input id="pwi" type="password" maxlength="32" placeholder="Пароль" autocomplete="off"><button class="btn" type="submit">Войти</button></form></div>`;
+  $('#pm').hidden=false;setTimeout(()=>{const i=$('#pwi');if(i)i.focus()},60);if(m.bad)hap('heavy')}
+function pwGo(){const v=($('#pwi')||{}).value||'';if(!v||!pwCur)return;$('#pm').hidden=true;urGo(pwCur.room,v)}
+function urInvite(code){const x=urMap[code];if(!x)return;openShare(INVITES[chGame]+'?startapp='+code+(U?'-u'+U.id:''),`Заходи в мою комнату «${x.name}» в Kwazar Games: ${GT[chGame][0]}${x.lock?'. Пароль скажу':''}`)}
+// подтверждение: окно Telegram, вне Telegram — обычное окно браузера
+const askYes=t=>new Promise(r=>{try{if(tg&&tg.initData&&tg.showConfirm)return tg.showConfirm(t,ok=>r(!!ok))}catch(e){}r(confirm(t))});
+async function urDel(code){const x=urMap[code];if(!x||!(await askYes(`Удалить комнату «${x.name}»?`)))return;
+  let r;try{r=await clubPost({a:'ur_del',code})}catch(e){r={err:'Сервер не ответил'}}if(r.err)toast(r.err);showRooms()}
 // ---- друзья ----
 async function showFriends(){if(!CLUB)return clubNA();$('#pm').innerHTML='<div class="pc clubm" onclick="event.stopPropagation()"><h3>Друзья</h3><p class="msub">Загружаем…</p></div>';$('#pm').hidden=false;
   let F=null;try{F=await clubPost({a:'friends'})}catch(e){}if(!F||F.err||!F.list){const m=$('#pm .msub');if(m)m.textContent='Не удалось загрузить, попробуйте ещё раз';return}
