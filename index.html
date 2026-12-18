@@ -734,6 +734,16 @@ body.rainbow{--gold:#ffd166;color:#f4f1ff;background:radial-gradient(ellipse 90%
 .urr{display:flex;align-items:center;gap:10px}.urr span{flex:1;min-width:0;display:flex;flex-direction:column}
 .urr span b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.urr small{font-size:11px;opacity:.7}.urk{font-size:20px;flex:none}
 #pwf{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.urr.paid{padding:8px 10px;border-radius:14px;background:linear-gradient(100deg,#ffd54a3d,#ff9f1a14 60%,#ffd54a26);box-shadow:inset 0 0 0 1px #ffd54acc,0 0 14px #ffd54a33}
+.urr.paid span>b{color:#ffe7a0;white-space:normal;overflow-wrap:anywhere}.urr .urt{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid #ffd54a88;background:#0000004d;font-size:15px;cursor:pointer}
+.urpr{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:14px;background:linear-gradient(135deg,#ffd54a2e,#ff9f1a12);box-shadow:inset 0 0 0 1px #ffd54a99}
+.urpr b{color:#ffe7a0}.urpr ul{margin:0;padding-left:18px;font-size:12px;line-height:1.45;opacity:.9}
+.urbuy{background:linear-gradient(135deg,#ffd54a,#ff9f1a);color:#2a1a00}
+.urtop .r small{opacity:.7;font-size:11px}
+.rfl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:8px 0 10px}.rfl>div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;border-radius:12px;background:#0000003a;text-align:center;opacity:.6}
+.rfl>div.on{opacity:1;box-shadow:inset 0 0 0 1px var(--gold)}.rfl b{font-size:22px;line-height:1.1}.rfl small{font-size:10px;line-height:1.15}.rfl i{font-style:normal;font-weight:800;font-size:11px;color:var(--gold)}
+.rmb{width:100%;margin:8px 0 2px;background:linear-gradient(135deg,#ff6a3d,#ff3d77);color:#fff}
+#exitb{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top));z-index:40;height:34px;padding:0 12px;border-radius:17px;border:1px solid #ffffff33;background:#00000066;color:#fff;font:700 12.5px Manrope,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
 .frr span{display:flex;flex-direction:column}.frr small{font-size:11px;opacity:.7}.frr.on small{color:#7dffb0;opacity:1}
 .top10 .r.up{box-shadow:inset 3px 0 0 #3ddc84}.top10 .r.dn{box-shadow:inset 3px 0 0 #ff5a5a}.top10 .r small{opacity:.65;font-size:11px}
 .lgh{text-align:center;font:800 18px Manrope,sans-serif;margin:2px 0}
@@ -1955,12 +1965,19 @@ function conn(){
   ws.onopen=()=>{$('#net').hidden=true;const id={name:cur.name,game:cur.game,uid,initData:(tg&&tg.initData)||''};send(cur.room?{t:'join',room:cur.room,pw:cur.pw,...id}:cur.daily?{t:'daily',...id}:{t:'quick',since:Date.now()-cur.t0,...id})};
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.ev=='pwreq')return pwAsk(m);if(m.err){alert(m.err);cur=null;ws.close();if($('#mmv'))entry();return}
-    if(m.ev=='stations'){stations=m.list.filter(x=>x.url);return}if(m.ev=='mm')return mmView(m);if(m.ev=='matched'){cur={room:m.room,name:cur.name,game:cur.game};mmDone();return}if(m.ev=='club')return clubEv(m);if(m.ev=='callres')return callRes(m);if(m.ev=='react')return float(m);
-    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
+    if(m.ev=='stations'){stations=m.list.filter(x=>x.url);return}if(m.ev=='mm')return mmView(m);if(m.ev=='matched'){cur={room:m.room,name:cur.name,game:cur.game};mmDone();return}if(m.ev=='club')return clubEv(m);if(m.ev=='callres')return callRes(m);if(m.ev=='rematch')return rematchRes(m);if(m.ev=='react')return float(m);
+    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();exitSync();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
   ws.onclose=()=>{if(cur){$('#net').hidden=false;setTimeout(conn,1500)}};
 }
+// кнопка «Выйти» поверх любого стола: видна, пока мы за столом или в лобби комнаты
+function exitSync(){let b=$('#exitb');const on=!!(cur&&st&&st.players);if(!on){if(b)b.remove();return}
+  if(!b){b=document.createElement('button');b.id='exitb';b.onclick=leaveMatch;document.body.appendChild(b)}
+  b.textContent='🚪 Выйти'}
+function leaveMatch(){const live=st&&st.started&&!st.over;
+  askYes(live?'Выйти из партии? Это засчитается поражением.':'Выйти из комнаты?').then(ok=>{if(!ok)return;hap('light');
+    try{send({t:'leave'})}catch(e){}cur=null;st=null;exitSync();setTimeout(()=>{try{ws.onclose=null;ws.close()}catch(e){}location.reload()},300)})}
 function lobby(a){
-  a.innerHTML=`${sndBtn()}${urName[st.room]?`<h1 style="font-size:30px;margin-top:20px">🚪 ${esc(urName[st.room])}</h1>`:`<h1 style="font-size:40px;margin-top:20px">Комната ${esc(st.room)}</h1>`}<p class="sub">Позовите друзей: пустые места займут боты.</p>
+  a.innerHTML=`${sndBtn()}${urName[st.room]?`<h1 style="font-size:30px;margin-top:20px${urGold[st.room]?';color:#ffe7a0;text-shadow:0 0 18px #ffd54a88':''}">${urGold[st.room]?'⭐':'🚪'} ${esc(urName[st.room])}</h1>`:`<h1 style="font-size:40px;margin-top:20px">Комната ${esc(st.room)}</h1>`}<p class="sub">Позовите друзей: пустые места займут боты.</p>
   <div class="lob">${st.players.map((p,j)=>`<div class="seat" onclick="showProf(${j})" style="animation:pop .4s ${j*.07}s backwards">${av({...p,n:''})}<div class="nm">${esc(p.name)}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:`<div class="role">${p.bot?'🤖 бот':'&nbsp;'}</div>`}</div>`).join('')}</div>
   <div style="flex:1"></div>
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻 Радио</button><button class="btn ghost" onclick="send({t:'bot'})" ${st.players.length>=6?'disabled':''}>+ Бот</button><button class="btn" onclick="send({t:'start'})" ${st.players.length<2?'disabled':''}>Начать</button></div>`;
@@ -2592,7 +2609,7 @@ async function showRules(g){g=g||chGame;let h=RULES_TX[g];
 /*ENDHUB*/
 // ===== Клуб: быстрая игра, фишки, задания дня, серия входов, турнир недели, коллекция, «Поделиться» =====
 // Данные клуба приходят с сервера (/api/club) при открытии игры и после каждой партии (событие club).
-const SP=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',SPM=/^([A-Za-z0-9]{0,8})(?:-u(\d{3,15}))?$/.exec(SP)||[],SP_ROOM=(SPM[1]||'').toUpperCase();
+const SP=(tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param)||'',SPM=/^([A-Za-z0-9]{0,8})(?:-u(\d{3,15}))?(?:-c\d{5,20})?$/.exec(SP)||[],SP_ROOM=(SPM[1]||'').toUpperCase();
 const ssGet=k=>{try{return sessionStorage.getItem(k)||''}catch(e){return''}},ssSet=(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}};
 const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const plur=(n,a,b,c)=>{const k=Math.abs(n)%100,j=k%10;return k>10&&k<20?c:j==1?a:j>=2&&j<=4?b:c};
@@ -2666,9 +2683,12 @@ function showQuests(){if(!CLUB)return clubNA();const C=CLUB,q=C.q.list,left=Math
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Задания дня</h3><div class="msub">Обновятся через ${hh} ч ${mi} мин. Засчитываются партии и с компьютером</div><div class="ql">${rows}</div>
    <div class="qbonus ${C.q.bonus?'done':''}">🎁 За все три задания: <b>${C.q.bonus?'получено':'+'+C.qb+' 🪙'}</b></div>
    <h4>🔥 Серия входов: ${C.streak} ${plur(C.streak,'день','дня','дней')}</h4>${stk(C)}<div class="msub">Заходите каждый день: награда растёт, пропуск обнуляет серию. За 7 дней подряд рамка «Неделя подряд»</div>
-   <h4>🤝 Друзья</h4><div class="msub">+${C.refR} 🪙 за каждого друга, который сыграет первую партию по вашей ссылке${C.refs?`. Уже пришло: <b>${C.refs}</b>`:''}. За троих рамка «Душа компании»</div><button class="btn" onclick="inviteFriend()">Позвать друга</button>
+   <h4>🤝 Друзья</h4><div class="msub">+${C.refR} 🪙 за каждого друга, который сыграет первую партию по вашей ссылке. Уже пришло: <b>${C.refs||0}</b></div>${refLadder(C.refs||0)}<button class="btn" onclick="inviteFriend()">Позвать друга</button>
    <label class="tgl"><input type="checkbox" ${C.mute?'':'checked'} onchange="setMute(!this.checked)"> Напоминания и приглашения от бота</label></div>`;$('#pm').hidden=false}
 function qGo(g){if(g==chGame&&!HUB){$('#pm').hidden=true;return}if(HUB)ssSet('hub','1');location.href=CGPATH[g]}
+// лестница приглашений: 1 друг, 3 (рамка), 10 и 25 (медали на витрину)
+const REF_STEPS=[[1,'🤝','+100 🪙 за каждого'],[3,'🖼','рамка «Душа компании»'],[10,'📣','медаль «Вербовщик» +300 🪙'],[25,'🌟','медаль «Звезда клуба» +1000 🪙']];
+const refLadder=n=>`<div class="rfl">${REF_STEPS.map(([k,i,t])=>`<div class="${n>=k?'on':''}"><b>${i}</b><i>${n>=k?'✓':Math.min(n,k)+'/'+k}</i><small>${t}</small></div>`).join('')}</div>`;
 function inviteFriend(){openShare(INVITES[chGame]+(U?'?startapp=-u'+U.id:''),'Заходи в Kwazar Games: игры в телеге с друзьями. Дурак, шахматы, шашки, нарды, морской бой, мафия, «Крокодил», бильярд, боулинг и другие. Сыграем?')}
 async function setMute(on){try{const r=await clubPost({a:'mute',on});if(r.me)setClub(r.me);toast(on?'🔕 Бот больше не будет присылать напоминания':'🔔 Напоминания включены')}catch(e){}}
 // ---- коллекция ----
@@ -2722,7 +2742,13 @@ function share(){const R=(CLUB&&CLUB.recent)||[];if(!R.length)return shareLink()
    <div class="top10">${R.map(x=>`<div class="r"><span>${CGI[x.g]||''} ${esc(x.n)}</span><button class="btn ghost sm" id="cl-${x.u}" onclick="callF('${x.u}')">Позвать</button></div>`).join('')}</div></div>`;$('#pm').hidden=false}
 function callF(u){if(!/^[\w]+$/.test(u))return;send({t:'call',to:u});const b=$('#cl-'+u);if(b){b.disabled=true;b.textContent='…'}}
 // ---- после партии: поделиться результатом, новый соперник ----
-const ovX=()=>`<div class="row ovx"><button class="btn ghost" onclick="shareCard()">📤 Поделиться</button><button class="btn ghost" onclick="quickAgain()">⚡ Новый соперник</button></div>`;
+// «Вызвать на реванш» нужна, только когда соперник уже ушёл из-за стола: ему придёт приглашение в Telegram. Пока он за столом, хватает обычной кнопки «Реванш»
+const ovX=()=>`${st&&st.players&&st.players.some((p,j)=>j!==st.you&&!p.bot&&(p.off||p.left))?'<button class="btn rmb" id="rmb" onclick="rematch()">⚔️ Позвать на реванш</button>':''}<div class="row ovx"><button class="btn ghost" onclick="shareCard()">📤 Поделиться</button><button class="btn ghost" onclick="quickAgain()">⚡ Новый соперник</button></div>`;
+// реванш: сервер создаёт новую комнату и через бота зовёт туда соперников, мы переходим за новый стол
+function rematch(){const b=$('#rmb');if(b){b.disabled=true;b.textContent='Отправляем вызов…'}send({t:'rematch'});hap('light')}
+function rematchRes(m){const b=$('#rmb');if(m.err){if(b){b.disabled=false;b.textContent='⚔️ Вызвать на реванш'}return toast(m.err)}
+  if(m.sent.length)ctoast('⚔️ Вызов отправлен: '+m.sent.join(', '));if(m.fail.length)ctoast('Не дошёл до: '+m.fail.join(', ')+'. Позовите их кнопкой «Пригласить»');
+  cur={room:m.room,name:myName(),game:chGame};if(ws){ws.onclose=null;try{ws.close()}catch(e){}}st=null;conn()}
 function bwStrikes(fr){let n=0;(fr||[]).forEach((r,f)=>{if(f<9){if(r[0]==10)n++;return}let fresh=true;for(const x of r){if(fresh&&x==10)n++;else fresh=!fresh}});return n}
 const WINR={resign:'Соперник сдался',time:'У соперника упал флаг',leave:'Соперник покинул партию',agreed:'По согласию'};
 function cardData(){const g=st.game,me=st.you,P=st.players,p=P[me]||{},prof=p.prof,rr=(g=='durak'?st.result:st.rres)||[],r=rr.find(x=>x.i==me);let big='',sub='',tone='win';
@@ -2899,17 +2925,20 @@ async function achPin(id){if(achBusy||!CLUB)return;const sh=(CLUB.show||[]).filt
 const mdIc=md=>md&&md.s&&md.s.length?`<i class="mdi" title="${esc(md.s.map(x=>x[1]).join(', '))}">${md.s.map(x=>x[0]).join('')}</i>`:'';
 const mdCard=md=>{if(!md)return'';const s=md.s||[];return`<div class="mdc">${s.length?`<div class="mdch">Витрина наград</div><div class="mdcr">${s.map(x=>`<div><b>${x[0]}</b><small>${esc(x[1])}</small></div>`).join('')}</div>`:''}${md.t||md.k?`<div class="mdcx">${md.t?`🏆 Кубков турнира: <b>${md.t}</b>`:''}${md.t&&md.k?' · ':''}${md.k?`👑 Чемпион недели: <b>${md.k}</b>`:''}</div>`:''}</div>`};
 // ---- свои комнаты игроков: название, пароль, общий список ----
-let urQ='',urMap={},pwCur=null;const urName={};
+let urQ='',urMap={},pwCur=null;const urName={},urGold={};
 async function showRooms(q){if(!CLUB)return clubNA();if(q!=null)urQ=q;const pm=$('#pm');
   if(pm.hidden||!$('#urw')){pm.innerHTML='<div class="pc clubm urw" id="urw" onclick="event.stopPropagation()"><h3>Комнаты игроков</h3><p class="msub">Загружаем…</p></div>';pm.hidden=false}
   let r=null;try{r=await clubPost({a:'ur_list',g:chGame,q:urQ})}catch(e){}
   const w=$('#urw');if(!w)return;
   if(!r||r.err||!r.list){w.innerHTML=`<h3>Комнаты игроков</h3><p class="msub">${esc(r&&r.err||'Не удалось загрузить, попробуйте ещё раз')}</p>`;return}
-  urMap={};r.list.concat(r.mine?[r.mine]:[]).forEach(x=>{urMap[x.code]=x;urName[x.code]=x.name});
+  urMap={};r.list.concat(r.mine?[r.mine]:[]).forEach(x=>{urMap[x.code]=x;urName[x.code]=x.name;if(x.paid)urGold[x.code]=1;else delete urGold[x.code]});
   const M=r.mine,hrs=Math.round(r.ttl/36e5),oth=r.list.filter(x=>!x.mine);
-  const row=x=>`<div class="r urr"><b class="urk">${x.lock?'🔒':'🚪'}</b><span><b>${esc(x.name)}</b><small>${x.mine?'ваша комната':esc(x.oname)}${x.n?` · 👥 ${x.n}${x.on?' · идёт игра':''}`:' · пока пусто'}</small></span><button class="btn sm" onclick="urJoin('${x.code}')">Войти</button></div>`;
+  const row=x=>`<div class="r urr ${x.paid?'paid':''}"><b class="urk">${x.paid?'⭐':x.lock?'🔒':'🚪'}</b><span><b>${esc(x.name)}</b><small>${x.paid&&x.lock?'🔒 ':''}${x.mine?'ваша комната':esc(x.oname)}${x.n?` · 👥 ${x.n}${x.on?' · идёт игра':''}`:' · пока пусто'}</small></span>${x.paid?`<button class="urt" onclick="urTop('${x.code}')" aria-label="Рейтинг комнаты">🏆</button>`:''}<button class="btn sm" onclick="urJoin('${x.code}')">Войти</button></div>`;
+  const dt=t=>new Date(t).toLocaleDateString('ru',{day:'numeric',month:'long'});
+  const promo=M?(M.paid?`<div class="urb"><button class="btn ghost sm" onclick="urRen('${M.code}')">✏️ Название</button><button class="btn sm urbuy" onclick="urBuy('${M.code}')">⭐ Продлить · ${r.price}</button></div><small>⭐ Комната со звездой до ${dt(M.ends)}. Продление добавляет ${r.days} дней</small>`
+    :`<div class="urpr"><b>⭐ Комната со звездой · ${r.price} ⭐ на ${r.days} дней</b><ul><li>любое название: эмодзи, символы, до 32 знаков, можно менять</li><li>золотая карточка вверху списка, видна всем, даже когда пусто</li><li>не удаляется ${r.days} дней, даже если в ней не играть</li><li>рейтинг игроков вашей комнаты</li></ul><button class="btn urbuy" onclick="urBuy('${M.code}')">⭐ Купить за ${r.price} звёзд</button></div>`):'';
   w.innerHTML=`<h3>Комнаты игроков</h3><div class="msub">Своя комната с названием и паролем: зайдут те, кому вы его скажете</div>
-   ${M?`<div class="urm"><div class="urh">Ваша комната${M.lock?' · с паролем':''}</div>${row(M)}<div class="urb"><button class="btn ghost sm" onclick="urInvite('${M.code}')">📨 Позвать</button><button class="btn ghost sm" onclick="urDel('${M.code}')">🗑 Удалить</button></div><small>Если в комнате не играть, она удалится через ${fmtLeft(M.ends-Date.now())}</small></div>`
+   ${M?`<div class="urm"><div class="urh">Ваша комната${M.lock?' · с паролем':''}</div>${row(M)}<div class="urb"><button class="btn ghost sm" onclick="urInvite('${M.code}')">📨 Позвать</button><button class="btn ghost sm" onclick="urDel('${M.code}')">🗑 Удалить</button></div>${M.paid?'':`<small>Если в комнате не играть, она удалится через ${fmtLeft(M.ends-Date.now())}</small>`}${promo}</div>`
     :`<form class="urf" onsubmit="urNew(event);return false"><div class="urh">Создать свою комнату</div><input id="urn" maxlength="24" placeholder="Название, например «Друзья Пети»" autocomplete="off"><input id="urp" maxlength="32" placeholder="Пароль (можно без пароля)" autocomplete="off"><button class="btn" type="submit">＋ Создать</button><small>Одна комната на игру. Удаляется, если ${hrs} ч в ней никто не играл</small></form>`}
    <form class="urs" onsubmit="event.preventDefault();showRooms($('#urq').value.trim())"><input id="urq" maxlength="40" placeholder="Найти комнату по названию" value="${esc(urQ)}" autocomplete="off"><button class="btn ghost sm" type="submit" aria-label="Найти">🔍</button></form>
    <div class="urh">${urQ?'Найдено':'Сейчас играют'}</div>
@@ -2918,6 +2947,16 @@ async function urNew(e){e.preventDefault();const b=e.target.querySelector('butto
   try{r=await clubPost({a:'ur_new',g:chGame,title:$('#urn').value,pw:$('#urp').value})}catch(x){r={err:'Сервер не ответил, попробуйте ещё раз'}}
   if(b)b.disabled=false;if(!r||r.err||!r.room){toast((r&&r.err)||'Не получилось');return}
   urName[r.room.code]=r.room.name;hap('light');urGo(r.room.code)}
+// оплата звёздами: счёт открывается окном Telegram
+async function urBuy(code){if(!(tg&&tg.initData&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
+  let r;try{r=await clubPost({a:'ur_buy',code})}catch(e){r={err:'Сервер не ответил'}}
+  if(!r||r.err||!r.link)return toast((r&&r.err)||'Не получилось открыть оплату');
+  tg.openInvoice(r.link,s2=>{if(s2==='paid'){hap('heavy');ctoast('⭐ Комната со звездой!');setTimeout(()=>showRooms(),1500)}else if(s2==='failed')toast('Оплата не прошла')})}
+function urRen(code){const x=urMap[code];if(!x)return;
+  $('#pm').innerHTML=`<div class="pc" onclick="event.stopPropagation()"><h3>✏️ Название комнаты</h3><p class="msub">Эмодзи и любые символы, до 32 знаков. Без мата и рекламы</p><form id="pwf" onsubmit="event.preventDefault();urRenGo('${code}')"><input id="pwi" maxlength="40" autocomplete="off" value="${esc(x.name)}"><button class="btn urbuy" type="submit">Сохранить</button></form></div>`;$('#pm').hidden=false}
+async function urRenGo(code){let r;try{r=await clubPost({a:'ur_ren',code,title:$('#pwi').value})}catch(e){r={err:'Сервер не ответил'}}if(r.err)return toast(r.err);hap('light');showRooms()}
+async function urTop(code){let r;try{r=await clubPost({a:'ur_top',code})}catch(e){r={err:'Сервер не ответил'}}if(!r||r.err)return toast((r&&r.err)||'Не получилось');
+  $('#pm').innerHTML=`<div class="pc clubm urtop" onclick="event.stopPropagation()"><h3>🏆 ${esc(r.name)}</h3><div class="msub">Рейтинг игроков комнаты: победы и партии за её столом</div><div class="top10">${r.rows.length?r.rows.map((u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b><span>${esc(u.n)}<small> · ${u.g} ${plur(u.g,'партия','партии','партий')}</small></span><b>${u.w}</b></div>`).join(''):'<p class="msub">Здесь ещё не сыграли ни одной партии</p>'}</div></div>`;$('#pm').hidden=false}
 function urJoin(code){const x=urMap[code];if(x&&x.lock&&!x.mine)return pwAsk({room:code,name:x.name});urGo(code)}
 function urGo(code,pw){$('#pm').hidden=true;const rm=$('#rm');if(rm)rm.value=code;cur={room:code,name:myName(),game:chGame,pw};conn()}
 // окно пароля: и из списка, и когда сервер попросил пароль (зашли по ссылке или пароль неверный)
@@ -2929,8 +2968,14 @@ function pwGo(){const v=($('#pwi')||{}).value||'';if(!v||!pwCur)return;$('#pm').
 function urInvite(code){const x=urMap[code];if(!x)return;openShare(INVITES[chGame]+'?startapp='+code+(U?'-u'+U.id:''),`Заходи в мою комнату «${x.name}» в Kwazar Games: ${GT[chGame][0]}${x.lock?'. Пароль скажу':''}`)}
 // подтверждение: окно Telegram, вне Telegram — обычное окно браузера
 const askYes=t=>new Promise(r=>{try{if(tg&&tg.initData&&tg.showConfirm)return tg.showConfirm(t,ok=>r(!!ok))}catch(e){}r(confirm(t))});
-async function urDel(code){const x=urMap[code];if(!x||!(await askYes(`Удалить комнату «${x.name}»?`)))return;
+async function urDel(code){const x=urMap[code];if(!x||!(await askYes(`Удалить комнату «${x.name}»?${x.paid?" Оплаченные дни со звездой пропадут.":""}`)))return;
   let r;try{r=await clubPost({a:'ur_del',code})}catch(e){r={err:'Сервер не ответил'}}if(r.err)toast(r.err);showRooms()}
+// ---- рейтинг чатов: группы, из которых игрок открывал игры ----
+async function showChats(tabs){const pm=$('#pm');pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<p class="msub">Загружаем…</p></div>`;pm.hidden=false;
+  let r=null;try{r=await clubPost({a:'chats'})}catch(e){}
+  const L=r&&r.chats||[];const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b><span>${esc(u.n)}${mdIc(u.md)}</span><b>${u.p}</b></div>`;
+  pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<div class="msub">Ваши очки недели идут и в рейтинг каждой группы, из которой вы открывали игры. Итоги бот публикует в группе, когда начинается новая неделя</div>
+   ${L.length?L.map(c=>`<h4>💬 ${esc(c.title||'Чат')}</h4><div class="top10">${c.rows.length?c.rows.map(row).join(''):'<p class="msub">На этой неделе ещё никто не набрал очков</p>'}</div>`).join(''):'<p class="msub">Вы пока не в рейтинге ни одного чата. Добавьте бота в группу и откройте игру кнопкой оттуда</p>'}</div>`}
 // ---- друзья ----
 async function showFriends(){if(!CLUB)return clubNA();$('#pm').innerHTML='<div class="pc clubm" onclick="event.stopPropagation()"><h3>Друзья</h3><p class="msub">Загружаем…</p></div>';$('#pm').hidden=false;
   let F=null;try{F=await clubPost({a:'friends'})}catch(e){}if(!F||F.err||!F.list){const m=$('#pm .msub');if(m)m.textContent='Не удалось загрузить, попробуйте ещё раз';return}
@@ -2979,8 +3024,9 @@ function wresPop(){const w=CLUB&&CLUB.wres,ar=CLUB&&CLUB.ares;
   wresPopOld()}
 // ---- лига недели ----
 async function showTop(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)topTab='rating';
-  const tabs=`<div class="tabs">${CLUB?`<button class="${topTab=='week'?'on':''}" onclick="showTop('week')">Лига недели</button><button class="${topTab=='club'?'on':''}" onclick="showTop('club')">Весь клуб</button>`:''}<button class="${topTab=='rating'?'on':''}" onclick="showTop('rating')">Рейтинг в игре</button></div>`;
+  const tabs=`<div class="tabs">${CLUB?`<button class="${topTab=='week'?'on':''}" onclick="showTop('week')">Лига недели</button><button class="${topTab=='club'?'on':''}" onclick="showTop('club')">Весь клуб</button>${CLUB.chn?`<button class="${topTab=='chats'?'on':''}" onclick="showTop('chats')">Чаты</button>`:''}`:''}<button class="${topTab=='rating'?'on':''}" onclick="showTop('rating')">Рейтинг в игре</button></div>`;
   if(topTab=='rating')return showRating(tabs);
+  if(topTab=='chats')return showChats(tabs);
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
   const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md)}</span><b>${u.p}</b></div>`;let body;
   if(topTab=='club')body=`<div class="msub">Все игроки клуба по очкам этой недели. Призы и повышение разыгрываются внутри лиг</div><div class="top10">${W.global.length?W.global.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">На этой неделе ещё никто не играл</p>'}</div>${W.gplace?`<div class="msub" style="margin-top:8px">Вы на ${W.gplace} месте из ${W.gof}</div>`:''}`;

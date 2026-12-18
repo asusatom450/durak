@@ -428,19 +428,22 @@ function inlineAnswer(q) {
   return tg('answerInlineQuery', { inline_query_id: q.id, results, cache_time: 0, is_personal: true });
 }
 // в группе кнопки web_app запрещены, поэтому ссылки вида t.me/бот/игра?startapp=КОД: все, кто нажал, садятся за один стол
-const groupInvite = (chat, g, from) => { const code = rcode(); return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: INL[g].text(code), reply_markup: { inline_keyboard: [[{ text: INL[g].btn, url: appLink(g, code + (from ? '-u' + from : '')) }]] } }); };
+// -c и номер группы без минуса: кто откроет игру по такой ссылке, попадает в рейтинг этого чата
+const chatSuf = chat => (/^-\d{5,20}$/.test(String(chat)) ? '-c' + String(chat).slice(1) : '');
+const groupInvite = (chat, g, from) => { const code = rcode(); return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: INL[g].text(code), reply_markup: { inline_keyboard: [[{ text: INL[g].btn, url: appLink(g, code + (from ? '-u' + from : '') + chatSuf(chat)) }]] } }); };
 function groupMenu(chat, from) {
-  const b = g => ({ text: INL[g].title.split(' ')[0] + ' ' + ({ durak: 'Дурак', chess: 'Шахматы', mafia: 'Мафия', billiards: 'Бильярд', bowling: 'Боулинг', eye: 'Зоркий глаз', rainbow: 'Радуга', checkers: 'Шашки', sea: 'Морской бой', nardy: 'Нарды', croc: 'Крокодил' })[g], url: appLink(g, rcode() + (from ? '-u' + from : '')) });
+  const b = g => ({ text: INL[g].title.split(' ')[0] + ' ' + ({ durak: 'Дурак', chess: 'Шахматы', mafia: 'Мафия', billiards: 'Бильярд', bowling: 'Боулинг', eye: 'Зоркий глаз', rainbow: 'Радуга', checkers: 'Шашки', sea: 'Морской бой', nardy: 'Нарды', croc: 'Крокодил' })[g], url: appLink(g, rcode() + (from ? '-u' + from : '') + chatSuf(chat)) });
   return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML',
     text: '🎲 <b>Kwazar Games в вашем чате</b>\nВыберите игру: каждая кнопка открывает отдельный стол, и все, кто нажмёт её, играют вместе.\n\nКоманды: /durak /chess /mafia /billiards /bowling /eye /rainbow /checkers /seabattle /nardy /croc',
-    reply_markup: { inline_keyboard: [[b('durak'), b('chess')], [b('mafia'), b('billiards')], [b('bowling'), b('eye')], [b('rainbow'), b('checkers')], [b('sea'), b('nardy')], [b('croc')]] } });
+    reply_markup: { inline_keyboard: [[b('durak'), b('chess')], [b('mafia'), b('billiards')], [b('bowling'), b('eye')], [b('rainbow'), b('checkers')], [b('sea'), b('nardy')], [b('croc')], [{ text: '🏆 Рейтинг чата за неделю', callback_data: 'chat_top' }]] } });
 }
 async function onUpdate(u) {
   const msg = (chat, text, kb) => tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text, reply_markup: kb, disable_web_page_preview: true });
   if (u.inline_query) return inlineAnswer(u.inline_query);
   if (u.my_chat_member) {   // бота добавили в группу: сразу показываем игры
     const x = u.my_chat_member, inn = s => s === 'member' || s === 'administrator';
-    if (x.chat.type !== 'private' && inn(x.new_chat_member.status) && !inn(x.old_chat_member.status)) { CL.stat('group'); await groupMenu(x.chat.id, x.from && x.from.id); }
+    if (x.chat.type !== 'private' && inn(x.new_chat_member.status) && !inn(x.old_chat_member.status)) { CL.stat('group'); CL.chatDead(x.chat.id, false).catch(() => {}); await groupMenu(x.chat.id, x.from && x.from.id); }
+    if (x.chat.type !== 'private' && !inn(x.new_chat_member.status) && inn(x.old_chat_member.status)) CL.chatDead(x.chat.id, true).catch(() => {});   // бота убрали: итоги туда не шлём
     if (x.chat.type === 'private') CL.markPM('tg' + x.chat.id, inn(x.new_chat_member.status) || x.new_chat_member.status === 'restricted').catch(() => {});
     return;
   }
@@ -452,6 +455,7 @@ async function onUpdate(u) {
     }
     tg('answerCallbackQuery', TIPS[cb.data] ? { callback_query_id: cb.id, text: TIPS[cb.data], show_alert: true } : { callback_query_id: cb.id });
     const ch = cb.message && cb.message.chat.id; if (!ch) return;
+    if (cb.data == 'chat_top') { CL.chatJoin('tg' + cb.from.id, ch, cb.message.chat.title).catch(() => {}); return msg(ch, await CL.chatTopText(ch)); }   // кнопка «Рейтинг чата»
     if (cb.data == 'rules_chess') msg(ch, RULES_C, KB_C);
     else if (cb.data == 'rules_mafia') msg(ch, RULES_M, KB_M);
     else if (cb.data == 'rules_billiards') msg(ch, RULES_B, KB_B);
@@ -465,11 +469,25 @@ async function onUpdate(u) {
     else if (cb.data == 'rules_durak' || cb.data == 'rules') msg(ch, RULES, KB_D);
     return;
   }
+  // оплата звёздами: Telegram спрашивает перед списанием, потом присылает сообщение об успешной оплате
+  if (u.pre_checkout_query) {
+    const q = u.pre_checkout_query, v = await UR.preCheck(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency);
+    return tg('answerPreCheckoutQuery', v.ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: v.err });
+  }
+  if (u.message && u.message.successful_payment) {
+    const m = u.message, sp = m.successful_payment, r = await UR.paidOk(sp.invoice_payload, 'tg' + m.from.id, sp);
+    CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${r.ok ? 'комната «' + escH(r.name) + '»' : 'комната уже удалена, нужен возврат'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    return msg(m.chat.id, r.ok ? `⭐ Спасибо! Комната <b>«${escH(r.name)}»</b> со звездой до <b>${new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</b>.\nТеперь у неё золотая карточка вверху списка, свободное название и рейтинг игроков комнаты.`
+      : 'Оплата прошла, но комнату за это время удалили. Мы вернём звёзды: напишите /paysupport, если они не пришли в течение суток.');
+  }
   const m = u.message; if (!m || !m.text) return;
   const cm = /^\/([a-z]+)(?:@(\w+))?/i.exec(m.text); if (!cm) return;
   if (cm[2] && cm[2].toLowerCase() !== BOT.toLowerCase()) return;   // команда другому боту
   const c0 = cm[1].toLowerCase(), c = c0 === 'seabattle' ? 'sea' : c0, id = m.chat.id, from = m.from && m.from.id;
   if (m.chat.type !== 'private') {   // группа
+    if (from && (GAMES.includes(c) || c == 'start' || c == 'menu' || c == 'play' || c == 'top')) await CL.chatJoin('tg' + from, id, m.chat.title).catch(() => {});   // кто зовёт игру в чате, тот в рейтинге чата
+    if (c == 'top') return msg(id, await CL.chatTopText(id));
     if (GAMES.includes(c)) { CL.stat('group'); return groupInvite(id, c, from); }
     if (c == 'start' || c == 'menu' || c == 'play') return groupMenu(id, from);
     if (c == 'rules' || c == 'help') return msg(id, RULES).then(() => msg(id, RULES_C)).then(() => msg(id, RULES_M)).then(() => msg(id, RULES_B)).then(() => msg(id, RULES_W)).then(() => msg(id, RULES_E)).then(() => msg(id, RULES_R)).then(() => msg(id, RULES_K)).then(() => msg(id, RULES_S)).then(() => msg(id, RULES_N)).then(() => msg(id, RULES_Z));
@@ -488,6 +506,27 @@ async function onUpdate(u) {
   if (c == 'nardy') return msg(id, CARD_N, KB_N);
   if (c == 'croc') return msg(id, CARD_Z, KB_Z);
   if (c == 'rules' || c == 'help') return msg(id, RULES, KB_D).then(() => msg(id, RULES_C, KB_C)).then(() => msg(id, RULES_M, KB_M)).then(() => msg(id, RULES_B, KB_B)).then(() => msg(id, RULES_W, KB_W)).then(() => msg(id, RULES_E, KB_E)).then(() => msg(id, RULES_R, KB_R)).then(() => msg(id, RULES_K, KB_K)).then(() => msg(id, RULES_S, KB_S)).then(() => msg(id, RULES_N, KB_N)).then(() => msg(id, RULES_Z, KB_Z));
+  if (c == 'paysupport') {   // обязательная для оплаты звёздами команда поддержки
+    const t = m.text.replace(/^\/\S+\s*/, '').trim().slice(0, 1500);
+    if (!t) return msg(id, '💬 <b>Поддержка оплат</b>\nОпишите проблему одним сообщением после команды, например:\n<code>/paysupport оплатил комнату, а звезда не появилась</code>\nМы ответим здесь, в этом чате. Если оплата не прошла по нашей вине, вернём звёзды.');
+    for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
+    return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
+  }
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). Это цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
+    const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
+    const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) });
+    return msg(id, r.ok ? 'Отправлено' : 'Не доставлено: ' + escH(r.description || ''));
+  }
+  if (c == 'refund' && ADMINS.includes(String(from))) {   // вернуть звёзды по коду платежа
+    const ch = m.text.replace(/^\/\S+\s*/, '').trim(); if (!ch) return msg(id, 'Напишите: /refund код_платежа (он приходит вам в уведомлении об оплате)');
+    const p = await db.dget('payments', ch); if (!p) return msg(id, 'Платёж не найден');
+    if (p.refunded) return msg(id, 'Этот платёж уже возвращён');
+    const r = await tgJ('refundStarPayment', { user_id: +String(p.uid).replace(/^tg/, ''), telegram_payment_charge_id: ch });
+    if (!r.ok) return msg(id, 'Telegram не вернул: ' + escH(r.description || ''));
+    await UR.refunded(ch);
+    return msg(id, `Возвращено ${p.amount} ⭐. С комнаты сняты ${UR.PAID_DAYS} дней.`);
+  }
   if (c == 'rooms' || c == 'delroom') {   // свои комнаты игроков: список и удаление (только владелец клуба)
     if (!ADMINS.includes(String(from))) return msg(id, 'Эта команда только для владельца клуба.');
     try { await UR.load(); } catch { return msg(id, 'База не ответила, попробуйте позже'); }
@@ -525,11 +564,21 @@ const CARDS = new Map();   // картинки результатов для «�
 // свои комнаты: какая игра и сколько людей сейчас за столом
 const urGame = g => (GAMES.includes(g) ? g : 'durak');
 const urLive = code => { const R = rooms[code]; return R ? { n: R.players.filter(p => !p.bot && !p.left).length, on: !!(R.started && !R.over) } : null; };
+// открыли игру по ссылке из группы: проверяем через Telegram, что человек правда состоит в этом чате
+async function chatJoinCheck(me, chatId) {
+  if (!TOKEN || CL.chatHas(me.uid, chatId)) return;
+  const r = await tgJ('getChatMember', { chat_id: chatId, user_id: me.tgId });
+  if (!r.ok || !['member', 'administrator', 'creator', 'restricted'].includes(r.result.status)) return;
+  const ch = await tgJ('getChat', { chat_id: chatId });
+  await CL.chatJoin(me.uid, chatId, ch.ok ? ch.result.title : '');
+}
 async function clubApi(b) {
   const me = webUser(b); if (!me) return { err: 'Клуб доступен игрокам из Telegram' };
   const a = String(b.a || 'get'), info = { name: me.name, photo: me.photo };
   if (a == 'get') {
-    const ref = (/-u(\d{3,15})$/.exec(String(b.sp || '')) || [])[1];
+    const ref = (/-u(\d{3,15})(?:-c\d{5,20})?$/.exec(String(b.sp || '')) || [])[1];
+    const chm = /-c(\d{5,20})$/.exec(String(b.sp || ''));
+    if (chm && me.tgId) chatJoinCheck(me, '-' + chm[1]).catch(e => console.error('chat join:', e.message));
     const { c, daily } = await CL.visit(me.uid, info, ref ? 'tg' + ref : '');
     return { me: CL.view(c), daily, cat: CL.CAT, week: CL.weekView(me.uid), onl: online().all, ach: CL.ACH, dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
   }
@@ -537,9 +586,19 @@ async function clubApi(b) {
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'equip') res = await CL.equip(me.uid, String(b.id || ''), String(b.kind || ''));
   else if (a == 'mute') res = await CL.setMute(me.uid, !!b.on);
+  else if (a == 'chats') return { chats: await CL.chatsOf(me.uid) };   // рейтинги чатов игрока
   else if (a == 'ur_list') return await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive);   // свои комнаты игроков
   else if (a == 'ur_new') return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c]);
   else if (a == 'ur_del') return await UR.remove(String(b.code || ''), me.uid, false);
+  else if (a == 'ur_ren') return await UR.rename(me.uid, String(b.code || ''), String(b.title || '').slice(0, 120));
+  else if (a == 'ur_top') return UR.topOf(String(b.code || ''), me.uid);
+  else if (a == 'ur_buy') {   // счёт на оплату звёздами, открывается в приложении через openInvoice
+    if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
+    await UR.load(); const v = UR.invoice(me.uid, String(b.code || '')); if (!v.ok) return v;
+    const r = await tgJ('createInvoiceLink', { title: `Комната со звездой на ${v.days} дней`, description: `«${v.name}»: золотая карточка вверху списка, любое название с эмодзи, рейтинг игроков комнаты и ${v.days} дней без удаления${v.renew ? ' (продление)' : ''}`,
+      payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
+    return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
+  }
   else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
   else if (a == 'week') return { week: CL.weekView(me.uid) };
   else if (a == 'friends') return await CL.friendsView(me.uid);
@@ -670,6 +729,7 @@ function clubEnd(R, list) {
   try {
     if (list.some(x => x.p.prof && !x.p.bot && !x.p.left)) CL.stat('g_' + R.game);   // партия, которую кто-то доиграл
     const hum = R.players.filter(p => p.prof && !p.bot).map(p => ({ uid: p.uid, name: p.prof.name || p.name }));
+    if (UR.isPaid(UR.get(R.code))) UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !x.p.left).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })));
     for (const x of list) {
       const p = x.p; if (!p.prof || p.bot || p.left) continue;
       CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating }, hum).catch(e => console.error('club game:', e.message));
@@ -2488,6 +2548,27 @@ async function onMessage(ws, raw) {
     if (m.t == 'unquick') { mmLeave(ws); return; }
     const R = ws.R; if (!R) return;
     const i = R.players.indexOf(ws.p); if (i < 0) return;
+    if (m.t == 'leave') {   // кнопка «Выйти»: из лобби просто уходим, из идущей партии сразу (без ожидания связи), это поражение
+      const p = ws.p; clearTimeout(p.tm);
+      if (R.started && !R.over && !p.left) { p.off = false; drop(R, p); }
+      onClose(ws); ws.R = null; ws.p = null;
+      return;
+    }
+    if (m.t == 'rematch') {   // реванш: новая комната, соперникам-людям приходит вызов от бота
+      const me = ws.p, opp = R.players.filter(p => p !== me && p.prof && !p.bot);
+      const out = (o) => ws.readyState === 1 && ws.send(JSON.stringify({ ev: 'rematch', ...o }));
+      if (!me.prof) return out({ err: 'Вызвать на реванш могут игроки из Telegram' });
+      if (!R.over) return out({ err: 'Реванш можно предложить после партии' });
+      if (!opp.length) return out({ err: 'За столом не было соперников-людей' });
+      if (me.rmAt && Date.now() - me.rmAt < 60000) return out({ err: 'Вызов уже отправлен' });
+      me.rmAt = Date.now();
+      const code = rcode(), sent = [], fail = [];
+      for (const o of opp) {
+        const res = await CL.call(me.uid, o.uid, { game: R.game, room: code, rematch: true }).catch(e => ({ err: e.message }));
+        (res && res.ok ? sent : fail).push(o.prof.name || o.name);
+      }
+      return out({ room: code, sent, fail });
+    }
     if (m.t == 'call') {   // позвать через бота того, с кем уже играли
       const res = !ws.p.prof ? { err: 'Звать друзей могут игроки из Telegram' } : R.started ? { err: 'Позвать можно, пока партия не началась' }
         : await CL.call(ws.p.uid, String(m.to || ''), { game: R.game, room: R.code }).catch(e => ({ err: 'Не получилось: ' + e.message }));
@@ -2546,7 +2627,7 @@ function onClose(ws) {
     else if (!R.over && !p.left) {
       p.off = true; p.offUntil = Date.now() + GRACE; sys(R, p.name + ' потерял связь');
       p.tm = setTimeout(() => { if (p.off && !p.ws) { drop(R, p); send(R); } }, GRACE);
-    }
+    } else if (R.over && !p.bot) p.off = true;   // после партии ушёл из-за стола: у оставшихся появится «Вызвать на реванш»
     if (!R.players.some(q => q.ws)) {
       clearTimeout(R.tm);
       if (!R.started || R.over) delete rooms[R.code];
@@ -2572,14 +2653,14 @@ srv.listen(process.env.PORT || 3000, () => {
   CL.init({ tg: TOKEN ? tgJ : null, push: pushUser, appUrl: APP_URL || '', link: appLink, presence });
   console.log('Дурак запущен на порту', process.env.PORT || 3000);
   if (TOKEN && APP_URL) {
-    tg('setWebhook', { url: APP_URL + '/tg/hook', secret_token: HOOK_SECRET, allowed_updates: ['message', 'callback_query', 'inline_query', 'my_chat_member'] });
+    tg('setWebhook', { url: APP_URL + '/tg/hook', secret_token: HOOK_SECRET, allowed_updates: ['message', 'callback_query', 'inline_query', 'my_chat_member', 'pre_checkout_query'] });
     tgJ('getMe', {}).then(r => {
       if (!r.ok) return;
       if (r.result.username) BOT = r.result.username;
       if (!r.result.supports_inline_queries) console.log('Подсказка: включите инлайн-режим в @BotFather (/setinline), тогда друзей можно звать через @' + BOT + ' в любом чате');
     });
-    tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'play', description: 'Выбрать игру для чата' }, { command: 'durak', description: 'Стол для дурака' }, { command: 'chess', description: 'Партия в шахматы' }, { command: 'mafia', description: 'Город для мафии' }, { command: 'billiards', description: 'Стол для бильярда' }, { command: 'bowling', description: 'Дорожка для боулинга' }, { command: 'eye', description: 'Стол для «Зоркого глаза»' }, { command: 'rainbow', description: 'Стол для «Радуги»' }, { command: 'checkers', description: 'Доска для шашек' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Доска для нард' }, { command: 'croc', description: 'Крокодил: рисуем и угадываем' }] });
-    tg('setMyCommands', { commands: [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'checkers', description: 'Шашки' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Нарды' }, { command: 'croc', description: 'Крокодил' }, { command: 'rules', description: 'Правила игр' }] });
+    tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'play', description: 'Выбрать игру для чата' }, { command: 'durak', description: 'Стол для дурака' }, { command: 'chess', description: 'Партия в шахматы' }, { command: 'mafia', description: 'Город для мафии' }, { command: 'billiards', description: 'Стол для бильярда' }, { command: 'bowling', description: 'Дорожка для боулинга' }, { command: 'eye', description: 'Стол для «Зоркого глаза»' }, { command: 'rainbow', description: 'Стол для «Радуги»' }, { command: 'checkers', description: 'Доска для шашек' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Доска для нард' }, { command: 'croc', description: 'Крокодил: рисуем и угадываем' }, { command: 'top', description: 'Рейтинг чата за неделю' }] });
+    tg('setMyCommands', { commands: [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'checkers', description: 'Шашки' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Нарды' }, { command: 'croc', description: 'Крокодил' }, { command: 'rules', description: 'Правила игр' }, { command: 'paysupport', description: 'Поддержка оплат' }, { command: 'terms', description: 'Условия покупок' }] });
     tg('setMyDescription', { description: `✨ Kwazar Games — игры в телеге с друзьями
 
 Подкидной дурак, шахматы, шашки, нарды, морской бой, мафия, «Крокодил», бильярд, боулинг, «Зоркий глаз» и «Радуга». Играйте с друзьями или с ботами прямо в Telegram: быстрый подбор соперника, задача дня, лиги недели, турнир выходных, медали и рейтинг в каждой игре.

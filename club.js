@@ -98,12 +98,12 @@ const fresh = (uid, info) => ({
   uid, name: info.name || 'Игрок', photo: info.photo || '', chips: START_CHIPS, streak: 0, best: 0, last: '', seen: '',
   q: null, own: [], eq: { ...DEF }, gp: 0, at: Date.now(), ref: '', refOk: false, refs: 0, crowns: 0, champ: null, wres: null,
   recent: [], calls: null, inc: null, pm: true, mute: false, push: '', rk: 0,
-  lg: 0, ach: {}, achd: [], show: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
+  lg: 0, ach: {}, achd: [], show: [], chats: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
 });
 const C = new Map(), loading = new Map(), dirty = new Set(), active = new Map();
 let flushT = null;
 function adopt(raw) {   // документ из базы → профиль в памяти (новые поля получают значения по умолчанию)
-  const c = { ...fresh(raw.uid, {}), ...raw }; c.eq = { ...DEF, ...(raw.eq || {}) }; c.own = raw.own || []; c.recent = raw.recent || []; c.ach = raw.ach || {}; c.achd = raw.achd || []; c.show = raw.show || []; c.fr = raw.fr || []; c.frq = raw.frq || []; c.gs = raw.gs || [];
+  const c = { ...fresh(raw.uid, {}), ...raw }; c.eq = { ...DEF, ...(raw.eq || {}) }; c.own = raw.own || []; c.recent = raw.recent || []; c.ach = raw.ach || {}; c.achd = raw.achd || []; c.show = raw.show || []; c.chats = raw.chats || []; c.fr = raw.fr || []; c.frq = raw.frq || []; c.gs = raw.gs || [];
   C.set(c.uid, { c, t: Date.now() }); return c;
 }
 // info ({ name, photo }) передают при входе игрока: тогда профиль создаётся, если его ещё нет
@@ -148,7 +148,7 @@ function view(c) {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK,
-    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
+    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
 // Вход в клуб (экран игры открылся): серия входов, награда дня, приглашение
@@ -156,6 +156,7 @@ async function visit(uid, info, ref) {
   const c = await get(uid, info); roll(c);
   const d = dayOf(); let daily = null;
   active.set(uid, Date.now());
+  if (c.refs) { const o = []; achSet(c, 'refs_10', c.refs, 'max', o); achSet(c, 'refs_25', c.refs, 'max', o); if (o.length) O.push(uid, { ev: 'club', toasts: o, me: view(c) }); }
   if (c.seen !== d) { c.seen = d; stat('dau'); save(c); }
   if (c.last !== d) {
     c.streak = c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
@@ -245,6 +246,7 @@ async function rewardRef(c) {
   inv.chips += REF_BONUS; inv.refs++; stat('ref');
   const out = [{ t: `🤝 Первая партия по вашему приглашению: ${c.name}`, chips: REF_BONUS }], fr = inv.refs >= 3 && unlock(inv, 'frame_friend');
   if (fr) out.push({ t: '🎁 Открыта рамка «Душа компании»' });
+  achSet(inv, 'refs_10', inv.refs, 'max', out); achSet(inv, 'refs_25', inv.refs, 'max', out);   // лестница приглашений: медали за 10 и 25
   save(inv);
   O.push(inv.uid, { ev: 'club', toasts: out, me: view(inv) });
   if (!inv.mute) await sendPM(inv, `🤝 <b>${esc(c.name)}</b> сыграл(а) первую партию по вашему приглашению.\nНа ваш счёт: <b>+${REF_BONUS} 🪙</b>${fr ? '\n🎁 Три друга в клубе: открыта рамка «Душа компании».' : ''}`, kbOpen());
@@ -255,14 +257,97 @@ let WK = { id: weekOf(), pts: {}, done: false }, wkDirty = false;
 function weekCheck() {
   const id = weekOf(); if (WK.id === id) return;
   const old = WK; WK = { id, pts: {}, done: false }; wkDirty = true;
-  finalize(old).catch(e => console.error('week:', e.message));
+  finalize(old).catch(e => console.error('week:', e.message)).then(() => chatsFinalize(old.id)).catch(e => console.error('chats week:', e.message));
 }
 function addWeek(c, n) {
   weekCheck();
   const e = WK.pts[c.uid] = WK.pts[c.uid] || { n: c.name, p: 0 };
   e.p += n; e.n = c.name; wkDirty = true;
   lgJoin(c);
+  if ((c.chats || []).length) chatAdd(c, n).catch(err => console.error('chat add:', err.message));
 }
+
+// ---------- рейтинг чата: очки недели участников группы; итоги бот публикует в группе, когда начинается новая неделя ----------
+// Участником становится тот, кто открыл игру кнопкой из группы или позвал игру командой в группе. Очки те же, что в лиге недели.
+const CH = new Map(), chDirty = new Set(); let chT = null;
+const CHAT_MAX = 10;   // в скольких чатах один игрок набирает очки
+async function chatGet(id) {
+  id = String(id);
+  if (CH.has(id)) return CH.get(id);
+  const raw = await db.dget('chats', id);
+  if (CH.has(id)) return CH.get(id);
+  const d = raw || { id, title: '', wid: WK.id, pts: {}, dead: false, at: Date.now() };
+  CH.set(id, d); if (!raw) chatSave(d); return d;
+}
+function chatSave(d) { chDirty.add(d.id); if (!chT) chT = setTimeout(chatFlush, 3000); }
+async function chatFlush() {
+  clearTimeout(chT); chT = null;
+  const ids = [...chDirty]; chDirty.clear();
+  await Promise.all(ids.map(id => db.dset('chats', id, CH.get(id)).catch(e => { console.error('chat save:', e.message); chDirty.add(id); })));
+}
+async function chatJoin(uid, chatId, title) {
+  const c = await get(uid); if (!c) return false;   // профиля ещё нет: войдёт в рейтинг, когда откроет игру кнопкой из чата
+  chatId = String(chatId);
+  const d = await chatGet(chatId);
+  if (title && d.title !== String(title).slice(0, 64)) { d.title = String(title).slice(0, 64); chatSave(d); }
+  if (d.dead) { d.dead = false; chatSave(d); }
+  if ((c.chats || [])[0] !== chatId) { c.chats = [chatId, ...(c.chats || []).filter(x => x !== chatId)].slice(0, CHAT_MAX); save(c); }
+  return true;
+}
+const chatHas = (uid, chatId) => { const c = cached(uid); return !!(c && (c.chats || []).includes(String(chatId))); };
+async function chatAdd(c, n) {
+  for (const id of c.chats || []) {
+    try {
+      const d = await chatGet(id); if (d.dead) continue;
+      if (d.wid !== WK.id) await chatClose(d);
+      const e = d.pts[c.uid] = d.pts[c.uid] || { n: c.name, p: 0, g: 0 };
+      e.p += n; e.g = (e.g || 0) + 1; e.n = c.name; chatSave(d);
+    } catch (e) { console.error('chat add:', e.message); }
+  }
+}
+const chatRows = d => Object.entries(d.pts || {}).filter(([, e]) => e.p > 0).sort((a, b) => b[1].p - a[1].p);
+// неделя чата закончилась: публикуем итоги (если играли хотя бы двое) и обнуляем
+async function chatClose(d) {
+  const rows = chatRows(d), old = d.wid;
+  d.wid = WK.id; d.pts = {}; chatSave(d);
+  if (rows.length < 2 || d.dead || !O.tg) return;
+  const games = rows.reduce((s, [, e]) => s + (e.g || 0), 0);
+  const text = `🏆 <b>Итоги недели в чате${d.title ? ' «' + esc(d.title) + '»' : ''}</b>\n\n` +
+    rows.slice(0, 10).map(([, e], i) => `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(e.n)}: ${e.p} ${plural(e.p, 'очко', 'очка', 'очков')}`).join('\n') +
+    `\n\n👑 Лучший игрок чата на этой неделе: <b>${esc(rows[0][1].n)}</b>. Всего партий: ${games}.\nНовая неделя началась, очки обнулились.\nВыбрать игру: /play · рейтинг чата: /top`;
+  const r = await O.tg('sendMessage', { chat_id: d.id, parse_mode: 'HTML', text });
+  if (r && !r.ok && /kicked|not a member|chat not found|forbidden|deactivated/i.test(r.description || '')) { d.dead = true; chatSave(d); }
+  stat('chat_week'); console.log(`Итоги недели ${old} в чате ${d.id}: игроков ${rows.length}`);
+}
+// новая неделя: итоги во всех чатах прошлой недели
+async function chatsFinalize(wid) {
+  await chatFlush();
+  const L = await db.dfind('chats', 'wid', wid, 5000);
+  for (const raw of L) {
+    if (!CH.has(raw.id)) CH.set(raw.id, raw);
+    const d = CH.get(raw.id); if (d.wid === wid) { await chatClose(d); await sleep(60); }
+  }
+  await chatFlush();
+}
+async function chatTop(chatId, uid) {
+  const d = await chatGet(chatId); if (d.wid !== WK.id) await chatClose(d);
+  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)) })) };
+}
+// текст для команды /top в группе
+async function chatTopText(chatId) {
+  const t = await chatTop(chatId, '');
+  const left = Math.max(0, t.ends - Date.now()), dd = Math.floor(left / 864e5), hh = Math.floor(left % 864e5 / 36e5);
+  return `🏆 <b>Рейтинг чата за неделю</b>${t.title ? ' · ' + esc(t.title) : ''}\n\n` +
+    (t.rows.length ? t.rows.slice(0, 15).map((r, i) => `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${esc(r.n)}: ${r.p} ${plural(r.p, 'очко', 'очка', 'очков')} · ${r.g} ${plural(r.g, 'партия', 'партии', 'партий')}`).join('\n') : 'На этой неделе здесь ещё никто не набрал очков.') +
+    `\n\nДо итогов: ${dd ? dd + ' дн. ' : ''}${hh} ч. Очки идут за партии в любых играх клуба: победа даёт больше всего.\nЧтобы попасть в рейтинг, откройте игру кнопкой из этого чата: /play`;
+}
+async function chatsOf(uid) {
+  const c = await get(uid); if (!c) return [];
+  const out = [];
+  for (const id of c.chats || []) { try { const d = await chatGet(id); if (!d.dead) out.push(await chatTop(id, uid)); } catch {} }
+  return out;
+}
+async function chatDead(chatId, dead) { const d = await chatGet(chatId); if (d.dead !== dead) { d.dead = dead; chatSave(d); } }
 const weekView = lgView;
 // итоги недели по группам лиг: призы тройке и десятке, пятёрка поднимается, пятёрка опускается, первый в группе получает корону
 async function finalize(W) {
@@ -327,7 +412,9 @@ const ACH = [
   { id: 'friends_3', i: '🤝', n: 'Компанейский', d: 'Добавьте трёх друзей', need: 3, r: 50 },
   { id: 'daily_10', i: '🧩', n: 'Решатель', d: 'Пройдите 10 задач дня', need: 10, r: 100 },
   { id: 'arena_top', i: '🏟', n: 'Призёр турнира', d: 'Войдите в тройку турнира выходных', need: 1, r: 150 },
-  { id: 'league_top', i: '💎', n: 'Алмазная лига', d: 'Поднимитесь в Алмазную лигу', need: 1, r: 200 }
+  { id: 'league_top', i: '💎', n: 'Алмазная лига', d: 'Поднимитесь в Алмазную лигу', need: 1, r: 200 },
+  { id: 'refs_10', i: '📣', n: 'Вербовщик', d: 'Пригласите 10 друзей, которые сыграют партию', need: 10, r: 300 },
+  { id: 'refs_25', i: '🌟', n: 'Звезда клуба', d: 'Пригласите 25 друзей, которые сыграют партию', need: 25, r: 1000 }
 ];
 // mode: 'add' прибавить, 'max' — прогресс равен значению (серия, число друзей)
 function achSet(c, id, v, mode, out) {
@@ -591,15 +678,15 @@ async function call(uid, to, x) {
   const c = await get(uid); if (!c) return { err: 'Звать друзей могут игроки из Telegram' };
   if (!c.recent.some(r => r.u === to)) return { err: 'Позвать можно только тех, с кем вы уже играли' };
   const d = dayOf(); if (!c.calls || c.calls.d !== d) c.calls = { d, n: 0, t: 0 };
-  if (Date.now() - c.calls.t < 20000) return { err: 'Подождите немного перед следующим приглашением' };
+  if (!x.rematch && Date.now() - c.calls.t < 20000) return { err: 'Подождите немного перед следующим приглашением' };   // реванш зовёт всех соперников сразу
   if (c.calls.n >= CALLS_DAY) return { err: 'На сегодня приглашений достаточно' };
   const f = await get(to); if (!f) return { err: 'Игрок не найден' };
   if (f.mute) return { err: 'Этот игрок отключил приглашения' };
   if (!f.inc || f.inc.d !== d) f.inc = { d, n: 0 };
   if (f.inc.n >= CALLS_IN) return { err: 'Этого игрока сегодня уже звали много раз' };
   c.calls.n++; c.calls.t = Date.now(); save(c);
-  const ok = await sendPM(f, `🎲 <b>${esc(c.name)}</b> зовёт вас сыграть ${GV[x.game] || ''}.\nКомната <b>${esc(x.room)}</b>, за столом уже ждут.`,
-    { inline_keyboard: [[{ text: '▶️ Сесть за стол', url: O.link(x.game, x.room) }], [{ text: '🔕 Не присылать', callback_data: 'mute' }]] });
+  const ok = await sendPM(f, x.rematch ? `🔁 <b>${esc(c.name)}</b> вызывает вас на реванш ${GV[x.game] || ''}!\nСтол уже ждёт, примете вызов?` : `🎲 <b>${esc(c.name)}</b> зовёт вас сыграть ${GV[x.game] || ''}.\nКомната <b>${esc(x.room)}</b>, за столом уже ждут.`,
+    { inline_keyboard: [[{ text: x.rematch ? '⚔️ Принять вызов' : '▶️ Сесть за стол', url: O.link(x.game, x.room) }], [{ text: '🔕 Не присылать', callback_data: 'mute' }]] });
   if (!ok) return { err: 'Не получилось: игрок не открывал чат с ботом' };
   f.inc.n++; save(f); stat('call');
   return { ok: true };
@@ -664,6 +751,7 @@ async function init(opts) {
     if (cur) { for (const [u, e] of Object.entries(WK.pts)) { const x = cur.pts[u] = cur.pts[u] || { n: e.n, p: 0 }; x.p += e.p; } WK = cur; }
     const prev = await db.dget('weeks', weekOf(Date.now() - 7 * 864e5));
     if (prev && !prev.done) finalize(prev).catch(e => console.error('week:', e.message));
+    chatsFinalize(weekOf(Date.now() - 7 * 864e5)).catch(e => console.error('chats week:', e.message));   // итоги в чатах, если сервер спал в понедельник
     if (!WK.groups) { WK.groups = {}; for (const u of Object.keys(WK.pts)) { const c = await get(u).catch(() => null); if (c) lgJoin(c); } wkDirty = true; }   // неделя началась до лиг
     const ar = await db.dget('arena', AR.id); if (ar) { for (const [u, e] of Object.entries(AR.pts)) if (!ar.pts[u]) ar.pts[u] = e; Object.assign(ar.reg, AR.reg); AR = ar; }
     const arp = await db.dget('arena', weekOf(Date.now() - 7 * 864e5)); if (arp && !arp.done) arenaFinish(arp).catch(e => console.error('arena:', e.message));
@@ -684,9 +772,10 @@ async function init(opts) {
   }, 60e3).unref();
 }
 // перед остановкой сервера (Render усыпляет его) сохраняем всё несохранённое
-async function flushAll() { await Promise.all([flush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
+async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
   ACH, LEAGUES, achEv, showSet, showcase, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },

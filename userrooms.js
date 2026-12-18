@@ -4,6 +4,9 @@
 const crypto = require('crypto'), db = require('./db');
 const TTL = +process.env.UR_TTL_MS || 24 * 3600e3;   // сколько живёт комната без игры
 const NAME_MIN = 3, NAME_MAX = 24, PW_MIN = 3, PW_MAX = 32, LIST_MAX = 50;
+// платная комната: 30 дней за звёзды Telegram, свободное название (эмодзи, любые знаки), золотая карточка вверху списка, рейтинг комнаты
+const PRICE = Math.max(1, Math.round(+process.env.ROOM_STARS || 100)), PAID_DAYS = 30, PAID_NAME_MAX = 32;
+const isPaid = r => !!r && (r.paid || 0) > Date.now();
 const TRY_MAX = 5, TRY_WIN = 15 * 60e3;              // неверных паролей подряд и окно блокировки
 
 const S = new Map();      // код → запись комнаты
@@ -37,10 +40,18 @@ function badName(name) {
   return words.concat(conv).some(w => ANYWHERE.some(b => w.includes(b)))
     || conv.some(w => WORD_START.some(b => w.startsWith(b)));
 }
-function checkName(name) {
+function checkName(name, paid) {
+  if (paid) {   // у платной комнаты любые знаки и эмодзи, но без служебных символов
+    const len = [...name].length;
+    if (!len) return 'Введите название';
+    if (len > PAID_NAME_MAX) return `Название слишком длинное: не больше ${PAID_NAME_MAX} символов`;
+    if (/\p{C}/u.test(name.replace(/\u200d/g, ''))) return 'В названии есть невидимые служебные символы';
+    if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(name)) return 'В названии должны быть буквы, цифры или эмодзи';
+    return badName(name) ? 'Такое название нельзя использовать, придумайте другое' : null;
+  }
   if (name.length < NAME_MIN) return `Название слишком короткое: нужно хотя бы ${NAME_MIN} символа`;
   if (name.length > NAME_MAX) return `Название слишком длинное: не больше ${NAME_MAX} символов`;
-  if (!/^[\p{L}\p{N} _\-.,!?#№()'"«»:+&]+$/u.test(name)) return 'В названии можно использовать буквы, цифры, пробелы и простые знаки';
+  if (!/^[\p{L}\p{N} _\-.,!?#№()'"«»:+&]+$/u.test(name)) return 'В названии можно использовать буквы, цифры, пробелы и простые знаки. Эмодзи и любые символы доступны в комнате со звездой ⭐';
   if (!/[\p{L}\p{N}]/u.test(name)) return 'В названии должны быть буквы или цифры';
   if (badName(name)) return 'Такое название нельзя использовать, придумайте другое';
   return null;
@@ -85,16 +96,17 @@ async function remove(code, uid, admin) {
 // что видит игрок в списке; live(code) → { n: игроков за столом, on: идёт партия }
 function pub(r, uid, live) {
   const L = live(r.code) || {};
-  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: r.last + TTL };
+  const p = isPaid(r);
+  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? r.paid : r.last + TTL, paid: p, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию
 async function list(g, uid, q, live) {
   await load();
   const k = nameKey(q || '');
   let L = [...S.values()].filter(r => r.game === g).map(r => pub(r, uid, live));
-  L = k ? L.filter(x => nameKey(x.name).includes(k)) : L.filter(x => x.n > 0 || x.mine);
-  L.sort((a, b) => b.mine - a.mine || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
-  return { list: L.slice(0, LIST_MAX), mine: mineIn(uid, g) ? pub(mineIn(uid, g), uid, live) : null, ttl: TTL };
+  L = k ? L.filter(x => nameKey(x.name).includes(k)) : L.filter(x => x.n > 0 || x.mine || x.paid);
+  L.sort((a, b) => b.mine - a.mine || b.paid - a.paid || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+  return { list: L.slice(0, LIST_MAX), mine: mineIn(uid, g) ? pub(mineIn(uid, g), uid, live) : null, ttl: TTL, price: PRICE, days: PAID_DAYS };
 }
 const get = code => S.get(code) || null;
 // вход за стол: { ok } или { need, bad, err } — нужен пароль, пароль неверный или слишком много попыток
@@ -120,7 +132,8 @@ async function sweep(busy) {
   const now = Date.now();
   for (const r of [...S.values()]) {
     if (busy(r.code)) { touch(r.code); continue; }
-    if (now - r.last > TTL) await remove(r.code, '', true);
+    if (isPaid(r)) continue;
+    if (now - Math.max(r.last, r.paid || 0) > TTL) await remove(r.code, '', true);
   }
   for (const [k, t] of TRIES) if (now - t.t > TRY_WIN) TRIES.delete(k);
 }
@@ -128,4 +141,62 @@ async function sweep(busy) {
 function find(q) { const k = nameKey(q), c = String(q || '').trim().toUpperCase(); return S.get(c) || [...S.values()].find(r => r.nk === k) || null; }
 const count = () => S.size;
 
-module.exports = { load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL };
+// ---------- платная комната ----------
+// переименовать может только владелец оплаченной комнаты
+async function rename(uid, code, name0) {
+  await load();
+  const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
+  if (r.owner !== uid) return { err: 'Переименовать комнату может только её создатель' };
+  if (!isPaid(r)) return { err: 'Менять название можно в комнате со звездой ⭐' };
+  const name = normName(name0), e = checkName(name, true); if (e) return { err: e };
+  const nk = nameKey(name);
+  if ([...S.values()].some(x => x !== r && x.game === r.game && x.nk === nk)) return { err: 'Комната с таким названием уже есть, придумайте другое' };
+  r.name = name; r.nk = nk; await save(r); return { ok: true };
+}
+// счёт на оплату: payload «ur:код:uid» сверяется при подтверждении
+function invoice(uid, code) {
+  const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
+  if (r.owner !== uid) return { err: 'Оплатить может только создатель комнаты' };
+  return { ok: true, payload: `ur:${code}:${uid}`, price: PRICE, days: PAID_DAYS, name: r.name, renew: isPaid(r) };
+}
+// Telegram спрашивает перед списанием: комната на месте, платит владелец, сумма верная
+async function preCheck(payload, uid, amount, currency) {
+  try { await load(); } catch { return { err: 'Сервер занят, попробуйте через минуту' }; }
+  const [kind, code, who] = String(payload || '').split(':');
+  const r = S.get(code);
+  if (kind !== 'ur' || !r) return { err: 'Комната не найдена: возможно, её уже удалили' };
+  if (who !== uid || r.owner !== uid) return { err: 'Оплатить может только создатель комнаты' };
+  if (currency !== 'XTR' || amount !== PRICE) return { err: 'Цена изменилась, откройте оплату ещё раз' };
+  return { ok: true };
+}
+// оплата прошла: продлеваем на 30 дней от сегодня или от конца текущей оплаты, платёж записываем (для возврата)
+async function paidOk(payload, uid, pay) {
+  await load();
+  const [, code] = String(payload || '').split(':'), r = S.get(code), now = Date.now();
+  const rec = { id: pay.telegram_payment_charge_id, kind: 'ur', uid, code, amount: pay.total_amount, at: now, refunded: false };
+  if (r) { r.paid = Math.max(now, r.paid || 0) + PAID_DAYS * 864e5; r.last = now; await save(r); rec.until = r.paid; rec.name = r.name; }
+  await db.dset('payments', rec.id, rec).catch(e => console.error('payment save:', e.message));
+  return r ? { ok: true, name: r.name, until: r.paid, game: r.game } : { err: 'room gone', rec };
+}
+// возврат звёзд: снимаем оплаченные дни
+async function refunded(charge) {
+  const p = await db.dget('payments', charge); if (!p) return null;
+  p.refunded = true; await db.dset('payments', charge, p);
+  const r = S.get(p.code); if (r && r.paid) { r.paid = Math.max(Date.now(), r.paid - PAID_DAYS * 864e5); if (r.paid <= Date.now()) r.paid = 0; await save(r); }
+  return p;
+}
+// рейтинг комнаты (только у оплаченной): победы и партии игроков за её столом
+function record(code, list) {
+  const r = S.get(code); if (!isPaid(r)) return;
+  r.top = r.top || {};
+  for (const x of list) { const e = r.top[x.uid] = r.top[x.uid] || { n: x.name, w: 0, g: 0 }; e.n = x.name; e.g++; if (x.res === 'win') e.w++; }
+  const keys = Object.keys(r.top); if (keys.length > 200) keys.sort((a, b) => r.top[a].g - r.top[b].g).slice(0, keys.length - 200).forEach(k => delete r.top[k]);
+  save(r);
+}
+function topOf(code, uid) {
+  const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
+  const rows = Object.entries(r.top || {}).map(([u, e]) => ({ n: e.n, w: e.w, g: e.g, me: u === uid })).sort((a, b) => b.w - a.w || b.g - a.g).slice(0, 30);
+  return { name: r.name, paid: isPaid(r), rows };
+}
+
+module.exports = { load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
