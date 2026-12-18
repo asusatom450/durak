@@ -180,7 +180,7 @@ const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const it = item(id);
 
 // ---------- своя рубашка за звёзды: надпись, эмблема-эмодзи, цвета и узор ----------
 const CUSTOM = 'back_custom';
-const CB_PRICE = Math.max(1, +process.env.BACK_STARS || 150), CB_DAYS = 30, CB_EDIT = 864e5;   // цена, срок, как часто можно менять
+const CB_PRICE = Math.max(1, +process.env.BACK_STARS || 150), CB_DAYS = 30, CB_EDIT = 0;   // цена, срок; менять можно без ограничений
 const CB_WORTH = 100000;   // для колоды: своя рубашка дороже любой купленной за фишки
 const CB_N = { bg: 12, ac: 8, pt: 4 }, CB_TEXT = 12;
 const cbOn = c => !!(c && c.cb && c.cb.until > Date.now());
@@ -200,13 +200,11 @@ function cbCheck(d) {   // проверка рисунка: всё, что пр�
   const n = (k) => { const v = Math.floor(+d[k]); return v >= 0 && v < CB_N[k] ? v : 0; };
   return { ok: true, d: { t, e, bg: n('bg'), ac: n('ac'), pt: n('pt') } };
 }
-// поменять рисунок: раз в 24 часа (владельцу клуба можно всегда)
+// поменять рисунок: сколько угодно, пока рубашка оплачена
 async function cbSet(uid, d, adm) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' };
   const v = cbCheck(d); if (!v.ok) return v;
-  const left = (c.cb.at || 0) + CB_EDIT - Date.now();
-  if (left > 0 && !adm) { const h = Math.ceil(left / 36e5); return { err: `Менять рубашку можно раз в сутки. Следующий раз через ${h} ${h % 10 == 1 && h % 100 != 11 ? 'час' : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 12 || h % 100 > 14) ? 'часа' : 'часов'}` }; }
   Object.assign(c.cb, v.d, { at: Date.now() }); c.eq.back = CUSTOM; save(c); stat('cb_edit');
   return { ok: true };
 }

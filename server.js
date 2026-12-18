@@ -490,7 +490,7 @@ async function onUpdate(u) {
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): своя рубашка до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
-    return msg(m.chat.id, `🎴 Спасибо! Ваша рубашка действует до <b>${till}</b>. Её видят все за столом в дураке.\nНадпись, эмблему и цвета можно менять раз в сутки: Коллекция → Рубашки → Своя рубашка.`);
+    return msg(m.chat.id, `🎴 Спасибо! Ваша рубашка действует до <b>${till}</b>. Её видят все за столом в дураке.\nНадпись, эмблему и цвета можно менять когда угодно: Коллекция → Рубашки → Своя рубашка.`);
   }
   if (u.message && u.message.successful_payment) {
     const m = u.message, sp = m.successful_payment, r = await UR.paidOk(sp.invoice_payload, 'tg' + m.from.id, sp);
@@ -537,7 +537,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно раз в сутки.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) });
@@ -639,7 +639,7 @@ async function clubApi(b) {
       payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
     return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
   }
-  else if (a == 'cb_set') res = await CL.cbSet(me.uid, b.cd, isAdm(me));   // поменять свою рубашку (раз в сутки)
+  else if (a == 'cb_set') res = await CL.cbSet(me.uid, b.cd, isAdm(me));   // поменять свою рубашку
   else if (a == 'cb_buy') {   // своя рубашка: счёт на оплату звёздами (владельцу клуба бесплатно)
     if (isAdm(me)) { const v = await CL.cbInvoice(me.uid, b.cd); if (!v.ok) return v; await CL.cbPaid(v.payload, me.uid, {}, CL.CB_DAYS); console.log('admin free back:', me.uid); res = { ok: true, free: true }; }
     else {

@@ -2813,7 +2813,7 @@ function showCB(){if(!CLUB)return clubNA();const c=CLUB.cb,on=cbOnNow();
   const sw=(arr,k,f)=>arr.map((x,i)=>`<button class="cbsw ${d[k]==i?'on':''}" style="background:${f(x)}" title="${x[x.length-1]}" aria-label="${x[x.length-1]}" onclick="cbPick('${k}',${i})"></button>`).join('');
   const btns=[];
   if(!on)btns.push(`<button class="btn cbgold" onclick="cbBuy()">${c&&c.until?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>`);
-  else{btns.push(same?'<button class="btn ghost" disabled>Изменений нет</button>':`<button class="btn" onclick="cbSave()">${left?`🔒 Сохранить можно через ${left} ч`:'💾 Сохранить'}</button>`);
+  else{btns.push(same?'<button class="btn ghost" disabled>Изменений нет</button>':'<button class="btn" onclick="cbSave()">💾 Сохранить</button>');
     if(CLUB.eq.back!==CBID)btns.push(`<button class="btn ghost" onclick="cEquip('${CBID}').then(()=>showCB())">Надеть</button>`);
     btns.push(`<button class="btn ghost sm" onclick="cbBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
   $('#pm').innerHTML=`<div class="pc clubm cbw" onclick="event.stopPropagation()"><h3>🎴 Своя рубашка</h3><div class="msub">${st0}</div>
@@ -2824,7 +2824,7 @@ function showCB(){if(!CLUB)return clubNA();const c=CLUB.cb,on=cbOnNow();
    <label class="cbl">Фон</label><div class="cbsws">${sw(CB_BG,'bg',x=>`linear-gradient(135deg,${x[0]},${x[1]})`)}</div>
    <label class="cbl">Рамка и надпись</label><div class="cbsws">${sw(CB_AC,'ac',x=>x[0])}</div>
    <label class="cbl">Узор</label><div class="tabs cbpt">${CB_PT.map((x,i)=>`<button class="${d.pt==i?'on':''}" onclick="cbPick('pt',${i})">${x}</button>`).join('')}</div>
-   <div class="msub">Менять рисунок можно раз в сутки. Без мата, оскорблений и рекламы: рубашку видят все за столом</div>
+   <div class="msub">Менять рисунок можно сколько угодно. Без мата, оскорблений и рекламы: рубашку видят все за столом</div>
    <div class="cbact">${btns.join('')}<button class="btn ghost sm" onclick="CBD=null;showColl('back')">← Коллекция</button></div></div>`;
   $('#pm').hidden=false;cbPrev()}
 function cbPrev(){const u=cbUri(CBD),b=$('#cbbig');if(b)b.style.backgroundImage=`url("${u}")`;const f=$('#cbfan');if(f)f.innerHTML=fanH(5,CBID,CBD);const n=$('#cbn');if(n)n.textContent=`${[...CBD.t].length}/12`}
