@@ -1971,13 +1971,16 @@ const backSVG=(P=BACKS.back_red)=>`<svg xmlns="http://www.w3.org/2000/svg" viewB
 const face=(c,cls,attrs,tr)=>`<div class="card cd${c.r}-${c.s} ${tr?'t':''} ${cls}" ${attrs||''} aria-label="${RK[c.r-6]}${SU[c.s]}"></div>`;
 function card(c,cls,id,attrs){const nw=!seen.has(id);next.add(id);return face(c,cls+(nw?' in':''),(attrs||'')+` data-k="${id}"`,st.tc&&c.s==st.tc.s)}
 // веер рубашек у соперника, колода с козырем под ней
-const fanH=n=>{const k=Math.min(n,7);let h='';for(let i=0;i<k;i++)h+=`<i class="cback" style="--a:${(k>1?(i-(k-1)/2)*46/(k-1):0).toFixed(1)}deg"></i>`;return`<div class="fan">${h}</div>`};
+// рубашка конкретного игрока или колоды: класс bk-<id>, картинка собирается один раз
+const bkDone=new Set();function bkCls(id){if(!id||typeof BACKS=='undefined'||!BACKS[id])return'';if(!bkDone.has(id)){bkDone.add(id);let el=$('#cbks');if(!el){el=document.createElement('style');el.id='cbks';document.head.appendChild(el)}
+  el.textContent+=`.cback.bk-${id}{background-image:url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(backSVG(BACKS[id]))}")}\n`}return'bk-'+id}
+const fanH=(n,bk)=>{const k=Math.min(n,7),c=bkCls(bk);let h='';for(let i=0;i<k;i++)h+=`<i class="cback ${c}" style="--a:${(k>1?(i-(k-1)/2)*46/(k-1):0).toFixed(1)}deg"></i>`;return`<div class="fan">${h}</div>`};
 function deckHTML(){const n=st.deck,T=st.tc;
-  return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
+  return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
     :`<div class="deck nd" id="deckpile"><span class="trs">Козырь ${suitIcon(T.s,18)}</span></div>`}
 /*ENDCARDS*/
 const av=p=>`<div class="av${p.fr?' fr-'+esc(p.fr):''}" style="background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
-const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n)}${av(p)}<div><div class="nm">${esc(p.name)}${me?' (вы)':''}</div><div class="role">${p.left?'🚪 покинул игру':p.off?`📵 нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?'✅ без карт':j==st.att?'⚔️ ходит':j==st.def?'🛡 отбивается':p.bot?'🤖 бот':'&nbsp;'}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
+const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n,p.back)}${av(p)}<div><div class="nm">${esc(p.name)}${me?' (вы)':''}</div><div class="role">${p.left?'🚪 покинул игру':p.off?`📵 нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?'✅ без карт':j==st.att?'⚔️ ходит':j==st.def?'🛡 отбивается':p.bot?'🤖 бот':'&nbsp;'}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
 
 function entry(){
   if(HUB)return hubView();
@@ -2036,7 +2039,7 @@ function flipRun(S,pst){if(!S||!pst||!pst.started||!st.started)return;const me=s
     const to=took?(pst.def==me?null:se&&R(se)):{left:innerWidth+30,top:(S.felt?S.felt.top:innerHeight/3)+40,width:40,height:58};
     if(to)S.tbl.forEach((c,i)=>ghost(c.cls,c.r,to,i*35,took?0:160+i*12))}
   if(st.deck<pst.deck&&deckR)st.players.forEach((p,j)=>{if(j==me)return;const inc=p.n-(pst.players[j]?pst.players[j].n:p.n),se=$('#seat-'+j);
-    if(inc>0&&se)for(let i=0;i<Math.min(inc,4);i++)ghost('card cback',{left:deckR.left+deckR.width-36,top:deckR.top,width:30,height:44},R(se),120+i*90,-20)})}
+    if(inc>0&&se)for(let i=0;i<Math.min(inc,4);i++)ghost('card cback '+bkCls(st.deckBack),{left:deckR.left+deckR.width-36,top:deckR.top,width:30,height:44},R(se),120+i*90,-20)})}
 // печать на сукне: «Бито», «Беру»
 function stamp(t,sub,cls){const fe=$('.felt');if(!fe)return;const r=fe.getBoundingClientRect(),el=document.createElement('div');el.className='stamp fly '+(cls||'');el.innerHTML=t+(sub?`<small>${sub}</small>`:'');
   el.style.left=r.left+r.width/2+'px';el.style.top=r.top+r.height/2+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1500)}
@@ -2738,7 +2741,7 @@ function inviteFriend(){openShare(INVITES[chGame]+(U?'?startapp=-u'+U.id:''),'З
 async function setMute(on){try{const r=await clubPost({a:'mute',on});if(r.me)setClub(r.me);toast(on?'🔕 Бот больше не будет присылать напоминания':'🔔 Напоминания включены')}catch(e){}}
 // ---- коллекция ----
 const KINDS=[['back','Рубашки'],['board','Доски'],['cloth','Сукно'],['ball','Шары'],['tile','Карточки'],['frame','Рамки']];
-const KHINT={back:'Рубашка видна вам: колода и карты соперников в дураке',board:'Цвета шахматной доски видны вам',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
+const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом',board:'Цвета шахматной доски видны вам',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
 const CGN3={durak:'дураке',chess:'шахматах',billiards:'бильярде',bowling:'боулинге',mafia:'мафии',eye:'«Зорком глазе»',rainbow:'«Радуге»',checkers:'шашках',sea:'морском бою',nardy:'нардах',croc:'«Крокодиле»'};
 let collK='';
 function reqText(it){return it.rank?`рейтинг ${it.rank} в ${CGN3[it.game]}`:it.streak?`${it.streak} дней подряд`:it.refs?`${it.refs} друга в клубе`:it.champ?'тройка турнира недели':''}

@@ -2382,10 +2382,11 @@ function stateFor0(R, i) {
   if (R.game === 'sea') return sbState(R, i);
   if (R.game === 'nardy') return nrState(R, i);
   if (R.game === 'croc') return crState(R, i);
+  if (!R.started) R.deckBack = null; else if (R.deckBack == null) R.deckBack = deckBackOf(R);   // рубашка колоды выбирается в начале партии и до конца не меняется
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
-    tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table,
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: R.deckBack || deckBackOf(R),
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', back: p.back || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
@@ -2422,12 +2423,22 @@ function toLobby(R) {
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
   const cl = A.cl || null;
-  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', md: CL.showcase(cl) };
+  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', md: CL.showcase(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '' };
   if (R.game === 'bowling') {   // у каждого свой шар по умолчанию, редкий из коллекции, если выбран
     const b = cl && /^ball_\d+$/.test(cl.eq.ball || '') ? +cl.eq.ball.slice(5) : -1;
     ws.p.ball = b >= BW.BASE && b < BW.BALLS.length && CL.has(cl, cl.eq.ball) ? b : R.players.length % BW.BASE;
   }
   ws.R = R; ws.quid = A.uid; R.players.push(ws.p); CL.touch(A.uid);
+}
+// колода в дураке: самая дорогая рубашка за столом, при равной цене — у игрока с большим рейтингом
+function deckBackOf(R) {
+  let best = null;
+  for (const p of R.players) {
+    if (p.bot || p.left || !p.back) continue;
+    const w = CL.worth(p.back), rt = (p.prof && p.prof.rating) || 0;
+    if (!best || w > best.w || (w === best.w && rt > best.rt)) best = { id: p.back, w, rt };
+  }
+  return best ? best.id : '';
 }
 function mkBot(R) {
   const n = R.players.length;

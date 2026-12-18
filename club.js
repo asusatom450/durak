@@ -174,6 +174,8 @@ const CAT = [
 const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка' };
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '' };
 const item = id => CAT.find(x => x.id === id);
+// «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
+const worth = id => { const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
 const has = (c, id) => { const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
 
 // ---------- задания дня: три разные игры, у каждого игрока свой набор ----------
@@ -1000,7 +1002,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  giveChips, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  giveChips, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };
