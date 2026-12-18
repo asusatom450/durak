@@ -480,8 +480,17 @@ async function onUpdate(u) {
   }
   // оплата звёздами: Telegram спрашивает перед списанием, потом присылает сообщение об успешной оплате
   if (u.pre_checkout_query) {
-    const q = u.pre_checkout_query, v = await UR.preCheck(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency);
+    const q = u.pre_checkout_query, isCb = /^cb:/.test(q.invoice_payload || '');
+    const v = isCb ? await CL.cbPre(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency).catch(() => ({ err: 'Сервер занят, попробуйте через минуту' })) : await UR.preCheck(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency);
     return tg('answerPreCheckoutQuery', v.ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: v.err });
+  }
+  if (u.message && u.message.successful_payment && /^cb:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рубашка
+    const m = u.message, sp = m.successful_payment, r = await CL.cbPaid(sp.invoice_payload, 'tg' + m.from.id, sp);
+    if (r.dup) return;
+    CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
+    const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): своя рубашка до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    return msg(m.chat.id, `🎴 Спасибо! Ваша рубашка действует до <b>${till}</b>. Её видят все за столом в дураке.\nНадпись, эмблему и цвета можно менять раз в сутки: Коллекция → Рубашки → Своя рубашка.`);
   }
   if (u.message && u.message.successful_payment) {
     const m = u.message, sp = m.successful_payment, r = await UR.paidOk(sp.invoice_payload, 'tg' + m.from.id, sp);
@@ -528,7 +537,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). Это цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно раз в сутки.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) });
@@ -550,6 +559,7 @@ async function onUpdate(u) {
     if (p.refunded) return msg(id, 'Этот платёж уже возвращён');
     const r = await tgJ('refundStarPayment', { user_id: +String(p.uid).replace(/^tg/, ''), telegram_payment_charge_id: ch });
     if (!r.ok) return msg(id, 'Telegram не вернул: ' + escH(r.description || ''));
+    if (p.kind === 'cb') { p.refunded = true; await db.dset('payments', ch, p); await CL.cbRefund(p.uid); return msg(id, `Возвращено ${p.amount} ⭐. Со своей рубашки сняты ${CL.CB_DAYS} дней.`); }
     await UR.refunded(ch);
     return msg(id, `Возвращено ${p.amount} ⭐. С комнаты сняты ${UR.PAID_DAYS} дней.`);
   }
@@ -614,6 +624,7 @@ async function clubApi(b) {
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'equip') res = await CL.equip(me.uid, String(b.id || ''), String(b.kind || ''));
   else if (a == 'mute') res = await CL.setMute(me.uid, !!b.on);
+  else if (a == 'me') res = {};   // только свежий профиль (ждём подтверждения оплаты)
   else if (a == 'chats') return { chats: await CL.chatsOf(me.uid) };   // рейтинги чатов игрока
   else if (a == 'ur_list') { const adm = isAdm(me); return { ...(await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive, adm)), adm }; }   // свои комнаты игроков
   else if (a == 'ur_new') { const adm = isAdm(me); return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c], { admin: adm, days: adm ? b.days : 0 }); }
@@ -627,6 +638,17 @@ async function clubApi(b) {
     const r = await tgJ('createInvoiceLink', { title: `Комната со звездой на ${v.days} дней`, description: `«${v.name}»: золотая карточка вверху списка, любое название с эмодзи, рейтинг игроков комнаты и ${v.days} дней без удаления${v.renew ? ' (продление)' : ''}`,
       payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
     return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
+  }
+  else if (a == 'cb_set') res = await CL.cbSet(me.uid, b.d, isAdm(me));   // поменять свою рубашку (раз в сутки)
+  else if (a == 'cb_buy') {   // своя рубашка: счёт на оплату звёздами (владельцу клуба бесплатно)
+    if (isAdm(me)) { const v = await CL.cbInvoice(me.uid, b.d); if (!v.ok) return v; await CL.cbPaid(v.payload, me.uid, {}, CL.CB_DAYS); console.log('admin free back:', me.uid); res = { ok: true, free: true }; }
+    else {
+      if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
+      const v = await CL.cbInvoice(me.uid, b.d); if (!v.ok) return v;
+      const r = await tgJ('createInvoiceLink', { title: `Своя рубашка на ${v.days} дней`, description: `Ваша надпись, эмблема и цвета на рубашке карт в дураке. Её видят все за столом${v.renew ? ' (продление)' : ''}`,
+        payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
+      return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
+    }
   }
   else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
   else if (a == 'pic') res = await CL.picSet(me.uid, b.on);   // показывать фото в рейтингах
@@ -2385,8 +2407,8 @@ function stateFor0(R, i) {
   if (!R.started) R.deckBack = null; else if (R.deckBack == null) R.deckBack = deckBackOf(R);   // рубашка колоды выбирается в начале партии и до конца не меняется
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
-    tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: R.deckBack || deckBackOf(R),
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', back: p.back || '', md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: (R.deckBack || deckBackOf(R)).id, deckBd: (R.deckBack || deckBackOf(R)).bd,
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
@@ -2423,7 +2445,7 @@ function toLobby(R) {
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
   const cl = A.cl || null;
-  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', md: CL.showcase(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '' };
+  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', md: CL.showcase(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '', bd: cl && cl.eq.back === CL.CUSTOM ? CL.cbOf(cl) : null };
   if (R.game === 'bowling') {   // у каждого свой шар по умолчанию, редкий из коллекции, если выбран
     const b = cl && /^ball_\d+$/.test(cl.eq.ball || '') ? +cl.eq.ball.slice(5) : -1;
     ws.p.ball = b >= BW.BASE && b < BW.BALLS.length && CL.has(cl, cl.eq.ball) ? b : R.players.length % BW.BASE;
@@ -2436,9 +2458,9 @@ function deckBackOf(R) {
   for (const p of R.players) {
     if (p.bot || p.left || !p.back) continue;
     const w = CL.worth(p.back), rt = (p.prof && p.prof.rating) || 0;
-    if (!best || w > best.w || (w === best.w && rt > best.rt)) best = { id: p.back, w, rt };
+    if (!best || w > best.w || (w === best.w && rt > best.rt)) best = { id: p.back, bd: p.bd || null, w, rt };
   }
-  return best ? best.id : '';
+  return best ? { id: best.id, bd: best.bd } : { id: '', bd: null };
 }
 function mkBot(R) {
   const n = R.players.length;

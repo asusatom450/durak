@@ -175,8 +175,76 @@ const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
-const worth = id => { const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
-const has = (c, id) => { const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
+const worth = id => { if (id === CUSTOM) return CB_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
+const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
+
+// ---------- своя рубашка за звёзды: надпись, эмблема-эмодзи, цвета и узор ----------
+const CUSTOM = 'back_custom';
+const CB_PRICE = Math.max(1, +process.env.BACK_STARS || 150), CB_DAYS = 30, CB_EDIT = 864e5;   // цена, срок, как часто можно менять
+const CB_WORTH = 100000;   // для колоды: своя рубашка дороже любой купленной за фишки
+const CB_N = { bg: 12, ac: 8, pt: 4 }, CB_TEXT = 12;
+const cbOn = c => !!(c && c.cb && c.cb.until > Date.now());
+const cbOf = c => cbOn(c) ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt } : null;   // что видят другие за столом
+function cbCheck(d) {   // проверка рисунка: всё, что придёт от игрока, только из разрешённого
+  d = d || {};
+  const t = String(d.t || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if ([...t].length > CB_TEXT) return { err: `Надпись слишком длинная: не больше ${CB_TEXT} символов` };
+  if (/\p{C}/u.test(t.replace(/\u200d/g, ''))) return { err: 'В надписи есть невидимые служебные символы' };
+  if (t && require('./userrooms').badName(t)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
+  const e = String(d.e || '').normalize('NFC').trim();
+  if (e) {
+    const parts = [...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(e)];
+    if (parts.length !== 1 || e.length > 16 || !/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(e)) return { err: 'Эмблема: выберите один эмодзи' };
+  }
+  if (!t && !e) return { err: 'Добавьте надпись или эмблему' };
+  const n = (k) => { const v = Math.floor(+d[k]); return v >= 0 && v < CB_N[k] ? v : 0; };
+  return { ok: true, d: { t, e, bg: n('bg'), ac: n('ac'), pt: n('pt') } };
+}
+// поменять рисунок: раз в 24 часа (владельцу клуба можно всегда)
+async function cbSet(uid, d, adm) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' };
+  const v = cbCheck(d); if (!v.ok) return v;
+  const left = (c.cb.at || 0) + CB_EDIT - Date.now();
+  if (left > 0 && !adm) { const h = Math.ceil(left / 36e5); return { err: `Менять рубашку можно раз в сутки. Следующий раз через ${h} ${h % 10 == 1 && h % 100 != 11 ? 'час' : h % 10 >= 2 && h % 10 <= 4 && (h % 100 < 12 || h % 100 > 14) ? 'часа' : 'часов'}` }; }
+  Object.assign(c.cb, v.d, { at: Date.now() }); c.eq.back = CUSTOM; save(c); stat('cb_edit');
+  return { ok: true };
+}
+// счёт на оплату звёздами
+async function cbInvoice(uid, d) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!cbOn(c)) { const v = cbCheck(d); if (!v.ok) return v; c.cbp = v.d; await db.dset('club', uid, c); }   // новая покупка: рисунок из конструктора; продление рисунок не меняет
+  return { ok: true, payload: `cb:${uid}`, price: CB_PRICE, days: CB_DAYS, renew: cbOn(c) };
+}
+async function cbPre(payload, uid, amount, currency) {
+  const [, who] = String(payload || '').split(':');
+  if (who !== uid) return { err: 'Оплатить может только сам игрок' };
+  if (currency !== 'XTR' || amount !== CB_PRICE) return { err: 'Цена изменилась, откройте оплату ещё раз' };
+  const c = await get(uid).catch(() => null); if (!c) return { err: 'Сервер занят, попробуйте через минуту' };
+  if (!c.cbp && !(c.cb && c.cb.t != null)) return { err: 'Сначала соберите рубашку' };
+  return { ok: true };
+}
+// оплата прошла: +30 дней от сегодня или от конца текущего срока; один платёж засчитывается один раз
+const CB_DONE = new Map();
+async function cbPaid(payload, uid, pay, free) {
+  const id = String(pay.telegram_payment_charge_id || '');
+  const old = id && (CB_DONE.get(id) || await db.dget('payments', id));
+  if (old && old.applied) return { ok: true, dup: true, until: old.until };
+  const c = await get(uid); if (!c) throw new Error('нет профиля ' + uid);
+  const now = Date.now(), base = c.cb || {}, fresh = !cbOn(c) && c.cbp, design = fresh ? c.cbp : base;
+  const until = Math.max(now, base.until || 0) + (free || CB_DAYS) * 864e5;
+  const next = { t: design.t || '', e: design.e || '', bg: design.bg || 0, ac: design.ac || 0, pt: design.pt || 0, until, at: fresh ? now : (base.at || 0), bought: !free || !!base.bought };
+  await db.dset('club', uid, { ...c, cb: next, cbp: null, eq: { ...c.eq, back: CUSTOM } });   // сначала в базу: если не записалось, ничего не меняем
+  Object.assign(c, { cb: next, cbp: null }); c.eq.back = CUSTOM;
+  if (id) { const rec = { id, kind: 'cb', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CB_DONE.set(id, rec); }
+  if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `🎴 Своя рубашка до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
+  return { ok: true, until };
+}
+async function cbRefund(uid) {   // звёзды вернули: снимаем оплаченные дни
+  const c = await get(uid); if (!c || !c.cb) return;
+  c.cb.until = Math.max(0, (c.cb.until || 0) - CB_DAYS * 864e5); if (c.cb.until <= Date.now()) { c.cb.until = 0; if (c.eq.back === CUSTOM) c.eq.back = DEF.back; }
+  save(c);
+}
 
 // ---------- задания дня: три разные игры, у каждого игрока свой набор ----------
 const QP = {
@@ -247,6 +315,7 @@ async function flush() {
 function unlock(c, id) { if (has(c, id)) return false; c.own.push(id); save(c); return true; }
 function roll(c) {   // новый день: новые задания
   const d = dayOf();
+  if (c.eq && c.eq.back === CUSTOM && !cbOn(c)) { c.eq.back = DEF.back; save(c); }   // срок своей рубашки кончился
   if (!c.q || c.q.day !== d) { c.q = { day: d, list: dailyQuests(c.uid, d), bonus: false }; save(c); }
 }
 function view(c) {
@@ -256,6 +325,7 @@ function view(c) {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK,
+    cb: c.cb && c.cb.t != null ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
@@ -304,6 +374,7 @@ async function buy(uid, id) {
 async function equip(uid, id, kind) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   if (!id) { if (!(kind in DEF)) return { err: 'Нечего снимать' }; c.eq[kind] = DEF[kind]; save(c); return { ok: true }; }
+  if (id === CUSTOM) { if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' }; c.eq.back = CUSTOM; save(c); return { ok: true }; }
   const it = item(id); if (!it || !has(c, id)) return { err: 'Сначала получите этот предмет' };
   c.eq[it.kind] = id; save(c); return { ok: true };
 }
@@ -1001,6 +1072,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 
 module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
+  CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
   giveChips, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },

@@ -224,4 +224,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows };
 }
 
-module.exports = { grant, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { badName, grant, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
