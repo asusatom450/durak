@@ -78,7 +78,7 @@ const CAT = [
   { id: 'frame_rocket', kind: 'frame', n: 'Ракета', price: 400, th: 'space' },
   { id: 'frame_ufo', kind: 'frame', n: 'НЛО', price: 450, th: 'space' },
   { id: 'frame_galaxy', kind: 'frame', n: 'Галактика', price: 600, th: 'space' },
-  { id: 'frame_blackhole', kind: 'frame', n: 'Чёрная дыра', price: 800, th: 'space' },
+  { id: 'frame_blackhole', kind: 'frame', n: 'Чёрная дыра', price: 2500, th: 'space', leg: true },
   { id: 'frame_vibe', kind: 'frame', n: 'Вайб', price: 300, th: 'trend' },
   { id: 'frame_y2k', kind: 'frame', n: 'Y2K', price: 350, th: 'trend' },
   { id: 'frame_retro', kind: 'frame', n: 'Ретровейв', price: 350, th: 'trend' },
@@ -105,7 +105,21 @@ const CAT = [
   { id: 'frame_kingdom', kind: 'frame', n: 'Семь королевств', price: 600, th: 'series' },
   { id: 'frame_dragon', kind: 'frame', n: 'Драконье пламя', price: 700, th: 'series' },
   { id: 'frame_survivor', kind: 'frame', n: 'Выживший', price: 450, th: 'series' },
-  { id: 'frame_zombie', kind: 'frame', n: 'Зомби-апокалипсис', price: 500, th: 'series' }
+  { id: 'frame_zombie', kind: 'frame', n: 'Зомби-апокалипсис', price: 500, th: 'series' },
+  // автомобили и легендарные рамки (самые дорогие, значок летает вокруг аватарки)
+  { id: 'frame_musclecar', kind: 'frame', n: 'Маслкар', price: 400, th: 'cars' },
+  { id: 'frame_drift', kind: 'frame', n: 'Дрифт', price: 500, th: 'cars' },
+  { id: 'frame_sportcar', kind: 'frame', n: 'Спорткар', price: 600, th: 'cars' },
+  { id: 'frame_nightrace', kind: 'frame', n: 'Ночной гонщик', price: 800, th: 'cars' },
+  { id: 'frame_supercar', kind: 'frame', n: 'Суперкар', price: 1000, th: 'cars' },
+  { id: 'frame_electro', kind: 'frame', n: 'Электро-гиперкар', price: 1200, th: 'cars' },
+  { id: 'frame_racer', kind: 'frame', n: 'Болид', price: 1500, th: 'cars' },
+  { id: 'frame_lion', kind: 'frame', n: 'Лев', price: 2000, th: 'animals', leg: true },
+  { id: 'frame_ai', kind: 'frame', n: 'Нейросеть', price: 2000, th: 'trend', leg: true },
+  { id: 'frame_memelord', kind: 'frame', n: 'Мем-лорд', price: 1500, th: 'meme', leg: true },
+  { id: 'frame_volcano', kind: 'frame', n: 'Вулкан', price: 2000, th: 'nature', leg: true },
+  { id: 'frame_icedragon', kind: 'frame', n: 'Ледяной дракон', price: 2500, th: 'series', leg: true },
+  { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true }
 ];
 const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка' };
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '' };
