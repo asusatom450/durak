@@ -98,7 +98,7 @@ const fresh = (uid, info) => ({
   uid, name: info.name || 'Игрок', photo: info.photo || '', chips: START_CHIPS, streak: 0, best: 0, last: '', seen: '',
   q: null, own: [], eq: { ...DEF }, gp: 0, at: Date.now(), ref: '', refOk: false, refs: 0, crowns: 0, champ: null, wres: null,
   recent: [], calls: null, inc: null, pm: true, mute: false, push: '', rk: 0,
-  lg: 0, ach: {}, achd: [], show: [], chats: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
+  lg: 0, ach: {}, achd: [], show: [], pic: false, chats: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
 });
 const C = new Map(), loading = new Map(), dirty = new Set(), active = new Map();
 let flushT = null;
@@ -148,7 +148,7 @@ function view(c) {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK,
-    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
+    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
 // Вход в клуб (экран игры открылся): серия входов, награда дня, приглашение
@@ -331,7 +331,7 @@ async function chatsFinalize(wid) {
 }
 async function chatTop(chatId, uid) {
   const d = await chatGet(chatId); if (d.wid !== WK.id) await chatClose(d);
-  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)) })) };
+  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', ph: picOf(cached(u)) })) };
 }
 // текст для команды /top в группе
 async function chatTopText(chatId) {
@@ -428,6 +428,9 @@ function achSet(c, id, v, mode, out) {
 }
 // ---------- витрина: до 3 медалей, которые видят другие игроки ----------
 const SHOW_MAX = 3;
+// фото из Telegram в общих рейтингах: только если игрок сам разрешил (по умолчанию выключено)
+const picOf = c => (c && c.pic && c.photo) || '';
+async function picSet(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.pic = !!on; save(c); return { ok: true }; }
 async function showSet(uid, ids) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   const L = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
@@ -466,7 +469,7 @@ function lgGroup(W, e) { return ((W.groups || {})[e.lg] || [])[e.gr] || []; }
 function lgView(uid) {
   weekCheck();
   const e = WK.pts[uid], c = cached(uid), tier = e && e.lg != null ? e.lg : (c ? c.lg || 0 : 0);
-  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)) }; };
+  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), ph: picOf(cached(u)) }; };
   const grp = e && e.lg != null ? lgGroup(WK, e).slice().sort((a, b) => (WK.pts[b] || {}).p - (WK.pts[a] || {}).p) : [];
   const all = Object.entries(WK.pts).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
   const m = lgMult(tier);
@@ -777,7 +780,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  ACH, LEAGUES, achEv, showSet, showcase, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  ACH, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };

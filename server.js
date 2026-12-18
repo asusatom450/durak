@@ -600,6 +600,7 @@ async function clubApi(b) {
     return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
   }
   else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
+  else if (a == 'pic') res = await CL.picSet(me.uid, b.on);   // показывать фото в рейтингах
   else if (a == 'week') return { week: CL.weekView(me.uid) };
   else if (a == 'friends') return await CL.friendsView(me.uid);
   else if (a == 'fr_add') res = await CL.friendAdd(me.uid, String(b.to || ''));
@@ -659,7 +660,10 @@ const srv = http.createServer((q, r) => {
       if (q.url.startsWith('/api/online')) return json(online());
       const gp = new URL(q.url, 'http://x').searchParams, g = GAMES.includes(gp.get('g')) ? gp.get('g') : 'durak';
       if (q.url.startsWith('/api/rules')) return json({ html: RULES_BY[gp.get('g')] || '' });
-      if (q.url.startsWith('/api/top')) return json((await db.top(10, g)).map(u => ({ name: u.name, photo: u.photo, rating: u.rating, games: u.games, wins: u.wins })));
+      if (q.url.startsWith('/api/top')) {   // лучшие игроки: медали с витрины, рамка и фото (если игрок разрешил) из профиля клуба
+        const L = await db.top(10, g), C = await Promise.all(L.map(u => u.uid ? CL.get(u.uid).catch(() => null) : null));
+        return json(L.map((u, i) => ({ name: u.name, rating: u.rating, games: u.games, wins: u.wins, md: CL.showcase(C[i]), fr: C[i] ? C[i].eq.frame || '' : '', ph: CL.picOf(C[i]) })));
+      }
       if (q.url.startsWith('/api/me')) {
         const d = gp.get('d'), u = TOKEN && d && db.verify(d, TOKEN);
         return json(u ? await db.getUser('tg' + u.id, String(u.first_name || 'Игрок').slice(0, 24), PHOTO.test(u.photo_url || '') ? u.photo_url : '', g) : null);
