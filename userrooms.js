@@ -130,10 +130,14 @@ function touch(code) {
   if (now - old > 10 * 60e3) save(r);
 }
 // раз в 10 минут: удалить комнаты, где сутки никто не играл (если за столом кто-то сидит, только продлить)
-async function sweep(busy) {
+async function sweep(busy, notify) {
   try { await load(); } catch { return; }
   const now = Date.now();
   for (const r of [...S.values()]) {
+    if (notify && r.bought && r.paid) {
+      if (isPaid(r) && r.paid - now < 3 * 864e5 && r.warn !== r.paid) { r.warn = r.paid; save(r); notify(r, 'soon'); }
+      else if (!isPaid(r) && r.ended !== r.paid) { r.ended = r.paid; r.last = Math.max(r.last, now); save(r); notify(r, 'ended'); }   // ещё сутки на продление
+    }
     if (busy(r.code)) { touch(r.code); continue; }
     if (isPaid(r)) continue;
     if (now - Math.max(r.last, r.paid || 0) > TTL) await remove(r.code, '', true);
@@ -168,6 +172,7 @@ async function rename(uid, code, name0) {
 function invoice(uid, code) {
   const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
   if (r.owner !== uid) return { err: 'Оплатить может только создатель комнаты' };
+  r.last = Date.now(); save(r);   // пока человек оплачивает, бесплатная комната не удалится по сроку
   return { ok: true, payload: `ur:${code}:${uid}`, price: PRICE, days: PAID_DAYS, name: r.name, renew: isPaid(r) };
 }
 // Telegram спрашивает перед списанием: комната на месте, платит владелец, сумма верная
@@ -181,12 +186,21 @@ async function preCheck(payload, uid, amount, currency) {
   return { ok: true };
 }
 // оплата прошла: продлеваем на 30 дней от сегодня или от конца текущей оплаты, платёж записываем (для возврата)
+const DONE = new Map();   // платежи, уже применённые с момента запуска
 async function paidOk(payload, uid, pay) {
   await load();
+  const id = String(pay.telegram_payment_charge_id || '');
+  const old = DONE.get(id) || await db.dget('payments', id);
+  if (old && old.applied) { const r0 = S.get(old.code); return old.until ? { ok: true, dup: true, name: old.name, until: old.until, game: r0 && r0.game } : { err: 'room gone', dup: true, rec: old }; }
   const [, code] = String(payload || '').split(':'), r = S.get(code), now = Date.now();
-  const rec = { id: pay.telegram_payment_charge_id, kind: 'ur', uid, code, amount: pay.total_amount, at: now, refunded: false };
-  if (r) { r.paid = Math.max(now, r.paid || 0) + PAID_DAYS * 864e5; r.last = now; r.bought = true; await save(r); rec.until = r.paid; rec.name = r.name; }
-  await db.dset('payments', rec.id, rec).catch(e => console.error('payment save:', e.message));
+  const rec = { id, kind: 'ur', uid, code, amount: pay.total_amount, at: now, refunded: false, applied: true };
+  if (r) {
+    const until = Math.max(now, r.paid || 0) + PAID_DAYS * 864e5;
+    await db.dset('rooms', r.code, { ...r, paid: until, last: now, bought: true });   // сначала в базу: если не записалось, комната в памяти не меняется
+    Object.assign(r, { paid: until, last: now, bought: true }); rec.until = until; rec.name = r.name;
+  }
+  await db.dset('payments', id, rec);
+  DONE.set(id, rec);
   return r ? { ok: true, name: r.name, until: r.paid, game: r.game } : { err: 'room gone', rec };
 }
 // возврат звёзд: снимаем оплаченные дни

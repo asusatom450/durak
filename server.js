@@ -437,6 +437,15 @@ function groupMenu(chat, from) {
     text: '🎲 <b>Kwazar Games в вашем чате</b>\nВыберите игру: каждая кнопка открывает отдельный стол, и все, кто нажмёт её, играют вместе.\n\nКоманды: /durak /chess /mafia /billiards /bowling /eye /rainbow /checkers /seabattle /nardy /croc',
     reply_markup: { inline_keyboard: [[b('durak'), b('chess')], [b('mafia'), b('billiards')], [b('bowling'), b('eye')], [b('rainbow'), b('checkers')], [b('sea'), b('nardy')], [b('croc')], [{ text: '🏆 Рейтинг чата за неделю', callback_data: 'chat_top' }]] } });
 }
+// владелец купленной комнаты: звезда скоро закончится или закончилась
+function roomNotify(r, kind) {
+  const chat = String(r.owner || '').replace(/^tg/, ''); if (!TOKEN || !/^\d+$/.test(chat)) return;
+  const dt = new Date(r.paid).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+  const how = `Откройте игру → «🚪 Комнаты игроков» → «⭐ Продлить». Продление добавляет ${UR.PAID_DAYS} дней.`;
+  const text = kind === 'soon' ? `⏳ Звезда у комнаты <b>«${escH(r.name)}»</b> действует до <b>${dt}</b>.\n${how}`
+    : `⭐ Срок звезды у комнаты <b>«${escH(r.name)}»</b> закончился. Комната пока на месте: продлите её в течение суток, иначе она станет обычной и удалится, если в ней не играть.\n${how}`;
+  tgJ('sendMessage', { chat_id: chat, parse_mode: 'HTML', text }).catch(() => {});
+}
 async function onUpdate(u) {
   const msg = (chat, text, kb) => tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text, reply_markup: kb, disable_web_page_preview: true });
   if (u.inline_query) return inlineAnswer(u.inline_query);
@@ -476,6 +485,13 @@ async function onUpdate(u) {
   }
   if (u.message && u.message.successful_payment) {
     const m = u.message, sp = m.successful_payment, r = await UR.paidOk(sp.invoice_payload, 'tg' + m.from.id, sp);
+    if (r.dup) return;   // Telegram прислал ту же оплату повторно: уже обработана
+    if (!r.ok) {   // комнату удалили, пока человек платил: возвращаем звёзды сразу
+      const rf = await tgJ('refundStarPayment', { user_id: m.from.id, telegram_payment_charge_id: sp.telegram_payment_charge_id }).catch(e => ({ ok: false, description: e.message }));
+      if (rf.ok) await UR.refunded(sp.telegram_payment_charge_id).catch(() => {});
+      for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): комнату удалили во время оплаты. ${rf.ok ? 'Звёзды возвращены автоматически.' : 'Вернуть не удалось (' + escH(rf.description || '') + '), сделайте /refund'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+      return msg(m.chat.id, rf.ok ? `Комнату удалили, пока шла оплата, поэтому мы сразу вернули ${sp.total_amount} ⭐. Создайте комнату заново и оплатите её ещё раз.` : 'Оплата прошла, но комнату за это время удалили. Мы вернём звёзды: напишите /paysupport, если они не пришли в течение суток.');
+    }
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${r.ok ? 'комната «' + escH(r.name) + '»' : 'комната уже удалена, нужен возврат'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
     return msg(m.chat.id, r.ok ? `⭐ Спасибо! Комната <b>«${escH(r.name)}»</b> со звездой до <b>${new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</b>.\nТеперь у неё золотая карточка вверху списка, свободное название и рейтинг игроков комнаты.`
@@ -679,7 +695,13 @@ const srv = http.createServer((q, r) => {
   if (TOKEN && q.method === 'POST' && q.url === '/tg/hook') {
     const got = String(q.headers['x-telegram-bot-api-secret-token'] || '');
     if (got.length !== HOOK_SECRET.length || !crypto.timingSafeEqual(Buffer.from(got), Buffer.from(HOOK_SECRET))) { r.writeHead(403); r.end(); return; }
-    readBody(q, 1e6).then(u => { r.end('ok'); return onUpdate(u); }, () => { if (!r.writableEnded) { r.writeHead(400); r.end(); } })
+    readBody(q, 1e6).then(async u => {
+      if (u && u.message && u.message.successful_payment) {   // оплату сначала записываем, потом отвечаем: при сбое Telegram пришлёт её ещё раз
+        try { await onUpdate(u); r.end('ok'); } catch (e) { console.error('payment:', e && e.stack || e); r.writeHead(500); r.end(); }
+        return;
+      }
+      r.end('ok'); return onUpdate(u);
+    }, () => { if (!r.writableEnded) { r.writeHead(400); r.end(); } })
       .catch(e => console.error('update:', e && e.stack || e));
     return;
   }
@@ -2656,7 +2678,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
 srv.listen(process.env.PORT || 3000, () => {
   db.migrate().catch(e => console.error('migrate:', e.message));
   UR.load().catch(() => {});   // свои комнаты игроков; раз в 10 минут убираем те, где сутки не играли
-  setInterval(() => UR.sweep(code => { const R = rooms[code]; return !!R && R.players.some(p => !p.bot && p.ws); }), 10 * 60e3).unref();   // старые профили на новую шкалу рейтинга
+  setInterval(() => UR.sweep(code => { const R = rooms[code]; return !!R && R.players.some(p => !p.bot && p.ws); }, roomNotify), 10 * 60e3).unref();   // старые профили на новую шкалу рейтинга
   CL.init({ tg: TOKEN ? tgJ : null, push: pushUser, appUrl: APP_URL || '', link: appLink, presence });
   console.log('Дурак запущен на порту', process.env.PORT || 3000);
   if (TOKEN && APP_URL) {
