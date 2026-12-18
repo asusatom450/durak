@@ -71,17 +71,19 @@ function newCode(taken) {
 }
 const mineIn = (uid, g) => [...S.values()].find(r => r.owner === uid && r.game === g) || null;
 
-async function create(owner, g, name0, pw0, taken) {
+// opt.admin: владелец клуба создаёт сколько угодно комнат; opt.days: сразу со звездой на столько дней (без оплаты)
+async function create(owner, g, name0, pw0, taken, opt = {}) {
   await load();
-  const name = normName(name0), pw = String(pw0 || '');
-  const had = mineIn(owner.uid, g);
+  const name = normName(name0), pw = String(pw0 || ''), days = opt.admin ? Math.max(0, Math.min(3650, Math.round(+opt.days || 0))) : 0;
+  const had = !opt.admin && mineIn(owner.uid, g);
   if (had) return { err: `У вас уже есть комната в этой игре: «${had.name}». Удалите её, чтобы создать новую` };
-  const e = checkName(name); if (e) return { err: e };
+  const e = checkName(name, days > 0); if (e) return { err: e };
   if (pw && (pw.length < PW_MIN || pw.length > PW_MAX)) return { err: `Пароль: от ${PW_MIN} до ${PW_MAX} символов, или оставьте поле пустым` };
   const nk = nameKey(name);
   if ([...S.values()].some(r => r.game === g && r.nk === nk)) return { err: 'Комната с таким названием уже есть, придумайте другое' };
   const now = Date.now(), salt = pw ? crypto.randomBytes(12).toString('hex') : '';
   const r = { kind: 'ur', code: newCode(taken), game: g, name, nk, owner: owner.uid, oname: String(owner.name || 'Игрок').slice(0, 24), pw: pw ? { s: salt, h: hashPw(pw, salt) } : null, at: now, last: now };
+  if (days) { r.paid = now + days * 864e5; r.gift = true; }
   S.set(r.code, r); OK.set(r.code, new Set([owner.uid])); await save(r);
   return { ok: true, room: pub(r, owner.uid, () => 0) };
 }
@@ -97,14 +99,15 @@ async function remove(code, uid, admin) {
 function pub(r, uid, live) {
   const L = live(r.code) || {};
   const p = isPaid(r);
-  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? r.paid : r.last + TTL, paid: p, top: p && r.top ? Object.keys(r.top).length : 0 };
+  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? r.paid : r.last + TTL, paid: p, bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию
-async function list(g, uid, q, live) {
+// adm: владелец клуба видит все комнаты игры, в том числе пустые, чтобы управлять ими
+async function list(g, uid, q, live, adm) {
   await load();
   const k = nameKey(q || '');
   let L = [...S.values()].filter(r => r.game === g).map(r => pub(r, uid, live));
-  L = k ? L.filter(x => nameKey(x.name).includes(k)) : L.filter(x => x.n > 0 || x.mine || x.paid);
+  L = k ? L.filter(x => nameKey(x.name).includes(k)) : adm ? L : L.filter(x => x.n > 0 || x.mine || x.paid);
   L.sort((a, b) => b.mine - a.mine || b.paid - a.paid || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
   return { list: L.slice(0, LIST_MAX), mine: mineIn(uid, g) ? pub(mineIn(uid, g), uid, live) : null, ttl: TTL, price: PRICE, days: PAID_DAYS };
 }
@@ -140,6 +143,14 @@ async function sweep(busy) {
 // для админа: найти по коду или названию (в любой игре)
 function find(q) { const k = nameKey(q), c = String(q || '').trim().toUpperCase(); return S.get(c) || [...S.values()].find(r => r.nk === k) || null; }
 const count = () => S.size;
+// владелец клуба выдаёт звезду на days дней (продлевает от текущего срока) или снимает её (days = 0)
+async function grant(code, days) {
+  await load();
+  const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
+  days = Math.max(0, Math.min(3650, Math.round(+days || 0)));
+  if (days) { r.paid = Math.max(Date.now(), r.paid || 0) + days * 864e5; r.gift = true; } else { r.paid = 0; r.last = Date.now(); }
+  await save(r); return { ok: true, until: r.paid || 0, name: r.name };
+}
 
 // ---------- платная комната ----------
 // переименовать может только владелец оплаченной комнаты
@@ -174,7 +185,7 @@ async function paidOk(payload, uid, pay) {
   await load();
   const [, code] = String(payload || '').split(':'), r = S.get(code), now = Date.now();
   const rec = { id: pay.telegram_payment_charge_id, kind: 'ur', uid, code, amount: pay.total_amount, at: now, refunded: false };
-  if (r) { r.paid = Math.max(now, r.paid || 0) + PAID_DAYS * 864e5; r.last = now; await save(r); rec.until = r.paid; rec.name = r.name; }
+  if (r) { r.paid = Math.max(now, r.paid || 0) + PAID_DAYS * 864e5; r.last = now; r.bought = true; await save(r); rec.until = r.paid; rec.name = r.name; }
   await db.dset('payments', rec.id, rec).catch(e => console.error('payment save:', e.message));
   return r ? { ok: true, name: r.name, until: r.paid, game: r.game } : { err: 'room gone', rec };
 }
@@ -199,4 +210,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows };
 }
 
-module.exports = { load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { grant, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };

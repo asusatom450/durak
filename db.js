@@ -121,9 +121,15 @@ async function dfind(col, field, value, limit = 500) {   // поиск по од
   const p = 'doc:' + col + '/';
   return Object.entries(mem).filter(([k, v]) => k.startsWith(p) && v && v[field] === value).slice(0, limit).map(([, v]) => copy(v));
 }
-async function dcount(col) {
-  if (fsx) { try { return (await fsx.collection(col).count().get()).data().count; } catch { return null; } }
-  return Object.keys(mem).filter(k => k.startsWith('doc:' + col + '/')).length;
+async function dcount(col, gtField) {   // gtField: считать только документы, где это поле больше нуля
+  if (fsx) { try { let q = fsx.collection(col); if (gtField) q = q.where(gtField, '>', 0); return (await q.count().get()).data().count; } catch { return null; } }
+  return Object.entries(mem).filter(([k, v]) => k.startsWith('doc:' + col + '/') && (!gtField || (v && v[gtField] > 0))).length;
+}
+// все документы коллекции, только нужные поля (для разового пересчёта)
+async function dall(col, fields) {
+  if (fsx) { const s = await fsx.collection(col).select(...fields).get(); return s.docs.map(x => x.data()); }
+  const p = 'doc:' + col + '/';
+  return Object.entries(mem).filter(([k, v]) => k.startsWith(p) && v).map(([, v]) => Object.fromEntries(fields.map(f => [f, copy(v[f])])));
 }
 // играл ли человек раньше хоть в одну игру (приглашение засчитывается только новичку)
 async function played(uid) {
@@ -146,4 +152,4 @@ function verify(d, token) {
     const u = JSON.parse(p.get('user')); return u && u.id ? u : null;
   } catch { return null; }
 }
-module.exports = { getUser, saveUser, top, verify, migrate, START, peekRating, dget, dset, ddel, dinc, dfind, dcount, played, GAMES: Object.keys(COLS) };
+module.exports = { getUser, saveUser, top, verify, migrate, START, peekRating, dget, dset, ddel, dinc, dfind, dcount, dall, played, GAMES: Object.keys(COLS) };

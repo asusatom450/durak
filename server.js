@@ -552,6 +552,8 @@ const readBody = (q, max) => new Promise((ok, no) => {
   q.on('end', () => { try { ok(JSON.parse(Buffer.concat(parts).toString() || '{}')); } catch (e) { no(e); } });
   q.on('error', no);
 });
+// владелец клуба: Telegram id из ADMIN_ID (в локальной проверке без токена можно указать dev-uid)
+const isAdm = me => !!me && (me.tgId ? ADMINS.includes(String(me.tgId)) : !TOKEN && ADMINS.includes(me.uid));
 // кто прислал запрос из приложения: проверенный пользователь Telegram (в локальной проверке без токена: dev + uid)
 function webUser(b) {
   if (TOKEN) {
@@ -580,16 +582,17 @@ async function clubApi(b) {
     const chm = /-c(\d{5,20})$/.exec(String(b.sp || ''));
     if (chm && me.tgId) chatJoinCheck(me, '-' + chm[1]).catch(e => console.error('chat join:', e.message));
     const { c, daily } = await CL.visit(me.uid, info, ref ? 'tg' + ref : '');
-    return { me: CL.view(c), daily, cat: CL.CAT, week: CL.weekView(me.uid), onl: online().all, ach: CL.ACH, dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
+    return { me: CL.view(c), daily, cat: CL.CAT, week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
   }
   let res;
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'equip') res = await CL.equip(me.uid, String(b.id || ''), String(b.kind || ''));
   else if (a == 'mute') res = await CL.setMute(me.uid, !!b.on);
   else if (a == 'chats') return { chats: await CL.chatsOf(me.uid) };   // рейтинги чатов игрока
-  else if (a == 'ur_list') return await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive);   // свои комнаты игроков
-  else if (a == 'ur_new') return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c]);
-  else if (a == 'ur_del') return await UR.remove(String(b.code || ''), me.uid, false);
+  else if (a == 'ur_list') { const adm = isAdm(me); return { ...(await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive, adm)), adm }; }   // свои комнаты игроков
+  else if (a == 'ur_new') { const adm = isAdm(me); return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c], { admin: adm, days: adm ? b.days : 0 }); }
+  else if (a == 'ur_del') { const adm = isAdm(me), r = await UR.remove(String(b.code || ''), me.uid, adm); if (r.ok && adm) console.log('admin room delete:', me.uid, b.code, r.name); return r; }
+  else if (a == 'ur_star') { if (!isAdm(me)) return { err: 'Только для владельца клуба' }; return await UR.grant(String(b.code || ''), b.days); }   // звезда без оплаты
   else if (a == 'ur_ren') return await UR.rename(me.uid, String(b.code || ''), String(b.title || '').slice(0, 120));
   else if (a == 'ur_top') return UR.topOf(String(b.code || ''), me.uid);
   else if (a == 'ur_buy') {   // счёт на оплату звёздами, открывается в приложении через openInvoice
@@ -736,7 +739,7 @@ function clubEnd(R, list) {
     if (UR.isPaid(UR.get(R.code))) UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !x.p.left).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })));
     for (const x of list) {
       const p = x.p; if (!p.prof || p.bot || p.left) continue;
-      CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating }, hum).catch(e => console.error('club game:', e.message));
+      CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins }, hum).catch(e => console.error('club game:', e.message));
     }
   } catch (e) { console.error('club end:', e && e.stack || e); }
 }

@@ -58,6 +58,56 @@ const CAT = [
   { id: 'tile_night', kind: 'tile', game: 'eye', n: 'Ночь', price: 250 },
   { id: 'tile_candy', kind: 'tile', game: 'eye', n: 'Карамель', price: 350 },
   { id: 'tile_gold', kind: 'tile', game: 'eye', n: 'Золото', rank: 400 },
+  // расширенные коллекции: рубашки, доски, сукно, шары, карточки (по две легенды в каждой)
+  { id: 'back_sakura', kind: 'back', game: 'durak', n: 'Сакура', price: 250 },
+  { id: 'back_ocean', kind: 'back', game: 'durak', n: 'Океан', price: 250 },
+  { id: 'back_cat', kind: 'back', game: 'durak', n: 'Котики', price: 300 },
+  { id: 'back_sunset', kind: 'back', game: 'durak', n: 'Закат', price: 300 },
+  { id: 'back_ice', kind: 'back', game: 'durak', n: 'Лёд', price: 350 },
+  { id: 'back_carbon', kind: 'back', game: 'durak', n: 'Карбон', price: 400 },
+  { id: 'back_cyber', kind: 'back', game: 'durak', n: 'Киберпанк', price: 400 },
+  { id: 'back_pirate', kind: 'back', game: 'durak', n: 'Пиратская', price: 450 },
+  { id: 'back_space', kind: 'back', game: 'durak', n: 'Космос', price: 450 },
+  { id: 'back_lava', kind: 'back', game: 'durak', n: 'Лава', price: 500 },
+  { id: 'back_dragon', kind: 'back', game: 'durak', n: 'Дракон', price: 2000, leg: true },
+  { id: 'back_diamond', kind: 'back', game: 'durak', n: 'Бриллиант', price: 2500, leg: true },
+  { id: 'board_coral', kind: 'board', game: 'chess', n: 'Коралл', price: 200 },
+  { id: 'board_mint', kind: 'board', game: 'chess', n: 'Мята', price: 200 },
+  { id: 'board_lavender', kind: 'board', game: 'chess', n: 'Лаванда', price: 200 },
+  { id: 'board_ocean', kind: 'board', game: 'chess', n: 'Океан', price: 250 },
+  { id: 'board_sand', kind: 'board', game: 'chess', n: 'Пустыня', price: 250 },
+  { id: 'board_cherry', kind: 'board', game: 'chess', n: 'Вишня', price: 300 },
+  { id: 'board_marble', kind: 'board', game: 'chess', n: 'Мрамор', price: 350 },
+  { id: 'board_neon', kind: 'board', game: 'chess', n: 'Неон', price: 450 },
+  { id: 'board_gold', kind: 'board', game: 'chess', n: 'Золото', price: 2000, leg: true },
+  { id: 'board_obsidian', kind: 'board', game: 'chess', n: 'Обсидиан', price: 2000, leg: true },
+  { id: 'cloth_olive', kind: 'cloth', game: 'billiards', n: 'Олива', price: 200 },
+  { id: 'cloth_red', kind: 'cloth', game: 'billiards', n: 'Алое', price: 200 },
+  { id: 'cloth_orange', kind: 'cloth', game: 'billiards', n: 'Апельсин', price: 250 },
+  { id: 'cloth_teal', kind: 'cloth', game: 'billiards', n: 'Бирюза', price: 250 },
+  { id: 'cloth_pink', kind: 'cloth', game: 'billiards', n: 'Розовое', price: 300 },
+  { id: 'cloth_ice', kind: 'cloth', game: 'billiards', n: 'Лёд', price: 350 },
+  { id: 'cloth_black', kind: 'cloth', game: 'billiards', n: 'Чёрное', price: 400 },
+  { id: 'cloth_gold', kind: 'cloth', game: 'billiards', n: 'Золотое', price: 2000, leg: true },
+  { id: 'cloth_neon', kind: 'cloth', game: 'billiards', n: 'Неон', price: 2000, leg: true },
+  { id: 'ball_9', kind: 'ball', game: 'bowling', n: 'Арбуз', price: 300 },
+  { id: 'ball_10', kind: 'ball', game: 'bowling', n: 'Сакура', price: 300 },
+  { id: 'ball_11', kind: 'ball', game: 'bowling', n: 'Неон', price: 400 },
+  { id: 'ball_12', kind: 'ball', game: 'bowling', n: 'Токсик', price: 450 },
+  { id: 'ball_13', kind: 'ball', game: 'bowling', n: 'Магма', price: 450 },
+  { id: 'ball_14', kind: 'ball', game: 'bowling', n: 'Хром', price: 500 },
+  { id: 'ball_15', kind: 'ball', game: 'bowling', n: 'Радуга', price: 600 },
+  { id: 'ball_16', kind: 'ball', game: 'bowling', n: 'Чёрная дыра', price: 2500, leg: true },
+  { id: 'ball_17', kind: 'ball', game: 'bowling', n: 'Бриллиант', price: 2000, leg: true },
+  { id: 'tile_lemon', kind: 'tile', game: 'eye', n: 'Лимон', price: 200 },
+  { id: 'tile_forest', kind: 'tile', game: 'eye', n: 'Лес', price: 200 },
+  { id: 'tile_ocean', kind: 'tile', game: 'eye', n: 'Океан', price: 200 },
+  { id: 'tile_sunset', kind: 'tile', game: 'eye', n: 'Закат', price: 250 },
+  { id: 'tile_lavender', kind: 'tile', game: 'eye', n: 'Лаванда', price: 250 },
+  { id: 'tile_space', kind: 'tile', game: 'eye', n: 'Космос', price: 400 },
+  { id: 'tile_neon', kind: 'tile', game: 'eye', n: 'Неон', price: 450 },
+  { id: 'tile_rainbow', kind: 'tile', game: 'eye', n: 'Радуга', price: 2000, leg: true },
+  { id: 'tile_diamond', kind: 'tile', game: 'eye', n: 'Бриллиант', price: 2500, leg: true },
   { id: 'frame_gold', kind: 'frame', n: 'Золотая', price: 250 },
   { id: 'frame_neon', kind: 'frame', n: 'Неон', price: 300 },
   { id: 'frame_fire', kind: 'frame', n: 'Пламя', price: 600 },
@@ -213,6 +263,8 @@ async function visit(uid, info, ref) {
   const d = dayOf(); let daily = null;
   active.set(uid, Date.now());
   if (c.refs) { const o = []; achSet(c, 'refs_10', c.refs, 'max', o); achSet(c, 'refs_25', c.refs, 'max', o); if (o.length) O.push(uid, { ev: 'club', toasts: o, me: view(c) }); }
+  let memOut = null;
+  if (Date.now() < MEM_FOUNDER_END) { const o = []; achSet(c, 'mem_founder', 1, 'add', o); if (o.length) memOut = o; }
   if (c.seen !== d) { c.seen = d; stat('dau'); save(c); }
   if (c.last !== d) {
     c.streak = c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
@@ -227,6 +279,7 @@ async function visit(uid, info, ref) {
     const inv = await get(ref);
     if (inv && !(await db.played(uid))) { c.ref = ref; c.chips += REF_WELCOME; save(c); daily = { ...(daily || {}), welcome: REF_WELCOME, by: inv.name }; stat('refnew'); }
   }
+  if (memOut) { if (daily) daily.ach = [...(daily.ach || []), ...memOut]; else daily = { ach: memOut, only: true }; }
   if (!c.rk) await rankScan(c);   // один раз: украшения за ранг тем, кто заслужил их до появления клуба
   return { c, daily };
 }
@@ -262,7 +315,7 @@ function progress(c, g, add, out) {
   for (const q of c.q.list) {
     if (q.done || q.g !== g || !add[q.k]) continue;
     q.n = q.max ? Math.max(q.n, add[q.k]) : q.n + add[q.k]; ch = true;
-    if (q.n >= q.need) { q.n = q.need; q.done = true; c.chips += q.r; stat('quest'); out.push({ t: '✅ Задание выполнено: ' + q.t, chips: q.r }); achSet(c, 'quests_30', 1, 'add', out); }
+    if (q.n >= q.need) { q.n = q.need; q.done = true; c.chips += q.r; stat('quest'); out.push({ t: '✅ Задание выполнено: ' + q.t, chips: q.r }); achTier(c, 'quests', 1, 'add', out); }
   }
   if (ch && !c.q.bonus && c.q.list.every(q => q.done)) { c.q.bonus = true; c.chips += QUEST_BONUS; out.push({ t: '🎁 Все задания дня выполнены', chips: QUEST_BONUS }); }
   return ch;
@@ -281,8 +334,19 @@ async function game(uid, g, r, others) {
   progress(c, g, { play: 1, win: r.res === 'win' ? 1 : 0, ...(r.extra || {}) }, out);
   addWeek(c, pts);
   const win = r.res === 'win', x = r.extra || {};
-  achSet(c, 'games_50', 1, 'add', out);
-  if (win) { achSet(c, 'first_win', 1, 'add', out); achSet(c, 'wins_10', 1, 'add', out); achSet(c, 'wins_100', 1, 'add', out); achSet(c, g + '_10', 1, 'add', out); }
+  achGrow(c, 'games', c.gp, 1, out);
+  c.gw = c.gw || {}; if (r.wins != null) c.gw[g] = Math.max(c.gw[g] || 0, r.wins);   // победы по играм из рейтинга: так ступени учитывают и старые победы
+  if (win) { achSet(c, 'first_win', 1, 'add', out); achGrow(c, 'wins', Object.values(c.gw).reduce((s, v) => s + v, 0), 1, out); if (TIERS[g]) achGrow(c, g, r.wins, 1, out); }
+  else if (TIERS[g] && r.wins) achGrow(c, g, r.wins, 0, out);
+  // секретные
+  c.lst = r.res === 'loss' ? (c.lst || 0) + 1 : 0; achSet(c, 'sec_never', c.lst, 'max', out);
+  if (r.res === 'draw') achSet(c, 'sec_draw', 1, 'add', out);
+  const now = Date.now(), msk = new Date(now + TZ), hh = msk.getUTCHours(), mm = msk.getUTCMinutes();
+  if (hh === 0 && mm < 15) achSet(c, 'sec_midnight', 1, 'add', out);
+  if (hh === 5) achSet(c, 'sec_dawn', 1, 'add', out);
+  const td = dayOf(); c.gd = c.gd && c.gd.d === td ? c.gd : { d: td, n: 0 }; c.gd.n++; achSet(c, 'sec_marathon', c.gd.n, 'max', out);
+  // памятная: Новый год
+  if (now >= MEM_NY_FROM && now < MEM_NY_TO) achSet(c, 'mem_ny2027', 1, 'add', out);
   if (!c.gs.includes(g)) c.gs.push(g); achSet(c, 'all_games', c.gs.length, 'max', out);
   if (win && x.mate && x.mate <= 10) achSet(c, 'chess_fast', 1, 'add', out);
   if (win && x.role === 'sheriff') achSet(c, 'mafia_sheriff', 1, 'add', out);
@@ -294,6 +358,7 @@ async function game(uid, g, r, others) {
   if (c.ref && !c.refOk) { c.refOk = true; rewardRef(c).catch(e => console.error('ref:', e.message)); }
   for (const o of others || []) if (o.uid && o.uid !== uid) c.recent = [{ u: o.uid, n: o.name, g, t: Date.now() }, ...c.recent.filter(x => x.u !== o.uid)].slice(0, 12);
   if (r.rating != null) for (const it of CAT) if (it.rank && it.game === g && r.rating >= it.rank && unlock(c, it.id)) out.push({ t: `🎁 За ранг открыт предмет: ${KIND_N[it.kind]} «${it.n}»` });
+  if (c.chips === 777) achSet(c, 'sec_777', 1, 'add', out);
   save(c);
   O.push(uid, { ev: 'club', toasts: out, me: view(c), wk: pts });
 }
@@ -441,6 +506,8 @@ async function finalize(W) {
 // =====================================================================================
 // ДОСТИЖЕНИЯ: медали за долгие цели, за каждую фишки
 // =====================================================================================
+// памятные медали: время по Москве
+const MEM_FOUNDER_END = Date.UTC(2027, 1, 1) - TZ, MEM_NY_FROM = Date.UTC(2026, 11, 25) - TZ, MEM_NY_TO = Date.UTC(2027, 0, 8) - TZ;
 const ACH = [
   { id: 'first_win', i: '🎉', n: 'Первая победа', d: 'Победите в любой игре', need: 1, r: 20 },
   { id: 'wins_10', i: '🏅', n: 'Победитель', d: '10 побед в любых играх', need: 10, r: 50 },
@@ -470,8 +537,90 @@ const ACH = [
   { id: 'arena_top', i: '🏟', n: 'Призёр турнира', d: 'Войдите в тройку турнира выходных', need: 1, r: 150 },
   { id: 'league_top', i: '💎', n: 'Алмазная лига', d: 'Поднимитесь в Алмазную лигу', need: 1, r: 200 },
   { id: 'refs_10', i: '📣', n: 'Вербовщик', d: 'Пригласите 10 друзей, которые сыграют партию', need: 10, r: 300 },
-  { id: 'refs_25', i: '🌟', n: 'Звезда клуба', d: 'Пригласите 25 друзей, которые сыграют партию', need: 25, r: 1000 }
+  { id: 'refs_25', i: '🌟', n: 'Звезда клуба', d: 'Пригласите 25 друзей, которые сыграют партию', need: 25, r: 1000 },
+  // ---------- ступени: серебро, золото, алмаз поверх старых медалей (старые остаются бронзой) ----------
+  { id: 'bowling_10', i: '🎳', n: 'Мастер дорожки', d: '10 побед в боулинге', need: 10, r: 60 },
+  { id: 'durak_50', i: '🃏', n: 'Не дурак', d: '50 побед в дураке', need: 50, r: 200 },
+  { id: 'durak_200', i: '🃏', n: 'Не дурак', d: '200 побед в дураке', need: 200, r: 600 },
+  { id: 'durak_1000', i: '🃏', n: 'Не дурак', d: '1000 побед в дураке', need: 1000, r: 2000 },
+  { id: 'chess_50', i: '♛', n: 'Гроссмейстер клуба', d: '50 побед в шахматах', need: 50, r: 200 },
+  { id: 'chess_200', i: '♛', n: 'Гроссмейстер клуба', d: '200 побед в шахматах', need: 200, r: 600 },
+  { id: 'chess_1000', i: '♛', n: 'Гроссмейстер клуба', d: '1000 побед в шахматах', need: 1000, r: 2000 },
+  { id: 'mafia_50', i: '🔪', n: 'Крёстный отец', d: '50 побед в мафии', need: 50, r: 200 },
+  { id: 'mafia_200', i: '🔪', n: 'Крёстный отец', d: '200 побед в мафии', need: 200, r: 600 },
+  { id: 'mafia_1000', i: '🔪', n: 'Крёстный отец', d: '1000 побед в мафии', need: 1000, r: 2000 },
+  { id: 'billiards_50', i: '🎱', n: 'Король стола', d: '50 побед в бильярде', need: 50, r: 200 },
+  { id: 'billiards_200', i: '🎱', n: 'Король стола', d: '200 побед в бильярде', need: 200, r: 600 },
+  { id: 'billiards_1000', i: '🎱', n: 'Король стола', d: '1000 побед в бильярде', need: 1000, r: 2000 },
+  { id: 'bowling_50', i: '🎳', n: 'Мастер дорожки', d: '50 побед в боулинге', need: 50, r: 200 },
+  { id: 'bowling_w200', i: '🎳', n: 'Мастер дорожки', d: '200 побед в боулинге', need: 200, r: 600 },
+  { id: 'bowling_1000', i: '🎳', n: 'Мастер дорожки', d: '1000 побед в боулинге', need: 1000, r: 2000 },
+  { id: 'eye_50', i: '👀', n: 'Орлиный глаз', d: '50 побед в «Зорком глазе»', need: 50, r: 200 },
+  { id: 'eye_200', i: '👀', n: 'Орлиный глаз', d: '200 побед в «Зорком глазе»', need: 200, r: 600 },
+  { id: 'eye_1000', i: '👀', n: 'Орлиный глаз', d: '1000 побед в «Зорком глазе»', need: 1000, r: 2000 },
+  { id: 'rainbow_50', i: '🌈', n: 'Радужный', d: '50 побед в «Радуге»', need: 50, r: 200 },
+  { id: 'rainbow_200', i: '🌈', n: 'Радужный', d: '200 побед в «Радуге»', need: 200, r: 600 },
+  { id: 'rainbow_1000', i: '🌈', n: 'Радужный', d: '1000 побед в «Радуге»', need: 1000, r: 2000 },
+  { id: 'checkers_50', i: '⚫', n: 'Мастер шашек', d: '50 побед в шашках', need: 50, r: 200 },
+  { id: 'checkers_200', i: '⚫', n: 'Мастер шашек', d: '200 побед в шашках', need: 200, r: 600 },
+  { id: 'checkers_1000', i: '⚫', n: 'Мастер шашек', d: '1000 побед в шашках', need: 1000, r: 2000 },
+  { id: 'sea_50', i: '⚓', n: 'Адмирал', d: '50 побед в морском бою', need: 50, r: 200 },
+  { id: 'sea_200', i: '⚓', n: 'Адмирал', d: '200 побед в морском бою', need: 200, r: 600 },
+  { id: 'sea_1000', i: '⚓', n: 'Адмирал', d: '1000 побед в морском бою', need: 1000, r: 2000 },
+  { id: 'nardy_50', i: '🎲', n: 'Султан нард', d: '50 побед в нардах', need: 50, r: 200 },
+  { id: 'nardy_200', i: '🎲', n: 'Султан нард', d: '200 побед в нардах', need: 200, r: 600 },
+  { id: 'nardy_1000', i: '🎲', n: 'Султан нард', d: '1000 побед в нардах', need: 1000, r: 2000 },
+  { id: 'croc_50', i: '🐊', n: 'Художник', d: '50 побед в «Крокодиле»', need: 50, r: 200 },
+  { id: 'croc_200', i: '🐊', n: 'Художник', d: '200 побед в «Крокодиле»', need: 200, r: 600 },
+  { id: 'croc_1000', i: '🐊', n: 'Художник', d: '1000 побед в «Крокодиле»', need: 1000, r: 2000 },
+  { id: 'wins_500', i: '🏆', n: 'Чемпион клуба', d: '500 побед в любых играх', need: 500, r: 1000 },
+  { id: 'wins_2000', i: '🏆', n: 'Бессмертный', d: '2000 побед в любых играх', need: 2000, r: 3000 },
+  { id: 'games_250', i: '🎲', n: 'Старожил', d: 'Сыграйте 250 партий', need: 250, r: 300 },
+  { id: 'games_1000', i: '🎲', n: 'Ветеран', d: 'Сыграйте 1000 партий', need: 1000, r: 1000 },
+  { id: 'games_5000', i: '🎲', n: 'Живая легенда', d: 'Сыграйте 5000 партий', need: 5000, r: 3000 },
+  { id: 'quests_100', i: '📋', n: 'Исполнитель', d: 'Выполните 100 заданий дня', need: 100, r: 300 },
+  { id: 'quests_300', i: '📋', n: 'Исполнитель', d: 'Выполните 300 заданий дня', need: 300, r: 800 },
+  { id: 'quests_1000', i: '📋', n: 'Исполнитель', d: 'Выполните 1000 заданий дня', need: 1000, r: 2000 },
+  { id: 'daily_50', i: '🧩', n: 'Решатель', d: 'Пройдите 50 задач дня', need: 50, r: 300 },
+  { id: 'daily_150', i: '🧩', n: 'Решатель', d: 'Пройдите 150 задач дня', need: 150, r: 800 },
+  { id: 'daily_365', i: '🧩', n: 'Решатель', d: 'Пройдите 365 задач дня', need: 365, r: 2000 },
+  // ---------- секретные: условие видно только после получения ----------
+  { id: 'sec_never', i: '✊', n: 'Не сдаюсь', d: 'Проиграйте 10 партий подряд и не бросайте играть', need: 10, r: 200, secret: true },
+  { id: 'sec_draw', i: '🤝', n: 'Мирный договор', d: 'Сыграйте вничью', need: 1, r: 100, secret: true },
+  { id: 'sec_midnight', i: '🌙', n: 'Полуночник', d: 'Закончите партию с 00:00 до 00:15 по Москве', need: 1, r: 150, secret: true },
+  { id: 'sec_dawn', i: '🌅', n: 'Ранняя пташка', d: 'Сыграйте партию с 5 до 6 утра по Москве', need: 1, r: 150, secret: true },
+  { id: 'sec_marathon', i: '🏃', n: 'Марафонец', d: 'Сыграйте 30 партий за один день', need: 30, r: 300, secret: true },
+  { id: 'sec_777', i: '🎰', n: 'Джекпот', d: 'Закончите партию, когда у вас ровно 777 фишек', need: 1, r: 77, secret: true },
+  // ---------- памятные: получить можно только в своё время, потом никогда ----------
+  { id: 'mem_founder', i: '🏛', n: 'Основатель клуба', d: 'Были в клубе до 1 февраля 2027 года', need: 1, r: 300, mem: true, from: 0, to: MEM_FOUNDER_END },
+  { id: 'mem_ny2027', i: '🎄', n: 'Новый год 2027', d: 'Сыграйте партию с 25 декабря по 7 января', need: 1, r: 300, mem: true, from: MEM_NY_FROM, to: MEM_NY_TO }
 ];
+// ступени: бронза (старая медаль) → серебро → золото → алмаз
+const TIERS = { wins: ['wins_10', 'wins_100', 'wins_500', 'wins_2000'], games: ['games_50', 'games_250', 'games_1000', 'games_5000'], quests: ['quests_30', 'quests_100', 'quests_300', 'quests_1000'], daily: ['daily_10', 'daily_50', 'daily_150', 'daily_365'] };
+for (const g of ['durak','chess','mafia','billiards','bowling','eye','rainbow','checkers','sea','nardy','croc']) TIERS[g] = [g + '_10', g + '_50', g + '_200', g + '_1000'];
+TIERS.bowling[2] = 'bowling_w200';   // bowling_200 — старая медаль «Двести» (200 очков), её не трогаем
+for (const [grp, ids] of Object.entries(TIERS)) ids.forEach((id, k) => { const a = ACH.find(x => x.id === id); if (a) { a.grp = grp; a.tier = k + 1; } });
+const TIER_N = ['', 'Бронза', 'Серебро', 'Золото', 'Алмаз'];
+const achTier = (c, grp, v, mode, out) => { for (const id of TIERS[grp]) achSet(c, id, v, mode, out); };
+// прогресс ступени: не меньше, чем было, плюс 1 за эту победу; v — настоящий счёт, если он известен
+const achGrow = (c, grp, v, add, out) => { for (const id of TIERS[grp]) achSet(c, id, Math.max(v || 0, ((c.ach || {})[id] || 0) + add), 'max', out); };
+// ---------- редкость: у скольких игроков есть медаль ----------
+let ACNT = {}, PLN = 0, acAt = 0;
+async function achCountLoad() {
+  try {
+    ACNT = (await db.dget('meta', 'achcnt')) || {};
+    if (!ACNT._v) {   // один раз пересчитываем медали, полученные до появления счётчика
+      const all = await db.dall('club', ['achd']), n = { _v: 1 };
+      for (const c of all) for (const id of c.achd || []) n[id] = (n[id] || 0) + 1;
+      await db.dset('meta', 'achcnt', n); ACNT = n;
+    }
+    PLN = (await db.dcount('club', 'gp')) || PLN; acAt = Date.now();
+  } catch (e) { console.error('ach count:', e.message); }
+}
+// доля игроков с медалью, в процентах (игроки — кто сыграл хотя бы одну партию)
+function achPct() { const t = Math.max(PLN, 1), o = {}; for (const a of ACH) o[a.id] = Math.min(100, Math.round((ACNT[a.id] || 0) / t * 1000) / 10); return o; }
+// список медалей для игрока: секретные без условия, пока не получены
+function achList(c) { const d = new Set((c && c.achd) || []); return ACH.map(a => a.secret && !d.has(a.id) ? { id: a.id, i: '❓', n: 'Секретная медаль', d: 'Условие откроется, когда вы её получите', need: 1, r: a.r, secret: true } : a); }
 // mode: 'add' прибавить, 'max' — прогресс равен значению (серия, число друзей)
 function achSet(c, id, v, mode, out) {
   const a = ACH.find(x => x.id === id); if (!a || !v) return;
@@ -480,7 +629,12 @@ function achSet(c, id, v, mode, out) {
   const cur = c.ach[id] || 0, n = Math.min(a.need, mode === 'max' ? Math.max(cur, v) : cur + v);
   if (n === cur) return;
   c.ach[id] = n; save(c);
-  if (n >= a.need) { c.achd.push(id); c.chips += a.r; stat('ach'); if (out) out.push({ t: `🏅 Достижение «${a.n}»`, chips: a.r, ach: id }); }
+  if (n >= a.need) {
+    c.achd.push(id); c.chips += a.r; stat('ach');
+    ACNT[id] = (ACNT[id] || 0) + 1; Promise.resolve(db.dinc('meta', 'achcnt', { [id]: 1 })).catch(e => console.error('ach count:', e.message));
+    const t = a.secret ? `🤫 Секретная медаль «${a.n}»` : a.mem ? `🏛 Памятная медаль «${a.n}»` : a.tier > 1 ? `🏅 «${a.n}»: ${TIER_N[a.tier].toLowerCase()}` : `🏅 Достижение «${a.n}»`;
+    if (out) out.push({ t, chips: a.r, ach: id });
+  }
 }
 // ---------- витрина: до 3 медалей, которые видят другие игроки ----------
 const SHOW_MAX = 3;
@@ -497,7 +651,7 @@ async function showSet(uid, ids) {
 // что показать о игроке другим: медали с витрины [значок, название], кубки турниров, короны чемпиона недели
 function showcase(c) {
   if (!c) return null;
-  const s = (c.show || []).map(id => ACH.find(a => a.id === id)).filter(Boolean).map(a => [a.i, a.n]);
+  const s = (c.show || []).map(id => ACH.find(a => a.id === id)).filter(Boolean).map(a => [a.i, a.tier ? `${a.n} · ${TIER_N[a.tier]}` : a.n, a.tier || 0]);
   const t = c.trophies || 0, k = c.crowns || 0;
   return s.length || t || k ? { s, t, k } : null;
 }
@@ -695,7 +849,7 @@ async function dailyResult(uid, s, m) {
   dailyCheck(); const c = await get(uid); if (!c) return null;
   if (DY.res[uid]) { const l = dySort(); return { place: l.findIndex(([u]) => u === uid) + 1, of: l.length, m: DY.res[uid].m, again: true }; }
   DY.res[uid] = { n: c.name, s, m, t: Date.now() }; dyDirty = true;
-  const out = []; c.dly = { day: DY.day, s, m }; c.chips += DAILY_R; achSet(c, 'daily_10', 1, 'add', out); save(c); stat('daily');
+  const out = []; c.dly = { day: DY.day, s, m }; c.chips += DAILY_R; achTier(c, 'daily', 1, 'add', out); save(c); stat('daily');
   const l = dySort(), place = l.findIndex(([u]) => u === uid) + 1;
   O.push(uid, { ev: 'club', toasts: [{ t: '🧩 Задача дня пройдена', chips: DAILY_R }, ...out], me: view(c) });
   return { place, of: l.length, m };
@@ -806,6 +960,7 @@ async function init(opts) {
   O = { ...O, ...opts };
   try {
     jobs = (await db.dget('meta', 'jobs')) || {};
+    achCountLoad();
     const cur = await db.dget('weeks', WK.id);
     if (cur) { for (const [u, e] of Object.entries(WK.pts)) { const x = cur.pts[u] = cur.pts[u] || { n: e.n, p: 0 }; x.p += e.p; } WK = cur; }
     const prev = await db.dget('weeks', weekOf(Date.now() - 7 * 864e5));
@@ -824,6 +979,7 @@ async function init(opts) {
     arenaJob().catch(e => console.error('arena job:', e.message));
     if (arDirty) { arDirty = false; db.dset('arena', AR.id, AR).catch(e => { arDirty = true; console.error('arena save:', e.message); }); }
     if (dyDirty) { dyDirty = false; db.dset('daily', DY.day, DY).catch(e => { dyDirty = true; console.error('daily save:', e.message); }); }
+    if (Date.now() - acAt > 3600e3) { acAt = Date.now(); db.dcount('club', 'gp').then(n => { if (n) PLN = n; }).catch(() => {}); }
     flushStats();
     streakJob().catch(e => console.error('streak job:', e.message));
     const old = Date.now() - 3600e3;   // профили, которые давно не нужны, выгружаем из памяти
@@ -836,7 +992,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  ACH, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };

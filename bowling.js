@@ -12,7 +12,8 @@ const BALLS = [
   { n: 'Кобальт', lb: 12 }, { n: 'Лава', lb: 14 }, { n: 'Изумруд', lb: 13 },
   { n: 'Аметист', lb: 11 }, { n: 'Жемчуг', lb: 15 }, { n: 'Оникс', lb: 16 },
   // редкие шары из коллекции клуба: вес как у обычных, отличаются только видом
-  { n: 'Галактика', lb: 14, rare: true }, { n: 'Золото', lb: 15, rare: true }, { n: 'Ледник', lb: 13, rare: true }
+  { n: 'Галактика', lb: 14, rare: true }, { n: 'Золото', lb: 15, rare: true }, { n: 'Ледник', lb: 13, rare: true },
+  { n: 'Арбуз', lb: 13, rare: true }, { n: 'Сакура', lb: 12, rare: true }, { n: 'Неон', lb: 14, rare: true }, { n: 'Токсик', lb: 13, rare: true }, { n: 'Магма', lb: 15, rare: true }, { n: 'Хром', lb: 15, rare: true }, { n: 'Радуга', lb: 14, rare: true }, { n: 'Чёрная дыра', lb: 15, rare: true }, { n: 'Бриллиант', lb: 14, rare: true }
 ];
 const BASE = 6;   // обычные шары доступны всем
 const lbOf = id => (BALLS[id] || BALLS[1]).lb;
