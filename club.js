@@ -305,6 +305,14 @@ async function equip(uid, id, kind) {
   const it = item(id); if (!it || !has(c, id)) return { err: 'Сначала получите этот предмет' };
   c.eq[it.kind] = id; save(c); return { ok: true };
 }
+// владелец клуба начисляет или забирает фишки (через сервер, чтобы правка не потерялась)
+async function giveChips(uid, n) {
+  const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
+  const before = c.chips; c.chips = Math.max(0, c.chips + n); save(c); stat('admchips', c.chips - before);
+  const d = c.chips - before;
+  O.push(uid, { ev: 'club', toasts: [{ t: d >= 0 ? '🎁 Подарок от клуба' : `Списано ${-d} 🪙`, chips: d > 0 ? d : 0 }], me: view(c) });
+  return { ok: true, name: c.name, chips: c.chips, d };
+}
 async function setMute(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.mute = !!on; save(c); return { ok: true }; }
 // личный чат с ботом открыт (человек нажал /start) или закрыт (бот заблокирован)
 async function markPM(uid, ok, info) { const c = await get(uid, info); if (c && c.pm !== ok) { c.pm = ok; save(c); } }
@@ -992,7 +1000,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  giveChips, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };

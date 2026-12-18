@@ -534,6 +534,16 @@ async function onUpdate(u) {
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) });
     return msg(id, r.ok ? 'Отправлено' : 'Не доставлено: ' + escH(r.description || ''));
   }
+  if (c == 'id') return msg(id, `Ваш номер в Telegram: <code>${from}</code>\nЕго можно переслать владельцу клуба, если он просит.`);
+  if (c == 'chips' && ADMINS.includes(String(from))) {   // выдать или забрать фишки: /chips номер количество
+    const mm = /^\/\S+\s+(?:tg)?(\d{3,15})\s+([+-]?\d{1,7})\s*$/i.exec(m.text);
+    if (!mm || !+mm[2]) return msg(id, 'Напишите: <code>/chips номер количество</code>\nНапример <code>/chips 392781624 5000</code> — начислить, <code>/chips 392781624 -500</code> — забрать.\nНомер игрок узнает командой /id');
+    const r = await CL.giveChips('tg' + mm[1], +mm[2]);
+    if (r.err) return msg(id, escH(r.err));
+    console.log('admin chips:', from, '→', mm[1], r.d);
+    if (r.d > 0) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `🎁 Клуб начислил вам <b>${r.d} фишек</b>. Теперь у вас ${r.chips} 🪙` }).catch(() => {});
+    return msg(id, `${r.d >= 0 ? 'Начислено' : 'Списано'} ${Math.abs(r.d)} 🪙 игроку ${escH(r.name || mm[1])}. Баланс: <b>${r.chips}</b> 🪙`);
+  }
   if (c == 'refund' && ADMINS.includes(String(from))) {   // вернуть звёзды по коду платежа
     const ch = m.text.replace(/^\/\S+\s*/, '').trim(); if (!ch) return msg(id, 'Напишите: /refund код_платежа (он приходит вам в уведомлении об оплате)');
     const p = await db.dget('payments', ch); if (!p) return msg(id, 'Платёж не найден');
