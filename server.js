@@ -639,12 +639,12 @@ async function clubApi(b) {
       payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
     return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
   }
-  else if (a == 'cb_set') res = await CL.cbSet(me.uid, b.d, isAdm(me));   // поменять свою рубашку (раз в сутки)
+  else if (a == 'cb_set') res = await CL.cbSet(me.uid, b.cd, isAdm(me));   // поменять свою рубашку (раз в сутки)
   else if (a == 'cb_buy') {   // своя рубашка: счёт на оплату звёздами (владельцу клуба бесплатно)
-    if (isAdm(me)) { const v = await CL.cbInvoice(me.uid, b.d); if (!v.ok) return v; await CL.cbPaid(v.payload, me.uid, {}, CL.CB_DAYS); console.log('admin free back:', me.uid); res = { ok: true, free: true }; }
+    if (isAdm(me)) { const v = await CL.cbInvoice(me.uid, b.cd); if (!v.ok) return v; await CL.cbPaid(v.payload, me.uid, {}, CL.CB_DAYS); console.log('admin free back:', me.uid); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const v = await CL.cbInvoice(me.uid, b.d); if (!v.ok) return v;
+      const v = await CL.cbInvoice(me.uid, b.cd); if (!v.ok) return v;
       const r = await tgJ('createInvoiceLink', { title: `Своя рубашка на ${v.days} дней`, description: `Ваша надпись, эмблема и цвета на рубашке карт в дураке. Её видят все за столом${v.renew ? ' (продление)' : ''}`,
         payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };

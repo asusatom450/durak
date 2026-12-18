@@ -2831,8 +2831,8 @@ function cbPrev(){const u=cbUri(CBD),b=$('#cbbig');if(b)b.style.backgroundImage=
 function cbText(el){let v=[...el.value];if(v.length>12){v=v.slice(0,12);el.value=v.join('')}CBD.t=el.value;cbPrev()}
 function cbEmo(el){const v=el.value.trim();if(!v)return;const seg=typeof Intl!='undefined'&&Intl.Segmenter?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(v)].map(x=>x.segment):[...v];CBD.e=seg[seg.length-1];el.value=CBD.e;document.querySelectorAll('.cbem button').forEach(b=>b.classList.remove('on'));cbPrev()}
 function cbPick(k,v){CBD[k]=v;hap('light');showCB()}
-async function cbSave(){try{const r=await clubPost({a:'cb_set',d:CBD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast('🎴 Рубашка обновлена');showCB()}catch(e){toast('Сервер не ответил')}}
-async function cbBuy(){let r;try{r=await clubPost({a:'cb_buy',d:CBD})}catch(e){r={err:'Сервер не ответил'}}
+async function cbSave(){try{const r=await clubPost({a:'cb_set',cd:CBD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast('🎴 Рубашка обновлена');showCB()}catch(e){toast('Сервер не ответил')}}
+async function cbBuy(){let r;try{r=await clubPost({a:'cb_buy',cd:CBD})}catch(e){r={err:'Сервер не ответил'}}
   if(!r||r.err)return toast((r&&r.err)||'Не получилось открыть оплату');
   if(r.free){setClub(r.me);hap('heavy');ctoast('👑 Своя рубашка выдана бесплатно');return showCB()}
   if(!(tg&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
