@@ -749,7 +749,7 @@ const gameOf = m => (GAMES.includes(m.game) ? m.game : 'durak');
 const STATIONS = [
   { id: 'hit', name: 'Hit FM', url: 'https://online.hitfm.ua/HitFM_HD' },
   { id: 'kiss', name: 'KISS FM', url: 'https://online.kissfm.ua/KissFM' },
-  { id: 'nrj', name: 'NRJ (320 кбит/с)', url: 'https://cast.mediaonline.net.ua/nrj320' },
+  { id: 'roks', name: 'Radio ROKS (рок)', url: 'https://online.radioroks.ua/RadioROKS' },
   { id: 'relax', name: 'Radio Relax', url: 'https://online.radiorelax.ua/RadioRelax_HD' },
   { id: 'lux', name: 'Lux FM', url: 'https://lux.radio.tvstitch.com/kyiv/lux_adv_sd' }
 ];
