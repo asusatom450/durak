@@ -494,6 +494,7 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 @keyframes bob{to{transform:translateY(-10px) rotate(6deg)}}
 /* ===== клуб: быстрая игра, фишки, задания, коллекция. Цвета и кнопки берутся из темы игры (--gold, .btn, .pc) ===== */
 #app.ent{overflow-y:auto;overflow-x:hidden}
+.ent>*{flex-shrink:0}
 .clubbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:2px 0}
 .clubbar:empty{display:none}
 .cb{display:flex;align-items:center;gap:5px;border:1px solid #ffffff2a;background:#0000002e;color:inherit;border-radius:999px;padding:6px 11px 6px 8px;font:700 13px Manrope,sans-serif;cursor:pointer;line-height:1}
