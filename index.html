@@ -573,9 +573,26 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 @keyframes frsp{to{transform:rotate(1turn)}}
 /* в мафии фото квадратные: рамка не вращается (крутящийся квадрат выглядит криво), а мерцает */
 .mfc .av[class*=" fr-"]::before{animation:frpu 1.4s ease-in-out infinite alternate!important}@keyframes frorb{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn) translateY(-1.7em) rotate(-1turn)}}@keyframes frdrv{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em)}to{transform:translate(-50%,-50%) rotate(-1turn) translateY(-1.7em)}}
-.cbc .pvb{width:44px;height:64px}.cbc small.cbs{font-size:10.5px;opacity:.75}.cbbt{display:flex;gap:4px}.cbgold{background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#3a2400!important}
+.cbc .pvb{width:44px;height:64px}.cbc small.cbs{font-size:10.5px;opacity:.75}.cbbt{display:flex;gap:4px}
+.cbpw{position:relative;display:block}
+.cbed{position:absolute;right:-16px;top:-6px;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #ffd54a99;background:#1b1406e6;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 6px #000a}
+.ci.cbc .cn{white-space:nowrap;font-size:11.5px}
+.cbc small.cbs{margin-top:-3px}
+.cbc small.cbinf{color:#ffd54a;opacity:.9;font-size:9.5px;line-height:1.15}.cbgold{background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#3a2400!important}
 .cbw{max-width:420px}.cbpv{display:flex;align-items:flex-end;justify-content:center;gap:22px;margin:10px 0 6px}.cbbig{width:92px;height:133px;border-radius:9px;background-size:cover;box-shadow:0 6px 18px #000a;display:block}
 .cbfan{transform:scale(1.5);transform-origin:50% 100%;margin-bottom:8px}.cbl{display:block;font-size:12.5px;font-weight:700;opacity:.85;margin:10px 0 5px;text-align:left}.cbl small{float:right;opacity:.6}
+.vipc{font-style:normal;margin-left:4px;font-size:.95em;filter:drop-shadow(0 0 4px #ffd54a99)}
+.vipb{background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#3a2400!important;font-weight:900!important;box-shadow:0 0 14px #ffd54a55}
+.dvip{font-size:12px;color:#ffd54a;font-weight:800}
+.vipl{list-style:none;padding:0;margin:10px 0 12px;display:flex;flex-direction:column;gap:7px;text-align:left}
+.vipl li{display:flex;gap:10px;align-items:flex-start;background:#0000003a;border-radius:12px;padding:9px 11px;font-size:13px;line-height:1.3}
+.vipl li>b{font-size:20px;flex:none;width:26px;text-align:center}
+.vipl li small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}
+.vipst{padding:10px 12px;border-radius:12px;background:#ffd54a1f;box-shadow:inset 0 0 0 1px #ffd54a77;font-size:13.5px;margin:6px 0 4px}
+.supb{width:100%;font-size:13px;padding:9px}
+.supt{width:100%;box-sizing:border-box;min-height:110px;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid #ffffff2a;background:#0005;color:#fff;font:500 14px/1.35 Manrope,sans-serif}
+.supc{display:flex;justify-content:space-between;font-size:11px;opacity:.7;margin:4px 2px 10px}
+.supw{padding:12px;border-radius:12px;background:#ffd54a1a;box-shadow:inset 0 0 0 1px #ffd54a55;font-size:13.5px;margin:8px 0 12px}
 .cbin{width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid #ffffff2a;background:#0005;color:#fff;font:600 14px Manrope,sans-serif}.cbe2{margin-top:6px;width:150px}
 .cbem{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));gap:4px}.cbem button{height:36px;border-radius:9px;border:1px solid #ffffff1a;background:#0003;font-size:19px;cursor:pointer;color:#fff}.cbem button.on{border-color:#ffd54a;background:#ffd54a33}
 .cbsws{display:flex;flex-wrap:wrap;gap:7px}.cbsw{width:30px;height:30px;border-radius:50%;border:2px solid #ffffff33;cursor:pointer;padding:0}.cbsw.on{border-color:#ffd54a;box-shadow:0 0 0 2px #ffd54a88}
@@ -1939,7 +1956,7 @@ async function loadMe(){try{const d=tg&&tg.initData;if(!d)return;const p=await (
   $('#me').innerHTML=`<div class="seat me" onclick="meCard()" style="margin:6px auto;width:max-content">${av({name:p.name,photo:p.photo,n:'',prof:p,fr:CLUB&&CLUB.eq.frame})}<div><div class="nm">${esc(p.name)}</div><div class="rt">${rankOf(p.rating).n} · ${p.rating}</div></div></div>`}catch(e){}}
 function meCard(){$('#pm').innerHTML=profCard(me0.name,me0);const pc=$('#pm .pc');if(pc&&CLUB)pc.insertAdjacentHTML('beforeend',clubLine());$('#pm').hidden=false}
 async function showRating(tabs){const g=chGame;let l=[];try{l=await (await fetch('/api/top?g='+g)).json()}catch(e){}
-  $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Лучшие игроки: ${({durak:'дурак',chess:'шахматы',mafia:'мафия',billiards:'бильярд',bowling:'боулинг',eye:'зоркий глаз',rainbow:'радуга',checkers:'шашки',sea:'морской бой',nardy:'нарды',croc:'крокодил'})[g]}</h3>${tabs||''}<div class="top10">${l.length?l.map((u,i)=>`<div class="r"><b class="pos">${i+1}</b>${av({name:u.name,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.name)}${mdIc(u.md)}</span><b class="rtg">${badge(u.rating,18)}${u.rating}</b></div>`).join(''):'<p style="text-align:center;opacity:.7">Пока никто не сыграл</p>'}</div></div>`;$('#pm').hidden=false}
+  $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Лучшие игроки: ${({durak:'дурак',chess:'шахматы',mafia:'мафия',billiards:'бильярд',bowling:'боулинг',eye:'зоркий глаз',rainbow:'радуга',checkers:'шашки',sea:'морской бой',nardy:'нарды',croc:'крокодил'})[g]}</h3>${tabs||''}<div class="top10">${l.length?l.map((u,i)=>`<div class="r"><b class="pos">${i+1}</b>${av({name:u.name,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.name)}${mdIc(u.md,u.vip)}</span><b class="rtg">${badge(u.rating,18)}${u.rating}</b></div>`).join(''):'<p style="text-align:center;opacity:.7">Пока никто не сыграл</p>'}</div></div>`;$('#pm').hidden=false}
 function resHTML(me){const r=(st.result||[]).find(x=>x.i==me);
   if(!r)return st.players[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>';
   const a=rankIdx(r.before),b=rankIdx(r.after);
@@ -2016,6 +2033,44 @@ function fitFelt(){const f=document.querySelector('.felt'),ps=f?[...f.querySelec
   const over=()=>{let t=1e9,b=-1e9;for(const p of ps){const y=p.offsetParent===f?p.offsetTop:p.offsetTop-f.offsetTop-f.clientTop;if(y<t)t=y;if(y+p.offsetHeight*1.16>b)b=y+p.offsetHeight*1.16}return t<6||b>f.clientHeight-6};
   let w=parseFloat(getComputedStyle(f).getPropertyValue('--cw'))||60;
   for(let k=0;k<12&&w>36&&over();k++){w-=3;f.style.setProperty('--cw',w+'px');f.style.rowGap='8px'}}
+/* VIP: все платные возможности на 30 дней */
+function showVip(){if(!CLUB)return clubNA();const on=vipNow(),P=CLUB.vipP||200,D=CLUB.vipD||30;
+  $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><div class="dbig">👑</div><h3>VIP</h3>
+  ${on?`<div class="vipst">✅ VIP действует до <b>${cbDate(CLUB.vip)}</b></div>`:`<div class="msub">${P} ⭐ на ${D} дней. Всё платное в игре одной покупкой</div>`}
+  <ul class="vipl">
+   <li><b>⭐</b><span>Все ваши комнаты со звездой<small>По одной комнате в каждой из 11 игр: свободное название, золотая карточка вверху списка, рейтинг комнаты</small></span></li>
+   <li><b>🎴</b><span>Своя рубашка<small>Надпись, эмблема и цвета, менять сколько угодно. Её видят все за столом в дураке</small></span></li>
+   <li><b>👑</b><span>Значок VIP рядом с именем<small>За столом во всех играх, в рейтингах, в лиге и у друзей</small></span></li>
+   <li><b>🎁</b><span>Награда дня ×2<small>За серию входов фишек вдвое больше</small></span></li>
+  </ul>
+  <button class="btn cbgold" id="vipgo" onclick="vipBuy()">${on?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>
+  ${on&&!cbHas()?'<button class="btn ghost" onclick="showCB()" style="margin-top:8px">🎴 Создать свою рубашку</button>':''}
+  ${on?`<button class="btn ghost" onclick="showRooms('')" style="margin-top:8px">🚪 Мои комнаты</button>`:''}
+  <div class="msub" style="margin-top:10px">Продление добавляет ${D} дней к текущему сроку. То, что вы купили отдельно, никуда не пропадёт. Когда VIP закончится, комнаты ещё сутки останутся на месте, а рисунок рубашки сохранится. Условия: /terms в боте</div>
+  <button class="btn ghost" onclick="$('#pm').hidden=true" style="margin-top:6px">Закрыть</button></div>`;$('#pm').hidden=false}
+async function vipBuy(){const b=$('#vipgo');if(b){b.disabled=true}let r;try{r=await clubPost({a:'vip_buy'})}catch(e){r={err:'Сервер не ответил'}}if(b)b.disabled=false;
+  if(!r||r.err)return toast((r&&r.err)||'Не получилось открыть оплату');
+  if(r.free){if(r.me)setClub(r.me);hap('heavy');snd('win');ctoast('👑 VIP выдан бесплатно');return showVip()}
+  if(!(tg&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
+  const before=CLUB.vip||0;
+  tg.openInvoice(r.link,s2=>{if(s2==='paid')vipWait(before);else if(s2==='failed')toast('Оплата не прошла, звёзды не списаны')})}
+async function vipWait(before){toast('⏳ Оплата прошла, подтверждаем…');
+  for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,i?2000:1200));try{const r=await clubPost({a:'me'});if(r&&r.me)setClub(r.me)}catch(e){}
+    if((CLUB.vip||0)>before){hap('heavy');snd('win');ctoast('👑 VIP до '+cbDate(CLUB.vip));if(!$('#pm').hidden)showVip();return}}
+  toast('Оплата прошла, но VIP ещё не появился. Если через минуту его не будет, напишите /paysupport в боте')}
+/* Поддержка: одно сообщение в сутки (считает сервер); ответ придёт в чат с ботом */
+function supLeftTxt(ms){const t=Math.max(1,Math.ceil(ms/6e4)),h=Math.floor(t/60),m=t%60;return h?h+' ч'+(m?' '+m+' мин':''):m+' мин'}
+function showSup(){const nx=(CLUB&&CLUB.supNext)||0,left=nx-Date.now();
+  $('#pm').innerHTML=`<div class="pc" onclick="event.stopPropagation()"><h3>💬 Поддержка</h3><p class="msub">Напишите, что случилось: ошибка в игре, вопрос по фишкам или покупке. Сообщение придёт владельцу клуба, а ответ — вам в чат с ботом Kwazar Games.</p>
+  ${left>0?`<div class="supw">✅ Ваше сообщение уже у нас. Следующее можно отправить через <b>${supLeftTxt(left)}</b>.<br><small>Если мы ответим раньше, ждать не нужно.</small></div><button class="btn ghost" onclick="$('#pm').hidden=true">Закрыть</button>`
+  :`<textarea class="supt" id="supt" maxlength="1000" placeholder="Например: не пришли фишки за задание в дураке" oninput="$('#supn').textContent=this.value.length"></textarea><div class="supc"><span>Одно сообщение в сутки · без ссылок</span><span><b id="supn">0</b>/1000</span></div>
+  <button class="btn" id="supgo" onclick="supSend()">Отправить</button><button class="btn ghost" onclick="$('#pm').hidden=true" style="margin-top:8px">Отмена</button>`}</div>`;$('#pm').hidden=false;const t=$('#supt');if(t)setTimeout(()=>t.focus(),50)}
+async function supSend(){const t=$('#supt'),b=$('#supgo');if(!t||!b)return;const v=t.value.trim();if(v.length<3){toast('Напишите, что случилось');return}
+  b.disabled=true;b.textContent='Отправляем…';
+  const r=await clubPost({a:'support',text:v,g:chGame}).catch(()=>null);
+  if(!r||r.err){b.disabled=false;b.textContent='Отправить';toast((r&&r.err)||'Нет связи, попробуйте ещё раз');if(r&&r.left&&CLUB){CLUB.supNext=Date.now()+r.left;showSup()}return}
+  if(CLUB)CLUB.supNext=r.next;hap('medium');
+  $('#pm').innerHTML=`<div class="pc" onclick="event.stopPropagation()"><div class="big">📨</div><h3>Сообщение отправлено</h3><p class="msub">Ответ придёт вам в чат с ботом. Проверьте, что вы нажимали у бота «Старт», иначе Telegram не даст ему написать вам.</p><button class="btn" onclick="$('#pm').hidden=true">Отлично</button></div>`}
 function deckHTML(){const n=st.deck,T=st.tc;
   return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
     :`<div class="deck emp" id="deckpile" title="Колода пуста"><span class="trs">${suitIcon(T.s,18)}<small>козырь</small></span><i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:0"></i><b class="dn">0</b></div>`}
@@ -2030,7 +2085,7 @@ function entry(){
   <h1>${GT[chGame][0]}</h1><p class="sub">${GT[chGame][1]}</p><div id="me"></div><div class="clubbar" id="clubbar"></div><div id="dbn" class="dbn"></div>
   <button class="btn qbtn" onclick="quickGo()"><b>⚡ Быстрая игра</b><small>подберём соперника по силе</small></button><div class="onl" id="onl">Если живых соперников нет, через 20 секунд за стол сядет компьютер</div>
   <form onsubmit="return go(event)" class="ef">${U?'':'<input id="nm" maxlength="12" placeholder="Ваше имя">'}<div class="rmr"><input id="rm" maxlength="8" placeholder="Код комнаты" value="${esc(SP_ROOM)}" autocomplete="off"><button class="btn ghost" type="submit">Войти</button></div><button class="btn ghost" type="button" onclick="$('#rm').value=Math.random().toString(36).slice(2,6);go()">＋ Своя комната для друзей</button><button class="btn ghost" type="button" onclick="showRooms('')">🚪 Комнаты игроков</button></form>
-  <div class="erow e3"><button class="btn ghost" onclick="showRules()">📖 Правила</button><button class="btn ghost" onclick="showTop('rating')">🏆 Рейтинг</button><button class="btn ghost" onclick="showQuests()">📋 Задания<i class="qdot" id="qdot" hidden></i></button><button class="btn ghost" onclick="showColl()">🎨 Коллекция</button><button class="btn ghost" onclick="showFriends()">👥 Друзья</button><button class="btn ghost" onclick="showAch()">🏅 Медали</button></div>`;
+  <div class="erow e3"><button class="btn ghost" onclick="showRules()">📖 Правила</button><button class="btn ghost" onclick="showTop('rating')">🏆 Рейтинг</button><button class="btn ghost" onclick="showQuests()">📋 Задания<i class="qdot" id="qdot" hidden></i></button><button class="btn ghost" onclick="showColl()">🎨 Коллекция</button><button class="btn ghost" onclick="showFriends()">👥 Друзья</button><button class="btn ghost" onclick="showAch()">🏅 Медали</button></div><div class="erow"><button class="btn vipb" onclick="showVip()">👑 VIP</button><button class="btn ghost" onclick="showSup()">💬 Поддержка</button></div>`;
   loadMe();loadClub();onlTick();
   if(SP_ROOM&&U&&!ssGet('sp:'+SP)){ssSet('sp:'+SP,'1');setTimeout(go,60)}   // открыли по приглашению: сразу за стол (один раз)
   else if(ssGet('qk')==chGame){ssSet('qk','');setTimeout(quickGo,60)}     // «Новый соперник» после партии
@@ -2045,7 +2100,7 @@ function conn(){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.ev=='pwreq')return pwAsk(m);if(m.err){alert(m.err);cur=null;ws.close();if($('#mmv'))entry();return}
     if(m.ev=='stations'){stations=m.list.filter(x=>x.url);return}if(m.ev=='mm')return mmView(m);if(m.ev=='matched'){cur={room:m.room,name:cur.name,game:cur.game};mmDone();return}if(m.ev=='club')return clubEv(m);if(m.ev=='callres')return callRes(m);if(m.ev=='rematch')return rematchRes(m);if(m.ev=='react')return float(m);
-    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();exitSync();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
+    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;if(m.players)m.players.forEach(p=>{if(p&&p.vip&&p.name&&p.name.indexOf('👑')!==0)p.name='👑 '+p.name});st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();exitSync();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
   ws.onclose=()=>{if(cur){$('#net').hidden=false;setTimeout(conn,1500)}};
 }
 // кнопка «Выйти» поверх любого стола: видна, пока мы за столом или в лобби комнаты
@@ -2759,7 +2814,7 @@ function callRes(m){const b=$('#cl-'+m.to);if(m.ok){if(b)b.textContent='✓ По
 const stk=C=>{const cy=C.streak?(C.streak-1)%7:-1;return`<div class="stk">${C.streakR.map((r,i)=>`<div class="sd ${i<cy?'past':i==cy?'now':''}"><small>${i+1} д.</small><b>${r}</b></div>`).join('')}</div>`};
 function dailyPop(d){const C=CLUB,ma=(d.ach||[]).find(a=>a.ach)||null,mx=ma&&ACHL.find(a=>a.id==ma.ach);
   $('#pm').innerHTML=`<div class="pc clubm daily" onclick="event.stopPropagation()"><div class="dbig">${d.only&&mx?mx.i:d.r?'🔥':'🎁'}</div><h3>${d.only?'Новая медаль':d.r?(d.day>1?`${d.day} ${plur(d.day,'день','дня','дней')} подряд`:'Награда дня'):'Подарок'}</h3>
-  ${d.r?`${stk(C)}<div class="dgain">+${d.r} 🪙</div><div class="msub">Завтра: +${C.streakR[C.streak%7]} 🪙. Пропустите день, и серия начнётся заново.</div>`:''}
+  ${d.r?`${stk(C)}<div class="dgain">+${d.r} 🪙${d.vip?' <small class="dvip">👑 ×2 за VIP</small>':''}</div><div class="msub">Завтра: +${C.streakR[C.streak%7]} 🪙. Пропустите день, и серия начнётся заново.</div>`:''}
   ${d.welcome?`<div class="dgain">+${d.welcome} 🪙</div><div class="msub">Подарок от клуба: вас позвал(а) ${esc(d.by||'друг')}</div>`:''}
   ${(d.ach||[]).map(a=>`<div class="dach">${esc(a.t)}${a.chips?` · +${a.chips} 🪙`:''}</div>`).join('')}${ma&&ma.ach=='mem_founder'?'<div class="msub">Спасибо, что вы с нами с самого начала. Эту медаль больше никто не получит после 1 февраля</div>':''}
   <button class="btn" onclick="$('#pm').hidden=true;hap('medium')">Забрать</button>${ma?`<button class="btn ghost" onclick="showAch('${ma.ach}')">📌 Посмотреть медаль</button>`:''}</div>`;$('#pm').hidden=false;snd('win',.1,.6)}
@@ -2782,7 +2837,7 @@ function inviteFriend(){openShare(INVITES[chGame]+(U?'?startapp=-u'+U.id:''),'З
 async function setMute(on){try{const r=await clubPost({a:'mute',on});if(r.me)setClub(r.me);toast(on?'🔕 Бот больше не будет присылать напоминания':'🔔 Напоминания включены')}catch(e){}}
 // ---- коллекция ----
 const KINDS=[['back','Рубашки'],['board','Доски'],['cloth','Сукно'],['ball','Шары'],['tile','Карточки'],['frame','Рамки']];
-const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех',board:'Цвета шахматной доски видны вам',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
+const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех. Надпись, эмблему и цвета своей рубашки можно менять сколько угодно, пока она оплачена',board:'Цвета шахматной доски видны вам',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
 const CGN3={durak:'дураке',chess:'шахматах',billiards:'бильярде',bowling:'боулинге',mafia:'мафии',eye:'«Зорком глазе»',rainbow:'«Радуге»',checkers:'шашках',sea:'морском бою',nardy:'нардах',croc:'«Крокодиле»'};
 let collK='';
 function reqText(it){return it.rank?`рейтинг ${it.rank} в ${CGN3[it.game]}`:it.streak?`${it.streak} дней подряд`:it.refs?`${it.refs} друга в клубе`:it.champ?'тройка турнира недели':''}
@@ -2814,23 +2869,26 @@ function showColl(k){if(!CLUB)return clubNA();collK=k||collK||({durak:'back',che
    <div class="tabs">${KINDS.map(([kk,n])=>`<button class="${kk==collK?'on':''}" onclick="showColl('${kk}')">${n}</button>`).join('')}</div>${collK=='frame'?`<div class="frth">${FRTH.map(([t,n])=>`<button class="${t==frTh?'on':''}" onclick="frTh='${t}';showColl('frame')">${n}</button>`).join('')}</div>`:''}<div class="cgrid">${cells}</div><div class="msub" style="margin-top:10px">${KHINT[collK]}</div></div>`;$('#pm').hidden=false}
 // ---- конструктор своей рубашки ----
 let CBD=null;
-const cbOnNow=()=>!!(CLUB&&CLUB.cb&&CLUB.cb.until>Date.now());
+const vipNow=()=>!!(CLUB&&CLUB.vip>Date.now());
+const cbOnNow=()=>vipNow()||!!(CLUB&&CLUB.cb&&CLUB.cb.until>Date.now());
+const cbHas=()=>!!(CLUB&&CLUB.cb&&CLUB.cb.saved);
+const cbEnd=()=>Math.max((CLUB&&CLUB.cb&&CLUB.cb.until)||0,vipNow()?CLUB.vip:0);
 const cbDate=t=>new Date(t).toLocaleDateString('ru',{day:'numeric',month:'long',timeZone:'Europe/Moscow'});
-function cbCell(){const c=CLUB.cb,on=cbOnNow(),eq=on&&CLUB.eq.back===CBID,d=c||{t:'',e:'🔥',bg:11,ac:0,pt:0};
-  const act=on?`<div class="cbbt">${eq?'<span class="cs">✓ Выбрано</span>':`<button class="btn sm" onclick="cEquip('${CBID}')">Выбрать</button>`}<button class="btn ghost sm" onclick="showCB()" aria-label="Изменить">✏️</button></div>`
+function cbCell(){const c=CLUB.cb,on=cbOnNow()&&cbHas(),eq=on&&CLUB.eq.back===CBID,d=c||{t:'',e:'🔥',bg:11,ac:0,pt:0};
+  const act=vipNow()&&!cbHas()?'<button class="btn sm cbgold" onclick="showCB()">👑 Создать</button>':on?(eq?'<span class="cs">✓ Выбрано</span>':`<button class="btn sm" onclick="cEquip('${CBID}')">Выбрать</button>`)
     :`<button class="btn sm cbgold" onclick="showCB()">${c&&c.until?'Продлить':'Создать'} · ${CLUB.cbP||150} ⭐</button>`;
-  return `<div class="ci leg cbc ${eq?'on':''}"><i class="pv pvb" style="background-image:url(&quot;${cbUri(d)}&quot;)"></i><div class="cn">Своя рубашка</div>${act}<small class="cbs">${on?'до '+cbDate(c.until):'надпись, эмблема, цвета'}</small></div>`}
+  return `<div class="ci leg cbc ${eq?'on':''}"><span class="cbpw"><i class="pv pvb" style="background-image:url(&quot;${cbUri(d)}&quot;)"></i>${on?'<button class="cbed" onclick="showCB()" aria-label="Изменить рубашку">✏️</button>':''}</span><div class="cn">Своя рубашка</div>${act}<small class="cbs">${on?(vipNow()&&CLUB.vip>=(c.until||0)?'👑 VIP до ':'до ')+cbDate(cbEnd()):vipNow()?'входит в ваш VIP':'надпись, эмблема, цвета'}</small><small class="cbs cbinf">✏️ меняйте сколько угодно</small></div>`}
 function showCB(){if(!CLUB)return clubNA();const c=CLUB.cb,on=cbOnNow();
   if(!CBD)CBD=c?{t:c.t||'',e:c.e||'',bg:c.bg|0,ac:c.ac|0,pt:c.pt|0}:{t:'',e:'🔥',bg:11,ac:0,pt:0};
   const d=CBD,P=CLUB.cbP||150,D=CLUB.cbD||30,left=on&&c.next>Date.now()?Math.ceil((c.next-Date.now())/36e5):0;
   const same=!!c&&['t','e','bg','ac','pt'].every(k=>String(c[k]==null?'':c[k])==String(d[k]==null?'':d[k]));
-  const st0=on?`Действует до <b>${cbDate(c.until)}</b>${CLUB.eq.back===CBID?' · надета':''}`:c&&c.until?'Срок закончился. Продлите, и рубашка вернётся':`${P} ⭐ на ${D} дней. Её видят все за столом в дураке, и на колоду идёт она: своя рубашка дороже любой другой`;
+  const st0=on?`${vipNow()&&CLUB.vip>=((c&&c.until)||0)?'👑 Входит в VIP до':'Действует до'} <b>${cbDate(cbEnd())}</b>${CLUB.eq.back===CBID?' · надета':''}`:c&&c.until?'Срок закончился. Продлите, и рубашка вернётся':`${P} ⭐ на ${D} дней. Её видят все за столом в дураке, и на колоду идёт она: своя рубашка дороже любой другой`;
   const sw=(arr,k,f)=>arr.map((x,i)=>`<button class="cbsw ${d[k]==i?'on':''}" style="background:${f(x)}" title="${x[x.length-1]}" aria-label="${x[x.length-1]}" onclick="cbPick('${k}',${i})"></button>`).join('');
   const btns=[];
-  if(!on)btns.push(`<button class="btn cbgold" onclick="cbBuy()">${c&&c.until?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>`);
+  if(!on)btns.push(`<button class="btn cbgold" onclick="cbBuy()">${c&&c.until?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>`,`<button class="btn ghost sm" onclick="showVip()">👑 Или VIP за ${CLUB.vipP||200} ⭐: рубашка + комнаты + значок</button>`);
   else{btns.push(same?'<button class="btn ghost" disabled>Изменений нет</button>':'<button class="btn" onclick="cbSave()">💾 Сохранить</button>');
     if(CLUB.eq.back!==CBID)btns.push(`<button class="btn ghost" onclick="cEquip('${CBID}').then(()=>showCB())">Надеть</button>`);
-    btns.push(`<button class="btn ghost sm" onclick="cbBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
+    btns.push(vipNow()?`<button class="btn ghost sm" onclick="showVip()">👑 Входит в VIP до ${cbDate(CLUB.vip)}</button>`:`<button class="btn ghost sm" onclick="cbBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
   $('#pm').innerHTML=`<div class="pc clubm cbw" onclick="event.stopPropagation()"><h3>🎴 Своя рубашка</h3><div class="msub">${st0}</div>
    <div class="cbpv"><i class="cbbig" id="cbbig"></i><div class="cbfan" id="cbfan"></div></div>
    <label class="cbl">Надпись <small id="cbn"></small></label><input id="cbt" class="cbin" maxlength="40" placeholder="Имя, ник или пусто" value="${esc(d.t)}" oninput="cbText(this)">
@@ -2870,7 +2928,7 @@ async function showTopOld(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)t
   if(topTab=='rating')return showRating(tabs);
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
   const W=WEEK;if(!W)return;const left=Math.max(0,W.ends-Date.now()),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
-  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md)}</span><b>${u.p}</b></div>`;
+  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Турнир недели</h3>${tabs}<div class="msub">Все пять игр клуба · до конца ${dd?dd+' дн. ':''}${hh} ч</div>
    <div class="wkpr"><span>🥇 ${W.prize[0]} 🪙</span><span>🥈 ${W.prize[1]} 🪙</span><span>🥉 ${W.prize[2]} 🪙</span><span>4–10 место: ${W.top10} 🪙</span></div>
    <div class="top10">${W.top.length?W.top.map((u,i)=>row(u,i+1)).join(''):'<p style="text-align:center;opacity:.7">На этой неделе ещё никто не играл. Будьте первым!</p>'}${W.me&&W.me.place>W.top.length?row({n:myName(),p:W.me.p,me:1,fr:CLUB.eq.frame},W.me.place):''}</div>
@@ -3093,7 +3151,7 @@ async function achPin(id){if(achBusy||!CLUB)return;const dn=CLUB.achd||[],sh=(CL
   achBusy=true;try{const r=await clubPost({a:'show',ids:sh});if(r.err)toast(r.err);if(r.me)setClub(r.me)}catch(e){toast('Сервер не ответил')}achBusy=false;
   const y=($('#pm .clubm')||{}).scrollTop||0;showAch();const b=$('#pm .clubm');if(b)b.scrollTop=y;hap('light')}
 // витрина другого игрока: значки в списках и блок в карточке игрока
-const mdIc=md=>md&&md.s&&md.s.length?`<i class="mdi" title="${esc(md.s.map(x=>x[1]).join(', '))}">${md.s.map(x=>x[0]).join('')}</i>`:'';
+const mdIc=(md,vip)=>(vip?'<i class="vipc" title="VIP">👑</i>':'')+(md&&md.s&&md.s.length?`<i class="mdi" title="${esc(md.s.map(x=>x[1]).join(', '))}">${md.s.map(x=>x[0]).join('')}</i>`:'');
 const mdCard=md=>{if(!md)return'';const s=md.s||[];return`<div class="mdc">${s.length?`<div class="mdch">Витрина наград</div><div class="mdcr">${s.map(x=>`<div><b class="${x[2]?'tb tr'+x[2]:''}">${x[0]}</b><small>${esc(x[1])}</small></div>`).join('')}</div>`:''}${md.t||md.k?`<div class="mdcx">${md.t?`🏆 Кубков турнира: <b>${md.t}</b>`:''}${md.t&&md.k?' · ':''}${md.k?`👑 Чемпион недели: <b>${md.k}</b>`:''}</div>`:''}</div>`};
 // ---- свои комнаты игроков: название, пароль, общий список ----
 let urQ='',urMap={},pwCur=null;const urName={},urGold={};
@@ -3162,7 +3220,7 @@ async function urDel(code){const x=urMap[code];if(!x||!(await askYes(`Удали
 // ---- рейтинг чатов: группы, из которых игрок открывал игры ----
 async function showChats(tabs){const pm=$('#pm');pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<p class="msub">Загружаем…</p></div>`;pm.hidden=false;
   let r=null;try{r=await clubPost({a:'chats'})}catch(e){}
-  const L=r&&r.chats||[];const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md)}</span><b>${u.p}</b></div>`;
+  const L=r&&r.chats||[];const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
   pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<div class="msub">Ваши очки недели идут и в рейтинг каждой группы, из которой вы открывали игры. Итоги бот публикует в группе, когда начинается новая неделя</div>
    ${L.length?L.map(c=>`<h4>💬 ${esc(c.title||'Чат')}</h4><div class="top10">${c.rows.length?c.rows.map(row).join(''):'<p class="msub">На этой неделе ещё никто не набрал очков</p>'}</div>`).join(''):'<p class="msub">Вы пока не в рейтинге ни одного чата. Добавьте бота в группу и откройте игру кнопкой оттуда</p>'}</div>`}
 // ---- друзья ----
@@ -3171,7 +3229,7 @@ async function showFriends(){if(!CLUB)return clubNA();$('#pm').innerHTML='<div c
   const stt=f=>f.at?(f.at.q?`🔎 ищет соперника · ${GT[f.at.g][0]}`:f.at.daily?'🧩 решает задачу дня':`🎮 ${GT[f.at.g][0]}${f.at.lobby?' · ждёт за столом':' · играет'}`):f.club?'🟢 в клубе':f.ls?'был(а) '+ago(f.ls):'';
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Друзья</h3>
    ${F.req.length?`<h4>Хотят дружить</h4><div class="top10">${F.req.map(r=>`<div class="r"><span>${esc(r.n)}</span><button class="btn sm" onclick="frAns('${r.u}',1)">Принять</button><button class="btn ghost sm" onclick="frAns('${r.u}',0)" aria-label="Отклонить">✕</button></div>`).join('')}</div>`:''}
-   <div class="top10">${F.list.length?F.list.map(f=>`<div class="r frr ${f.at||f.club?'on':''}">${av({name:f.n,photo:f.ph,n:'',fr:f.fr})}<span><b>${esc(f.n)}${mdIc(f.md)}</b><small>${stt(f)}</small></span>${f.at&&f.at.free?`<button class="btn sm" onclick="joinFriend('${f.at.g}','${f.at.room}')">За стол</button>`:''}</div>`).join(''):'<p class="msub">Пока никого. Добавьте тех, с кем играли: будет видно, кто сейчас в клубе, и можно сесть к ним за стол</p>'}</div>
+   <div class="top10">${F.list.length?F.list.map(f=>`<div class="r frr ${f.at||f.club?'on':''}">${av({name:f.n,photo:f.ph,n:'',fr:f.fr})}<span><b>${esc(f.n)}${mdIc(f.md,f.vip)}</b><small>${stt(f)}</small></span>${f.at&&f.at.free?`<button class="btn sm" onclick="joinFriend('${f.at.g}','${f.at.room}')">За стол</button>`:''}</div>`).join(''):'<p class="msub">Пока никого. Добавьте тех, с кем играли: будет видно, кто сейчас в клубе, и можно сесть к ним за стол</p>'}</div>
    ${F.recent.length?`<h4>Недавние соперники</h4><div class="top10">${F.recent.map(r=>`<div class="r"><span>${CGI[r.g]||''} ${esc(r.n)}</span><button class="btn ghost sm" id="fa-${r.u}" onclick="frAdd('${r.u}')">+ В друзья</button></div>`).join('')}</div>`:''}</div>`}
 async function frAdd(u){const b=$('#fa-'+u);if(b){b.disabled=true;b.textContent='…'}
   try{const r=await clubPost({a:'fr_add',to:u});if(r.err){toast(r.err);if(b){b.disabled=false;b.textContent='+ В друзья'}return}if(r.me)setClub(r.me);if(b)b.textContent=r.sent?'✓ Заявка отправлена':'✓ Теперь друзья';hap('light')}catch(e){toast('Сервер не ответил')}}
@@ -3217,7 +3275,7 @@ async function showTop(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)topT
   if(topTab=='rating')return showRating(tabs);
   if(topTab=='chats')return showChats(tabs);
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
-  const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md)}</span><b>${u.p}</b></div>`;let body;
+  const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;let body;
   if(topTab=='club')body=`<div class="msub">Все игроки клуба по очкам этой недели. Призы и повышение разыгрываются внутри лиг</div><div class="top10">${W.global.length?W.global.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">На этой неделе ещё никто не играл</p>'}</div>${W.gplace?`<div class="msub" style="margin-top:8px">Вы на ${W.gplace} месте из ${W.gof}</div>`:''}`;
   else{const n=W.group.length;body=`<div class="lgh">${W.league.i} <b>${W.league.n} лига</b></div><div class="msub">До конца недели ${fmtLeft(W.ends-Date.now())} · ${W.up?`первые ${W.up} поднимаются${W.next?' в лигу «'+W.next.n+'»':''}`:'высшая лига клуба'}${W.down?`, последние ${W.down} опускаются`:''}</div>
     <div class="wkpr"><span>🥇 ${W.prize[0]} 🪙</span><span>🥈 ${W.prize[1]} 🪙</span><span>🥉 ${W.prize[2]} 🪙</span><span>4–10: ${W.top10} 🪙</span></div>

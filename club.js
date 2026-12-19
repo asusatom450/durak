@@ -183,7 +183,10 @@ const CUSTOM = 'back_custom';
 const CB_PRICE = Math.max(1, +process.env.BACK_STARS || 150), CB_DAYS = 30, CB_EDIT = 0;   // цена, срок; менять можно без ограничений
 const CB_WORTH = 100000;   // для колоды: своя рубашка дороже любой купленной за фишки
 const CB_N = { bg: 12, ac: 8, pt: 4 }, CB_TEXT = 12;
-const cbOn = c => !!(c && c.cb && c.cb.until > Date.now());
+// ---------- VIP за звёзды: все платные возможности сразу (комнаты со звездой, своя рубашка, значок 👑, награда дня ×2) ----------
+const VIP_PRICE = Math.max(1, +process.env.VIP_STARS || 200), VIP_DAYS = 30;
+const vipOn = c => !!(c && (c.vip || 0) > Date.now());
+const cbOn = c => !!(c && c.cb && c.cb.t != null && (c.cb.until > Date.now() || vipOn(c)));
 const cbOf = c => cbOn(c) ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt } : null;   // что видят другие за столом
 function cbCheck(d) {   // проверка рисунка: всё, что придёт от игрока, только из разрешённого
   d = d || {};
@@ -203,9 +206,10 @@ function cbCheck(d) {   // проверка рисунка: всё, что пр�
 // поменять рисунок: сколько угодно, пока рубашка оплачена
 async function cbSet(uid, d, adm) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
-  if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' };
+  if (!cbOn(c) && !vipOn(c)) return { err: 'Своя рубашка не оплачена' };
   const v = cbCheck(d); if (!v.ok) return v;
-  Object.assign(c.cb, v.d, { at: Date.now() }); c.eq.back = CUSTOM; save(c); stat('cb_edit');
+  if (!c.cb) c.cb = { until: 0 };
+  Object.assign(c.cb, v.d, { at: Date.now() }); c.cbp = null; c.eq.back = CUSTOM; save(c); stat('cb_edit');
   return { ok: true };
 }
 // счёт на оплату звёздами
@@ -237,6 +241,58 @@ async function cbPaid(payload, uid, pay, free) {
   if (id) { const rec = { id, kind: 'cb', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CB_DONE.set(id, rec); }
   if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `🎴 Своя рубашка до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
   return { ok: true, until };
+}
+// VIP: счёт, проверка перед оплатой, зачисление (один платёж — один раз), возврат
+async function vipInvoice(uid) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  return { ok: true, payload: `vip:${uid}`, price: VIP_PRICE, days: VIP_DAYS, renew: vipOn(c) };
+}
+async function vipPre(payload, uid, amount, currency) {
+  const [, who] = String(payload || '').split(':');
+  if (who !== uid) return { err: 'Оплатить может только сам игрок' };
+  if (currency !== 'XTR' || amount !== VIP_PRICE) return { err: 'Цена изменилась, откройте оплату ещё раз' };
+  const c = await get(uid).catch(() => null); if (!c) return { err: 'Сервер занят, попробуйте через минуту' };
+  return { ok: true };
+}
+const VIP_DONE = new Map();
+async function vipPaid(payload, uid, pay, free) {
+  const id = String(pay.telegram_payment_charge_id || '');
+  const old = id && (VIP_DONE.get(id) || await db.dget('payments', id));
+  if (old && old.applied) return { ok: true, dup: true, until: old.until };
+  const c = await get(uid); if (!c) throw new Error('нет профиля ' + uid);
+  const now = Date.now(), until = Math.max(now, c.vip || 0) + (free || VIP_DAYS) * 864e5;
+  await db.dset('club', uid, { ...c, vip: until, vipBought: c.vipBought || !free });   // сначала в базу: если не записалось, ничего не меняем
+  c.vip = until; c.vipBought = c.vipBought || !free;
+  if (c.cb && c.cb.t != null && c.eq.back === DEF.back) c.eq.back = CUSTOM;   // рисунок уже есть: рубашка снова на картах
+  save(c);
+  if (id) { const rec = { id, kind: 'vip', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); VIP_DONE.set(id, rec); }
+  await vipList(uid, until, !free);
+  stat(free ? 'vip_gift' : 'vip_buy');
+  if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `👑 VIP до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
+  return { ok: true, until };
+}
+async function vipRefund(uid) {
+  const c = await get(uid); if (!c) return 0;
+  c.vip = Math.max(0, (c.vip || 0) - VIP_DAYS * 864e5); if (c.vip <= Date.now()) c.vip = 0;
+  save(c); await vipList(uid, c.vip, false);
+  return c.vip;
+}
+async function vipUntil(uid) { const c = await get(uid); return (c && c.vip) || 0; }
+// кто с VIP: для напоминаний «за 3 дня» и «сегодня последний день» (только купленный VIP, не подарок админа)
+async function vipList(uid, until, bought) {
+  const L = (await db.dget('meta', 'vips').catch(() => null)) || { u: {} };
+  if (until > Date.now() && (bought || L.u[uid])) L.u[uid] = { until, b: true, warn: 0, ended: 0 };
+  else delete L.u[uid];   // подарок админа не напоминаем; после возврата всех дней напоминать не о чем
+  await db.dset('meta', 'vips', L).catch(e => console.error('vips:', e.message));
+}
+async function vipSweep(notify) {
+  const L = await db.dget('meta', 'vips').catch(() => null); if (!L || !L.u) return;
+  const now = Date.now(); let ch = false;
+  for (const [uid, v] of Object.entries(L.u)) {
+    if (v.until > now && v.until - now < 3 * 864e5 && v.warn !== v.until) { v.warn = v.until; ch = true; await notify(uid, 'soon', v.until).catch(() => {}); }
+    else if (v.until <= now) { if (v.ended !== v.until) await notify(uid, 'ended', v.until).catch(() => {}); delete L.u[uid]; ch = true; }
+  }
+  if (ch) await db.dset('meta', 'vips', L).catch(e => console.error('vips:', e.message));
 }
 async function cbRefund(uid) {   // звёзды вернули: снимаем оплаченные дни
   const c = await get(uid); if (!c || !c.cb) return;
@@ -322,8 +378,8 @@ function view(c) {
   return {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
-    mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK,
-    cb: c.cb && c.cb.t != null ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
+    mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, vipP: VIP_PRICE, vipD: VIP_DAYS,
+    cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
@@ -338,7 +394,7 @@ async function visit(uid, info, ref) {
   if (c.seen !== d) { c.seen = d; stat('dau'); save(c); }
   if (c.last !== d) {
     c.streak = c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
-    const r = STREAK[(c.streak - 1) % 7]; c.chips += r; daily = { day: c.streak, r };
+    const r = STREAK[(c.streak - 1) % 7] * (vipOn(c) ? 2 : 1); c.chips += r; daily = { day: c.streak, r, vip: vipOn(c) };
     if (c.streak >= 7) unlock(c, 'frame_streak');
     const out = []; achSet(c, 'streak_30', c.streak, 'max', out); if (out.length) daily.ach = out;
     save(c);
@@ -384,6 +440,11 @@ async function giveChips(uid, n) {
   O.push(uid, { ev: 'club', toasts: [{ t: d >= 0 ? '🎁 Подарок от клуба' : `Списано ${-d} 🪙`, chips: d > 0 ? d : 0 }], me: view(c) });
   return { ok: true, name: c.name, chips: c.chips, d };
 }
+// ---------- поддержка: одно сообщение в сутки, после ответа владельца можно сразу ----------
+const SUP_GAP = 864e5;
+async function supLeft(uid) { const c = await get(uid); if (!c) return 0; return Math.max(0, (c.sup || 0) + SUP_GAP - Date.now()); }
+async function supMark(uid) { const c = await get(uid); if (c) { c.sup = Date.now(); save(c); } }
+async function supReset(uid) { const c = await get(uid); if (c && c.sup) { c.sup = 0; save(c); } }
 async function setMute(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.mute = !!on; save(c); return { ok: true }; }
 // личный чат с ботом открыт (человек нажал /start) или закрыт (бот заблокирован)
 async function markPM(uid, ok, info) { const c = await get(uid, info); if (c && c.pm !== ok) { c.pm = ok; save(c); } }
@@ -531,7 +592,7 @@ async function chatsFinalize(wid) {
 }
 async function chatTop(chatId, uid) {
   const d = await chatGet(chatId); if (d.wid !== WK.id) await chatClose(d);
-  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', ph: picOf(cached(u)) })) };
+  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), vip: vipOn(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', ph: picOf(cached(u)) })) };
 }
 // текст для команды /top в группе
 async function chatTopText(chatId) {
@@ -758,7 +819,7 @@ function lgGroup(W, e) { return ((W.groups || {})[e.lg] || [])[e.gr] || []; }
 function lgView(uid) {
   weekCheck();
   const e = WK.pts[uid], c = cached(uid), tier = e && e.lg != null ? e.lg : (c ? c.lg || 0 : 0);
-  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), ph: picOf(cached(u)) }; };
+  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), vip: vipOn(cached(u)), ph: picOf(cached(u)) }; };
   const grp = e && e.lg != null ? lgGroup(WK, e).slice().sort((a, b) => (WK.pts[b] || {}).p - (WK.pts[a] || {}).p) : [];
   const all = Object.entries(WK.pts).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
   const m = lgMult(tier);
@@ -823,7 +884,7 @@ async function friendsView(uid) {
     let x = null; try { x = await get(f); } catch {}
     if (!x) continue;
     const pr = O.presence ? O.presence(f) : null, act = active.get(f);
-    list.push({ u: f, n: x.name, fr: x.eq.frame || '', md: showcase(x), ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
+    list.push({ u: f, n: x.name, fr: x.eq.frame || '', md: showcase(x), vip: vipOn(x), ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
   }
   list.sort((a, b) => (!!b.at - !!a.at) || (!!b.club - !!a.club) || b.ls - a.ls);
   return { list, req: (c.frq || []).slice(0, 30), recent: c.recent.filter(r => !(c.fr || []).includes(r.u)).slice(0, 10) };
@@ -868,7 +929,7 @@ function arenaView(uid) {
   return {
     id: AR.id, g: AR.g, gn: AR_GN[AR.g], start: AR.start, end: AR.end, now, state: now < AR.start ? 'soon' : now < AR.end ? 'live' : 'over',
     reg: !!AR.reg[uid], regs: Object.keys(AR.reg).length, prize: AR_PRIZE, top10: AR_TOP10,
-    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)) })),
+    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), vip: vipOn(cached(u)) })),
     me: i >= 0 ? { place: i + 1, ...AR.pts[uid] } : null, of: l.length
   };
 }
@@ -1069,6 +1130,8 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipUntil, vipSweep,
+  supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
   init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,

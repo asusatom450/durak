@@ -6,7 +6,9 @@ const TTL = +process.env.UR_TTL_MS || 24 * 3600e3;   // сколько живё�
 const NAME_MIN = 3, NAME_MAX = 24, PW_MIN = 3, PW_MAX = 32, LIST_MAX = 50;
 // платная комната: 30 дней за звёзды Telegram, свободное название (эмодзи, любые знаки), золотая карточка вверху списка, рейтинг комнаты
 const PRICE = Math.max(1, Math.round(+process.env.ROOM_STARS || 100)), PAID_DAYS = 30, PAID_NAME_MAX = 32;
-const isPaid = r => !!r && (r.paid || 0) > Date.now();
+// звезда у комнаты: купленная (paid) или от VIP владельца (vip) — что дольше
+const starAt = r => Math.max(r.paid || 0, r.vip || 0);
+const isPaid = r => !!r && starAt(r) > Date.now();
 const TRY_MAX = 5, TRY_WIN = 15 * 60e3;              // неверных паролей подряд и окно блокировки
 
 const S = new Map();      // код → запись комнаты
@@ -77,13 +79,15 @@ async function create(owner, g, name0, pw0, taken, opt = {}) {
   const name = normName(name0), pw = String(pw0 || ''), days = opt.admin ? Math.max(0, Math.min(3650, Math.round(+opt.days || 0))) : 0;
   const had = !opt.admin && mineIn(owner.uid, g);
   if (had) return { err: `У вас уже есть комната в этой игре: «${had.name}». Удалите её, чтобы создать новую` };
-  const e = checkName(name, days > 0); if (e) return { err: e };
+  const vip = (+opt.vip || 0) > Date.now() ? +opt.vip : 0;   // у владельца VIP: комната сразу со звездой и свободным названием
+  const e = checkName(name, days > 0 || !!vip); if (e) return { err: e };
   if (pw && (pw.length < PW_MIN || pw.length > PW_MAX)) return { err: `Пароль: от ${PW_MIN} до ${PW_MAX} символов, или оставьте поле пустым` };
   const nk = nameKey(name);
   if ([...S.values()].some(r => r.game === g && r.nk === nk)) return { err: 'Комната с таким названием уже есть, придумайте другое' };
   const now = Date.now(), salt = pw ? crypto.randomBytes(12).toString('hex') : '';
   const r = { kind: 'ur', code: newCode(taken), game: g, name, nk, owner: owner.uid, oname: String(owner.name || 'Игрок').slice(0, 24), pw: pw ? { s: salt, h: hashPw(pw, salt) } : null, at: now, last: now };
   if (days) { r.paid = now + days * 864e5; r.gift = true; }
+  if (vip) r.vip = vip;
   S.set(r.code, r); OK.set(r.code, new Set([owner.uid])); await save(r);
   return { ok: true, room: pub(r, owner.uid, () => 0) };
 }
@@ -99,7 +103,7 @@ async function remove(code, uid, admin) {
 function pub(r, uid, live) {
   const L = live(r.code) || {};
   const p = isPaid(r);
-  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? r.paid : r.last + TTL, paid: p, bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
+  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? starAt(r) : r.last + TTL, paid: p, vip: (r.vip || 0) > Date.now(), bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию
 // adm: владелец клуба видит все комнаты игры, в том числе пустые, чтобы управлять ими
@@ -134,13 +138,13 @@ async function sweep(busy, notify) {
   try { await load(); } catch { return; }
   const now = Date.now();
   for (const r of [...S.values()]) {
-    if (notify && r.bought && r.paid) {
-      if (isPaid(r) && r.paid - now < 3 * 864e5 && r.warn !== r.paid) { r.warn = r.paid; save(r); notify(r, 'soon'); }
-      else if (!isPaid(r) && r.ended !== r.paid) { r.ended = r.paid; r.last = Math.max(r.last, now); save(r); notify(r, 'ended'); }   // ещё сутки на продление
+    if (notify && r.bought && r.paid && (r.vip || 0) < r.paid) {   // звезду продлевает VIP владельца — о покупке комнаты не напоминаем
+      if (r.paid > now && r.paid - now < 3 * 864e5 && r.warn !== r.paid) { r.warn = r.paid; save(r); notify(r, 'soon'); }
+      else if (r.paid <= now && r.ended !== r.paid) { r.ended = r.paid; r.last = Math.max(r.last, now); save(r); notify(r, 'ended'); }   // ещё сутки на продление
     }
     if (busy(r.code)) { touch(r.code); continue; }
     if (isPaid(r)) continue;
-    if (now - Math.max(r.last, r.paid || 0) > TTL) await remove(r.code, '', true);
+    if (now - Math.max(r.last, starAt(r)) > TTL) await remove(r.code, '', true);   // после конца звезды ещё сутки на продление
   }
   for (const [k, t] of TRIES) if (now - t.t > TRY_WIN) TRIES.delete(k);
 }
@@ -148,6 +152,11 @@ async function sweep(busy, notify) {
 function find(q) { const k = nameKey(q), c = String(q || '').trim().toUpperCase(); return S.get(c) || [...S.values()].find(r => r.nk === k) || null; }
 const count = () => S.size;
 // владелец клуба выдаёт звезду на days дней (продлевает от текущего срока) или снимает её (days = 0)
+// VIP владельца: звезда на всех его комнатах до конца VIP (новые комнаты получают её при создании)
+async function setVip(uid, until) {
+  await load();
+  for (const r of S.values()) if (r.owner === uid && (r.vip || 0) !== until) { r.vip = until; if (until <= Date.now()) r.last = Math.max(r.last, Date.now()); await save(r); }
+}
 async function grant(code, days) {
   await load();
   const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
@@ -224,4 +233,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows };
 }
 
-module.exports = { badName, grant, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { badName, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
