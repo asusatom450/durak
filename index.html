@@ -60,11 +60,12 @@ background:radial-gradient(ellipse 70% 55% at 50% 36%,#5fe0a63a,transparent 70%)
 box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99,inset 0 0 0 10px #241208,inset 0 22px 40px #000a,inset 0 -10px 30px #0006,0 18px 34px #0009;transform:perspective(1100px) rotateX(10deg);transform-origin:50% 100%}
 .fan{position:relative;width:62px;height:30px;margin-bottom:-9px;pointer-events:none}
 .fan i{position:absolute;left:50%;bottom:0;width:19px;height:27px;margin-left:-9.5px;border-radius:3px;background-size:100% 100%;box-shadow:0 1px 3px #0008;transform-origin:50% 120%;transform:rotate(var(--a))}
-.deck{position:relative;width:84px;height:54px;flex:none}
-.deck .trc{--cw:35px;position:absolute;left:2px;top:50%;margin-top:-25px;transform:rotate(-90deg)}
-.deck .cback{--cw:35px;position:absolute;right:calc(6px + var(--o)*1.3px);top:calc(2px - var(--o)*1.1px);box-shadow:inset 0 0 0 1px #0002,1px 2px 4px #0007}
-.deck .dn{position:absolute;right:0;bottom:-3px;z-index:2;background:#000c;border:1px solid #ecc96b88;border-radius:10px;font:800 11px Manrope;padding:1px 6px;color:#f6efd9}
-.deck.nd{width:auto;height:auto}.trs{display:flex;align-items:center;gap:6px;background:#0005;border-radius:12px;padding:5px 10px;font-weight:800;font-size:13px}.si{display:inline-block;vertical-align:middle}
+.deck{position:relative;width:108px;height:70px;flex:none}
+.deck .trc{--cw:44px;position:absolute;left:0;top:50%;margin-top:-31px;transform:rotate(-90deg)}
+.deck .cback{--cw:47px;position:absolute;right:calc(8px + var(--o)*1.4px);top:calc(2px - var(--o)*1.1px);border-radius:6px;box-shadow:0 0 0 1.5px #f6efd9cc,1px 3px 6px #000a}
+.deck .dn{position:absolute;right:0;top:-5px;z-index:6;background:#000d;border:1px solid #ecc96b99;border-radius:10px;font:800 12px Manrope;padding:1px 7px;color:#f6efd9}
+.deck.emp .cback{opacity:.88}
+.deck.emp .trs{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:6px 8px;font-size:11px;flex-direction:column;gap:3px;line-height:1;background:#f6efd9;color:#3a2a14;box-shadow:0 2px 6px #0008}.trs{display:flex;align-items:center;gap:6px;background:#0005;border-radius:12px;padding:5px 10px;font-weight:800;font-size:13px}.si{display:inline-block;vertical-align:middle}
 .ghost{transition:none!important}
 /* печать: чернила с пропусками, как от резинового штампа */
 .stamp{display:inline-flex;flex-direction:column;align-items:center;padding:7px 16px 6px;border:3px solid currentColor;border-radius:10px;color:#1d3c8f;background:#fffaf0e0;font:900 28px/1 'Playfair Display',Georgia,serif;letter-spacing:3px;text-transform:uppercase;box-shadow:inset 0 0 0 2px #fffaf0,inset 0 0 0 3.5px currentColor;
@@ -2003,7 +2004,7 @@ const cbKey=d=>'cu'+strHash(JSON.stringify([d.t,d.e,d.bg,d.ac,d.pt]));function b
 const fanH=(n,bk,bd)=>{const k=Math.min(n,7),c=bkCls(bk,bd);let h='';for(let i=0;i<k;i++)h+=`<i class="cback ${c}" style="--a:${(k>1?(i-(k-1)/2)*46/(k-1):0).toFixed(1)}deg"></i>`;return`<div class="fan">${h}</div>`};
 function deckHTML(){const n=st.deck,T=st.tc;
   return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
-    :`<div class="deck nd" id="deckpile"><span class="trs">Козырь ${suitIcon(T.s,18)}</span></div>`}
+    :`<div class="deck emp" id="deckpile" title="Колода пуста"><span class="trs">${suitIcon(T.s,18)}<small>козырь</small></span><i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:0"></i><b class="dn">0</b></div>`}
 /*ENDCARDS*/
 const av=p=>`<div class="av${p.fr?' fr-'+esc(p.fr):''}" style="background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
 const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n,p.back,p.bd)}${av(p)}<div><div class="nm">${esc(p.name)}${me?' (вы)':''}</div><div class="role">${p.left?'🚪 покинул игру':p.off?`📵 нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?'✅ без карт':j==st.att?'⚔️ ходит':j==st.def?'🛡 отбивается':p.bot?'🤖 бот':'&nbsp;'}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
@@ -2034,7 +2035,7 @@ function conn(){
   ws.onclose=()=>{if(cur){$('#net').hidden=false;setTimeout(conn,1500)}};
 }
 // кнопка «Выйти» поверх любого стола: видна, пока мы за столом или в лобби комнаты
-function exitSync(){let b=$('#exitb');const on=!!(cur&&st&&st.players);document.body.classList.toggle('hasx',on);if(!on){if(b)b.remove();return}
+function exitSync(){let b=$('#exitb');const on=!!(cur&&st&&st.players)&&!(st.started&&!st.over);document.body.classList.toggle('hasx',on);if(!on){if(b)b.remove();return}
   if(!b){b=document.createElement('button');b.id='exitb';b.onclick=leaveMatch;b.title='Выйти';b.setAttribute('aria-label','Выйти из игры');document.body.appendChild(b)}
   b.textContent='🚪'}
 function leaveMatch(){const live=st&&st.started&&!st.over;
