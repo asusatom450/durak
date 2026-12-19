@@ -557,7 +557,10 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 .wkpr{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;font-size:12px;font-weight:800}.wkpr span{background:#0000003a;border-radius:999px;padding:4px 9px}
 /* аватар в таблице: место под кольцо рамки (до 8px вокруг) и корону, обводка «это вы» внутри строки, чтобы её не обрезал край таблицы */
 .top10 .r .av{width:28px;height:28px;font-size:12px;border-width:1px;flex:none;margin:0 4px}.top10 .r.me{border-color:var(--gold)}
-.top10 .r>.btn{flex:none}
+.top10 .r>.btn{flex:none}.top10 .r>.pos{flex:none;width:auto;min-width:27px;white-space:nowrap}
+/* маленькие аватарки (таблицы, табло, списки): тонкое кольцо рамки вплотную, без широкого свечения, чтобы цвета не вылезали за строку */
+:is(.top10 .r,.bwn,.crp,.crrank,.sbvs) .av[class*=" fr-"]::before{inset:-3px!important;padding:2px!important;filter:drop-shadow(0 0 1.5px #0008)!important}
+:is(.top10 .r,.bwn,.crp,.crrank,.sbvs) .av[class*=" fr-"]::after{font-size:.72em!important}
 .daily{text-align:center}.dbig{font-size:54px;line-height:1}.dgain{font:900 40px Manrope,sans-serif;color:var(--gold);margin:10px 0 2px}
 .shc{text-align:center}.shc img{width:100%;border-radius:14px;box-shadow:0 10px 30px #000a;margin-bottom:12px;display:block}
 .ovx{margin-top:8px}.ovx .btn{font-size:13px;padding:9px 12px}
@@ -824,7 +827,7 @@ body.rainbow{--gold:#ffd166;color:#f4f1ff;background:radial-gradient(ellipse 90%
 body.hasx .top{padding-left:44px!important}
 #exitb{position:fixed;left:8px;top:calc(10px + env(safe-area-inset-top));z-index:46;width:36px;height:36px;padding:0;display:grid;place-items:center;font-size:17px!important;border-radius:50%;border:1px solid #ffffff33;background:#00000066;color:#fff;font:700 12.5px Manrope,sans-serif;cursor:pointer;backdrop-filter:blur(4px)}
 .frr span{display:flex;flex-direction:column}.frr small{font-size:11px;opacity:.7}.frr.on small{color:#7dffb0;opacity:1}
-.top10 .r.up{box-shadow:inset 3px 0 0 #3ddc84}.top10 .r.dn{box-shadow:inset 3px 0 0 #ff5a5a}.top10 .r small{opacity:.65;font-size:11px}
+.top10 .r.up .pos::after{content:"▲";color:#3ddc84;font-size:9px;margin-left:2px;vertical-align:2px}.top10 .r.dn .pos::after{content:"▼";color:#ff5a5a;font-size:9px;margin-left:2px;vertical-align:1px}.top10 .r small{opacity:.65;font-size:11px}
 .lgh{text-align:center;font:800 18px Manrope,sans-serif;margin:2px 0}
 .arst{text-align:center;margin:6px 0 10px;font-size:13.5px}.arst.live{color:#ff9b9b}
 .dlyt{background:#0000003a;border-radius:14px;padding:10px 12px;margin:8px 0;text-align:center}.dlyt b{display:block;font-size:16px}.dlyt small{opacity:.75;font-size:12px}
@@ -3398,7 +3401,7 @@ async function showTop(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)topT
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
   const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;let body;
   if(topTab=='club')body=`<div class="msub">Все игроки клуба по очкам этой недели. Призы и повышение разыгрываются внутри лиг</div><div class="top10">${W.global.length?W.global.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">На этой неделе ещё никто не играл</p>'}</div>${W.gplace?`<div class="msub" style="margin-top:8px">Вы на ${W.gplace} месте из ${W.gof}</div>`:''}`;
-  else{const n=W.group.length;body=`<div class="lgh">${W.league.i} <b>${W.league.n} лига</b></div><div class="msub">До конца недели ${fmtLeft(W.ends-Date.now())} · ${W.up?`первые ${W.up} поднимаются${W.next?' в лигу «'+W.next.n+'»':''}`:'высшая лига клуба'}${W.down?`, последние ${W.down} опускаются`:''}</div>
+  else{const n=W.group.length;body=`<div class="lgh">${W.league.i} <b>${W.league.n} лига</b></div><div class="msub">До конца недели ${fmtLeft(W.ends-Date.now())} · ${W.up?`<b style="color:#3ddc84">▲</b> первые ${W.up} поднимаются${W.next?' в лигу «'+W.next.n+'»':''}`:'высшая лига клуба'}${W.down?`, <b style="color:#ff5a5a">▼</b> последние ${W.down} опускаются`:''}</div>
     <div class="wkpr"><span>🥇 ${W.prize[0]} 🪙</span><span>🥈 ${W.prize[1]} 🪙</span><span>🥉 ${W.prize[2]} 🪙</span><span>4–10: ${W.top10} 🪙</span></div>
     <div class="top10">${n?W.group.map((u,i)=>row(u,i+1,i<W.up?'up':W.down&&i>=n-W.down?'dn':'')).join(''):'<p class="msub">Сыграйте партию в любой игре: вы попадёте в группу своей лиги, до 25 игроков близкого уровня</p>'}</div>
     <div class="msub" style="margin-top:8px">Очки за партию: победа ${W.pts.win}, ничья ${W.pts.draw}, поражение ${W.pts.loss}. Первый в группе получает корону «Чемпион недели»</div>`}
