@@ -575,6 +575,12 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 .mfc .av[class*=" fr-"]::before{animation:frpu 1.4s ease-in-out infinite alternate!important}@keyframes frorb{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn) translateY(-1.7em) rotate(-1turn)}}@keyframes frdrv{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em)}to{transform:translate(-50%,-50%) rotate(-1turn) translateY(-1.7em)}}
 .cbc .pvb{width:44px;height:64px}.cbc small.cbs{font-size:10.5px;opacity:.75}.cbbt{display:flex;gap:4px}
 .cbpw{position:relative;display:block}
+.cuc{position:relative;display:grid!important;place-items:center;align-content:center;gap:0;overflow:hidden}.cuc b{font-size:20px;opacity:.6;line-height:1}.cuc small{font:800 8px Manrope,sans-serif;color:#fff;opacity:.6;max-width:90%;overflow:hidden;white-space:nowrap}
+.cubig.pvc{width:200px;height:120px;margin:16px auto}.cubig.pvc b{font-size:44px}.cubig.pvc small{font-size:15px}
+.cubig.pvf{height:120px}
+.cubd{place-items:center}.cubd b{text-shadow:0 1px 3px #0008}.cubd small{text-shadow:0 1px 2px #000a}.cubig.cubd{width:150px;height:150px;margin:14px auto;background-size:37.5px 37.5px}
+.bdmk{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2px;pointer-events:none;z-index:3;opacity:.26;color:#fff;text-shadow:0 1px 4px #000}.bdmk b{font-size:min(22vw,110px);line-height:1}.bdmk small{font:800 min(6vw,28px) Manrope,sans-serif;letter-spacing:2px;max-width:90%;overflow:hidden;white-space:nowrap}
+.vipg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.cubig.pvf .av{width:84px;height:84px;font-size:34px}
 .cbed{position:absolute;right:-16px;top:-6px;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #ffd54a99;background:#1b1406e6;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 6px #000a}
 .ci.cbc .cn{white-space:nowrap;font-size:11.5px}
 .cbc small.cbs{margin-top:-3px}
@@ -1166,7 +1172,7 @@ function chLobby(a){a.innerHTML=`${sndBtn()}<h1 style="font-size:40px;margin-top
   <p class="sub" style="margin-top:14px">Время на партию каждому</p>
   <div class="row">${[3,5,10,15].map(t=>`<button class="btn ${chTc==t?'':'ghost'}" onclick="chTc=${t};draw()">${t} мин</button>`).join('')}</div><div style="flex:1"></div>
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻 Радио</button><button class="btn ghost" onclick="send({t:'bot'})" ${st.players.length>=2?'disabled':''}>+ Компьютер</button><button class="btn" onclick="send({t:'start',tc:chTc})" ${st.players.length<2?'disabled':''}>Начать</button></div>`}
-function drawChess(a){
+function drawChess(a){bdApply();
   if(st.status=='lobby'){chLobby(a);prevHist=-1;chPrevOver=false;return}
   const me=st.you,opp=1-me,n=st.hist.length;
   chAnim=prevHist>=0&&n==prevHist+1;const newMove=prevHist>=0&&n>prevHist,san=st.hist[n-1]||'',wasOver=chPrevOver;
@@ -1186,7 +1192,7 @@ function drawChess(a){
   const ov=st.over&&Date.now()>=chOverAt?`<div class="res"><div class="box"><div class="big">${st.win==me?'🏆':st.win<0?'🤝':'😔'}</div><h2>${st.win==me?'Победа':st.win<0?'Ничья':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${RS[st.result.reason]||''}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Шахматный рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:'';
   const pv=chPromo?`<div class="res" onclick="chPromo=null;draw()"><div class="box"><h2>Превращение пешки</h2><div class="row">${['q','r','b','n'].map(t=>`<button class="btn pcb" onclick="event.stopPropagation();send({t:'move',from:'${chPromo.from}',to:'${chPromo.to}',promo:'${t}'});chPromo=null;chSel=null">${pcSVG(st.col||'w',t,'pcp')}</button>`).join('')}</div></div></div>`:'';
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px;align-items:center"><button class="ico c3d ${ch3d?'on':''}" onclick="chToggle3d()" aria-label="Вид 3D">3D</button><div class="chip">♞ ${st.tc} мин</div></div></div>
-  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0">${chBar(opp)}<div class="board ${ch3d?'d3':''}" style="margin:0 auto">${boardHTML()}</div>${chBar(me)}</div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0">${chBar(opp)}<div class="board ${ch3d?'d3':''}" style="margin:0 auto">${boardHTML()}${bdMark()}</div>${chBar(me)}</div>
   <div class="msg">${dr||msg}</div><div class="mlist" id="ml">${ml.join('')}</div>
   <div class="bar"><button class="ico" onclick="chResign()">🏳</button><button class="ico" onclick="send({t:'draw'})">🤝</button><div style="flex:1"></div><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div>${ov}${pv}`;
   const m=$('#ml');if(m)m.scrollLeft=m.scrollWidth;
@@ -1499,7 +1505,17 @@ function blStick(g,B,c,ang,pull){const dx=Math.cos(ang),dy=Math.sin(ang),len=560
   let last='#140701';for(const [p,col] of stops){if(p<=t1)gr.addColorStop(Math.min(1,p/t1),col);else{last=col;break}}if(t1<1)gr.addColorStop(1,last);
   const [nx,ny]=quad(A,Z,w0,w1);g.fillStyle=gr;g.fill();
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(.6,w0*.45);g.beginPath();g.moveTo(A[0]+nx*w0*.35,A[1]+ny*w0*.35);g.lineTo(Z[0]+nx*w1*.35,Z[1]+ny*w1*.35);g.stroke()}
-function blDraw(cv){const Ly=blLay,g=cv.getContext('2d'),B=blBasis(blCam),now=performance.now(),W=BW,L=BLL,RW=BL_RW,RZ=BL_RZ;blRT(g);
+let BLCD=null;
+function blTC(){const t=st&&st.game=='billiards'&&st.tcl;
+  if(t){if(t.id==='cloth_custom'&&t.cd){BLC=CLOTHS[CU_CL[t.cd.c|0]]||CLOTHS.cloth_blue;BLCD=t.cd}else{BLC=CLOTHS[t.id]||CLOTHS.cloth_blue;BLCD=null}return}
+  const e=CLUB&&CLUB.eq&&CLUB.eq.cloth,r=CLUB&&CLUB.cu&&CLUB.cu.cloth;
+  if(e==='cloth_custom'&&r&&r.saved&&(r.until>Date.now()||vipNow())){BLC=CLOTHS[CU_CL[r.c|0]]||CLOTHS.cloth_blue;BLCD=r}else{BLC=CLOTHS[e]||CLOTHS.cloth_blue;BLCD=null}}
+function blEmblem(g,B){const d=BLCD;if(!d||(!d.e&&!d.t))return;const W=BW,L=BLL,C=blPj(B,W/2,L/2,0),X=blPj(B,W/2+1,L/2,0),Y=blPj(B,W/2,L/2+1,0);if(!C||!X||!Y)return;
+  g.save();g.transform(X[0]-C[0],X[1]-C[1],Y[0]-C[0],Y[1]-C[1],C[0],C[1]);g.textAlign='center';g.textBaseline='middle';const s=W*.26;
+  if(d.e){g.globalAlpha=.5;g.font=s+'px serif';g.fillText(d.e,0,d.t?-s*.22:0)}
+  if(d.t){g.globalAlpha=.42;g.fillStyle='#fff';g.font='800 '+(W*.09)+'px Manrope,sans-serif';g.fillText(d.t,0,d.e?s*.52:0,W*.9)}
+  g.restore()}
+function blDraw(cv){blTC();const Ly=blLay,g=cv.getContext('2d'),B=blBasis(blCam),now=performance.now(),W=BW,L=BLL,RW=BL_RW,RZ=BL_RZ;blRT(g);
   // зал: тёплый свет лампы, тёмные углы
   let gr=g.createRadialGradient(Ly.w/2,Ly.h*.45,10,Ly.w/2,Ly.h*.5,Math.max(Ly.w,Ly.h)*.85);gr.addColorStop(0,'#3a2412');gr.addColorStop(.55,'#1e1109');gr.addColorStop(1,'#0a0603');g.fillStyle=gr;g.fillRect(0,0,Ly.w,Ly.h);
   // корпус стола: видимые боковины
@@ -1511,6 +1527,7 @@ function blDraw(cv){const Ly=blLay,g=cv.getContext('2d'),B=blBasis(blCam),now=pe
     const C=blPj(B,W/2,L/2,0);if(C){const rr=C[2]*L*.62;gr=g.createRadialGradient(C[0],C[1],rr*.04,C[0],C[1],rr);gr.addColorStop(0,`rgba(${BLC.l1},.45)`);gr.addColorStop(.5,`rgba(${BLC.l2},.16)`);gr.addColorStop(1,`rgba(${BLC.sh},.38)`);g.fillStyle=gr;g.fill()}
     if(!blNoise)blNoise=g.createPattern(blMkNoise(),'repeat');g.fillStyle=blNoise;g.fill();
     g.save();g.clip();g.strokeStyle=`rgba(${BLC.st},.42)`;g.lineWidth=(C?C[2]:.5)*24;g.stroke();g.restore()}
+  blEmblem(g,B);
   blSeg(g,B,[0,L*.75,0],[W,L*.75,0],'rgba(255,255,255,.16)',1,[4,6]);
   for(const [x,y] of [[W/2,L*.75],[W/2,L*.3]])if(blEll(g,B,x,y,0,2.3)){g.fillStyle='rgba(255,255,255,.35)';g.fill();blRT(g)}
   // лузы на уровне сукна: глубокая темнота и намёк на сетку
@@ -1953,10 +1970,10 @@ function showProf(j){const p=st.players[j],pm=$('#pm');
   if(p.md&&!p.bot)h=h.replace(/<\/div>$/,mdCard(p.md)+'</div>');pm.innerHTML=h;pm.hidden=false}
 let me0;
 async function loadMe(){try{const d=tg&&tg.initData;if(!d)return;const p=await (await fetch('/api/me?g='+chGame+'&d='+encodeURIComponent(d))).json();if(!p||!$('#me'))return;me0=p;
-  $('#me').innerHTML=`<div class="seat me" onclick="meCard()" style="margin:6px auto;width:max-content">${av({name:p.name,photo:p.photo,n:'',prof:p,fr:CLUB&&CLUB.eq.frame})}<div><div class="nm">${esc(p.name)}</div><div class="rt">${rankOf(p.rating).n} · ${p.rating}</div></div></div>`}catch(e){}}
+  $('#me').innerHTML=`<div class="seat me" onclick="meCard()" style="margin:6px auto;width:max-content">${av({name:p.name,photo:p.photo,n:'',prof:p,fr:CLUB&&CLUB.eq.frame,fd:myCF()})}<div><div class="nm">${esc(p.name)}</div><div class="rt">${rankOf(p.rating).n} · ${p.rating}</div></div></div>`}catch(e){}}
 function meCard(){$('#pm').innerHTML=profCard(me0.name,me0);const pc=$('#pm .pc');if(pc&&CLUB)pc.insertAdjacentHTML('beforeend',clubLine());$('#pm').hidden=false}
 async function showRating(tabs){const g=chGame;let l=[];try{l=await (await fetch('/api/top?g='+g)).json()}catch(e){}
-  $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Лучшие игроки: ${({durak:'дурак',chess:'шахматы',mafia:'мафия',billiards:'бильярд',bowling:'боулинг',eye:'зоркий глаз',rainbow:'радуга',checkers:'шашки',sea:'морской бой',nardy:'нарды',croc:'крокодил'})[g]}</h3>${tabs||''}<div class="top10">${l.length?l.map((u,i)=>`<div class="r"><b class="pos">${i+1}</b>${av({name:u.name,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.name)}${mdIc(u.md,u.vip)}</span><b class="rtg">${badge(u.rating,18)}${u.rating}</b></div>`).join(''):'<p style="text-align:center;opacity:.7">Пока никто не сыграл</p>'}</div></div>`;$('#pm').hidden=false}
+  $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Лучшие игроки: ${({durak:'дурак',chess:'шахматы',mafia:'мафия',billiards:'бильярд',bowling:'боулинг',eye:'зоркий глаз',rainbow:'радуга',checkers:'шашки',sea:'морской бой',nardy:'нарды',croc:'крокодил'})[g]}</h3>${tabs||''}<div class="top10">${l.length?l.map((u,i)=>`<div class="r"><b class="pos">${i+1}</b>${av({name:u.name,photo:u.ph||'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.name)}${mdIc(u.md,u.vip)}</span><b class="rtg">${badge(u.rating,18)}${u.rating}</b></div>`).join(''):'<p style="text-align:center;opacity:.7">Пока никто не сыграл</p>'}</div></div>`;$('#pm').hidden=false}
 function resHTML(me){const r=(st.result||[]).find(x=>x.i==me);
   if(!r)return st.players[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>';
   const a=rankIdx(r.before),b=rankIdx(r.after);
@@ -2033,18 +2050,64 @@ function fitFelt(){const f=document.querySelector('.felt'),ps=f?[...f.querySelec
   const over=()=>{let t=1e9,b=-1e9;for(const p of ps){const y=p.offsetParent===f?p.offsetTop:p.offsetTop-f.offsetTop-f.clientTop;if(y<t)t=y;if(y+p.offsetHeight*1.16>b)b=y+p.offsetHeight*1.16}return t<6||b>f.clientHeight-6};
   let w=parseFloat(getComputedStyle(f).getPropertyValue('--cw'))||60;
   for(let k=0;k<12&&w>36&&over();k++){w-=3;f.style.setProperty('--cw',w+'px');f.style.rowGap='8px'}}
+/* своя рамка и своё сукно: карточка в коллекции и конструктор */
+const cuOnNow=k=>{const r=CLUB&&CLUB.cu&&CLUB.cu[k];return !!(r&&r.saved&&(r.until>Date.now()||vipNow()))};
+const cuEnd=k=>{const r=CLUB&&CLUB.cu&&CLUB.cu[k];return Math.max((r&&r.until)||0,vipNow()?CLUB.vip:0)};
+const CUN={frame:'Своя рамка',cloth:'Своё сукно',board:'Своя доска'},CUE={frame:'💍',cloth:'🎱',board:'♟️'};
+function cuPrev(k,d,big){if(k=='frame')return`<i class="pv pvf${big?' cubig':''}">${av({name:myName(),photo:(me0&&me0.photo)||'',n:'',fr:'frame_custom',fd:d})}</i>`;
+  if(k=='board'){const P=BD_PAL[d.c|0]||BD_PAL[0];return`<i class="pv pvbd cuc cubd${big?' cubig':''}" style="--a:${P[0]};--b:${P[1]}"><b>${esc(d.e||'')}</b>${d.t?`<small>${esc(d.t)}</small>`:''}</i>`}
+  const C=CLOTHS[CU_CL[d.c|0]]||CLOTHS.cloth_blue;return`<i class="pv pvc cuc${big?' cubig':''}" style="--t:${C.t};--l:rgb(${C.l1})"><b>${esc(d.e||'')}</b>${d.t?`<small>${esc(d.t)}</small>`:''}</i>`}
+function cuCell(k){const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),eq=on&&CLUB.eq[k]===CUID[k],d=r||(k=='frame'?CF_DEF:k=='board'?BD_DEF:CL_DEF),P=(CLUB.cuP||{})[k]||150;
+  const act=vipNow()&&!saved?`<button class="btn sm cbgold" onclick="showCU('${k}')">👑 Создать</button>`:on?(eq?'<span class="cs">✓ Выбрано</span>':`<button class="btn sm" onclick="cEquip('${CUID[k]}')">Выбрать</button>`)
+    :`<button class="btn sm cbgold" onclick="showCU('${k}')">${r&&r.until?'Продлить':'Создать'} · ${P} ⭐</button>`;
+  const sub=on?(vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 VIP до ':'до ')+cbDate(cuEnd(k)):vipNow()?'входит в ваш VIP':k=='frame'?'цвета, движение, эмодзи':k=='board'?'шахматы, шашки, нарды':'цвет, эмблема, надпись';
+  return`<div class="ci leg cbc ${eq?'on':''}"><span class="cbpw">${cuPrev(k,d)}${on&&saved?`<button class="cbed" onclick="showCU('${k}')" aria-label="Изменить">✏️</button>`:''}</span><div class="cn">${CUN[k]}</div>${act}<small class="cbs">${sub}</small><small class="cbs cbinf">✏️ меняйте сколько угодно</small></div>`}
+let CUD=null,CUK='';
+function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),can=on||vipNow(),F=k=='frame'?['c','an','e']:['c','e','t'];
+  if(!CUD||CUK!=k){CUK=k;const b=r||(k=='frame'?CF_DEF:k=='board'?BD_DEF:CL_DEF);CUD={};for(const f of F)CUD[f]=b[f]==null?(f=='e'||f=='t'?'':0):b[f]}
+  const d=CUD,P=(CLUB.cuP||{})[k]||150,D=CLUB.cuD||30,same=saved&&F.every(f=>String(r[f]==null?'':r[f])==String(d[f]==null?'':d[f]));
+  const st0=on&&saved?`${vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 Входит в VIP до':'Действует до'} <b>${cbDate(cuEnd(k))}</b>${CLUB.eq[k]===CUID[k]?' · надета':''}`:vipNow()?'👑 Входит в ваш VIP: соберите и сохраните':r&&r.until?'Срок закончился. Продлите, и всё вернётся':`${P} ⭐ на ${D} дней. ${k=='frame'?'Её видят все во всех играх и рейтингах':k=='board'?'Шахматы, шашки и нарды. Её видят оба игрока: на стол идёт самая дорогая доска':'Его видят оба игрока за бильярдным столом: на стол идёт самое дорогое сукно'}`;
+  const btns=[];
+  if(!can)btns.push(`<button class="btn cbgold" onclick="cuBuy()">${r&&r.until?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>`,`<button class="btn ghost sm" onclick="showVip()">👑 Или VIP за ${CLUB.vipP||200} ⭐: всё сразу</button>`);
+  else{btns.push(same?'<button class="btn ghost" disabled>Изменений нет</button>':'<button class="btn" onclick="cuSave()">💾 Сохранить</button>');
+    if(saved&&CLUB.eq[k]!==CUID[k])btns.push(`<button class="btn ghost" onclick="cEquip('${CUID[k]}').then(()=>showCU('${k}'))">Надеть</button>`);
+    btns.push(vipNow()?`<button class="btn ghost sm" onclick="showVip()">👑 Входит в VIP до ${cbDate(CLUB.vip)}</button>`:`<button class="btn ghost sm" onclick="cuBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
+  const emo=`<label class="cbl">${k=='frame'?'Значок':'Эмблема'}</label><div class="cbem">${CB_EM.map(x=>`<button class="${d.e==x?'on':''}" onclick="cuPick('e','${x}')">${x}</button>`).join('')}<button class="${d.e?'':'on'}" onclick="cuPick('e','')" title="Без значка">∅</button></div><input class="cbin cbe2" maxlength="16" placeholder="или свой эмодзи" value="${CB_EM.includes(d.e)?'':esc(d.e)}" oninput="cuEmo(this)">`;
+  const body=k=='frame'?`<label class="cbl">Цвета кольца</label><div class="cbsws">${CF_PAL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:conic-gradient(${x.slice(0,4).join(',')},${x[0]})" title="${x[4]}" aria-label="${x[4]}" onclick="cuPick('c',${i})"></button>`).join('')}</div>
+     <label class="cbl">Движение</label><div class="tabs cbpt">${CF_AN.map((x,i)=>`<button class="${d.an==i?'on':''}" onclick="cuPick('an',${i})">${x[1]}</button>`).join('')}</div>${emo}`
+    :`<label class="cbl">${k=='board'?'Цвета клеток':'Цвет сукна'}</label><div class="cbsws">${k=='board'?BD_PAL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:linear-gradient(135deg,${x[0]} 50%,${x[1]} 50%)" title="${x[3]}" aria-label="${x[3]}" onclick="cuPick('c',${i})"></button>`).join(''):CU_CL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:${CLOTHS[x].t}" onclick="cuPick('c',${i})"></button>`).join('')}</div>${emo}
+     <label class="cbl">${k=='board'?'Надпись на доске':'Надпись в центре стола'} <small id="cun"></small></label><input id="cut" class="cbin" maxlength="40" placeholder="Имя, ник или пусто" value="${esc(d.t||'')}" oninput="cuText(this)">`;
+  $('#pm').innerHTML=`<div class="pc clubm cbw" onclick="event.stopPropagation()"><h3>${CUE[k]} ${CUN[k]}</h3><div class="msub">${st0}</div>
+   <div class="cbpv" id="cupv">${cuPrev(k,d,1)}</div>${body}
+   <div class="msub">Менять можно сколько угодно. Без мата, оскорблений и рекламы: это видят другие игроки</div>
+   <div class="cbact">${btns.join('')}<button class="btn ghost sm" onclick="CUD=null;showColl('${k}')">← Коллекция</button></div></div>`;
+  $('#pm').hidden=false;const n=$('#cun');if(n)n.textContent=`${[...(d.t||'')].length}/12`}
+function cuPick(f,v){CUD[f]=v;hap('light');showCU(CUK)}
+function cuText(el){let v=[...el.value];if(v.length>12){v=v.slice(0,12);el.value=v.join('')}CUD.t=el.value;const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1);const n=$('#cun');if(n)n.textContent=`${[...CUD.t].length}/12`}
+function cuEmo(el){const v=el.value.trim();if(!v)return;const seg=typeof Intl!='undefined'&&Intl.Segmenter?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(v)].map(x=>x.segment):[...v];CUD.e=seg[seg.length-1];el.value=CUD.e;document.querySelectorAll('.cbem button').forEach(b=>b.classList.remove('on'));const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1)}
+async function cuSave(){try{const r=await clubPost({a:'cu_set',k:CUK,cd:CUD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast(CUE[CUK]+' '+{frame:'Рамка обновлена',cloth:'Сукно обновлено',board:'Доска обновлена'}[CUK]);showCU(CUK)}catch(e){toast('Сервер не ответил')}}
+async function cuBuy(){const k=CUK;let r;try{r=await clubPost({a:'cu_buy',k,cd:CUD})}catch(e){r={err:'Сервер не ответил'}}
+  if(!r||r.err)return toast((r&&r.err)||'Не получилось открыть оплату');
+  if(r.free){if(r.me)setClub(r.me);hap('heavy');ctoast('👑 '+CUN[k]+(k=='cloth'?' выдано бесплатно':' выдана бесплатно'));return showCU(k)}
+  if(!(tg&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
+  const before=((CLUB.cu||{})[k]||{}).until||0;
+  tg.openInvoice(r.link,s2=>{if(s2==='paid')cuWait(k,before);else if(s2==='failed')toast('Оплата не прошла, звёзды не списаны')})}
+async function cuWait(k,before){toast('⏳ Оплата прошла, подтверждаем…');
+  for(let i=0;i<12;i++){await new Promise(r=>setTimeout(r,i?2000:1200));try{const r=await clubPost({a:'me'});if(r&&r.me)setClub(r.me)}catch(e){}
+    const u=((CLUB.cu||{})[k]||{}).until||0;if(u>before){hap('heavy');snd('win');ctoast(`${CUE[k]} ${CUN[k]} до ${cbDate(u)}`);CUD=null;if(!$('#pm').hidden)showCU(k);return}}
+  toast('Оплата прошла, но предмет ещё не появился. Если через минуту его не будет, напишите /paysupport в боте')}
 /* VIP: все платные возможности на 30 дней */
 function showVip(){if(!CLUB)return clubNA();const on=vipNow(),P=CLUB.vipP||200,D=CLUB.vipD||30;
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><div class="dbig">👑</div><h3>VIP</h3>
   ${on?`<div class="vipst">✅ VIP действует до <b>${cbDate(CLUB.vip)}</b></div>`:`<div class="msub">${P} ⭐ на ${D} дней. Всё платное в игре одной покупкой</div>`}
   <ul class="vipl">
    <li><b>⭐</b><span>Все ваши комнаты со звездой<small>По одной комнате в каждой из 11 игр: свободное название, золотая карточка вверху списка, рейтинг комнаты</small></span></li>
-   <li><b>🎴</b><span>Своя рубашка<small>Надпись, эмблема и цвета, менять сколько угодно. Её видят все за столом в дураке</small></span></li>
+   <li><b>🎴</b><span>Своя рубашка, рамка, сукно и доска<small>Рубашка в дураке, рамка у аватарки во всех играх, сукно в бильярде, доска в шахматах, шашках и нардах. Менять сколько угодно</small></span></li>
    <li><b>👑</b><span>Значок VIP рядом с именем<small>За столом во всех играх, в рейтингах, в лиге и у друзей</small></span></li>
    <li><b>🎁</b><span>Награда дня ×2<small>За серию входов фишек вдвое больше</small></span></li>
   </ul>
   <button class="btn cbgold" id="vipgo" onclick="vipBuy()">${on?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>
-  ${on&&!cbHas()?'<button class="btn ghost" onclick="showCB()" style="margin-top:8px">🎴 Создать свою рубашку</button>':''}
+  ${on?`<div class="vipg"><button class="btn ghost" onclick="showCB()">🎴 Рубашка</button><button class="btn ghost" onclick="showCU('frame')">💍 Рамка</button><button class="btn ghost" onclick="showCU('cloth')">🎱 Сукно</button><button class="btn ghost" onclick="showCU('board')">♟️ Доска</button></div>`:''}
   ${on?`<button class="btn ghost" onclick="showRooms('')" style="margin-top:8px">🚪 Мои комнаты</button>`:''}
   <div class="msub" style="margin-top:10px">Продление добавляет ${D} дней к текущему сроку. То, что вы купили отдельно, никуда не пропадёт. Когда VIP закончится, комнаты ещё сутки останутся на месте, а рисунок рубашки сохранится. Условия: /terms в боте</div>
   <button class="btn ghost" onclick="$('#pm').hidden=true" style="margin-top:6px">Закрыть</button></div>`;$('#pm').hidden=false}
@@ -2075,7 +2138,7 @@ function deckHTML(){const n=st.deck,T=st.tc;
   return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
     :`<div class="deck emp" id="deckpile" title="Колода пуста"><span class="trs">${suitIcon(T.s,18)}<small>козырь</small></span><i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:0"></i><b class="dn">0</b></div>`}
 /*ENDCARDS*/
-const av=p=>`<div class="av${p.fr?' fr-'+esc(p.fr):''}" style="background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
+const av=p=>`<div class="av${frK(p.fr,p.fd)?' fr-'+esc(frK(p.fr,p.fd)):''}" style="background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
 const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n,p.back,p.bd)}${av(p)}<div><div class="nm">${esc(p.name)}${me?' (вы)':''}</div><div class="role">${p.left?'🚪 покинул игру':p.off?`📵 нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?'✅ без карт':j==st.att?'⚔️ ходит':j==st.def?'🛡 отбивается':p.bot?'🤖 бот':'&nbsp;'}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
 
 function entry(){
@@ -2100,7 +2163,7 @@ function conn(){
   ws.onmessage=e=>{const m=JSON.parse(e.data);
     if(m.ev=='pwreq')return pwAsk(m);if(m.err){alert(m.err);cur=null;ws.close();if($('#mmv'))entry();return}
     if(m.ev=='stations'){stations=m.list.filter(x=>x.url);return}if(m.ev=='mm')return mmView(m);if(m.ev=='matched'){cur={room:m.room,name:cur.name,game:cur.game};mmDone();return}if(m.ev=='club')return clubEv(m);if(m.ev=='callres')return callRes(m);if(m.ev=='rematch')return rematchRes(m);if(m.ev=='react')return float(m);
-    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;if(m.players)m.players.forEach(p=>{if(p&&p.vip&&p.name&&p.name.indexOf('👑')!==0)p.name='👑 '+p.name});st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();exitSync();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
+    if(m.ev=='shot')return blOnShot(m);if(m.ev=='roll')return bwOnRoll(m);if(m.ev=='eycatch')return eyOnCatch(m);if(m.ev=='eymiss')return eyOnMiss(m);if(m.ev=='afk')return afkEv(m);if(m.ev&&m.ev[0]=='c'&&m.ev[1]=='r')return crEv(m);$('#app').classList.remove('ent');homeHide();chAt=Date.now();selT=null;if(m.players)m.players.forEach(p=>{if(!p)return;if(p.vip&&p.name&&p.name.indexOf('👑')!==0)p.name='👑 '+p.name;if(p.fr==='frame_custom')p.fr=frK(p.fr,p.fd)});st=m;idleAt=st.idle?Date.now()-st.idle.ms:0;draw();exitSync();chatRender();syncRadio();if(radioOpen)renderRadio();if(st.daily&&st.daily.res&&!dlyShown){dlyShown=true;const dd=st.daily;setTimeout(()=>dlyResPop(dd),1800)}};
   ws.onclose=()=>{if(cur){$('#net').hidden=false;setTimeout(conn,1500)}};
 }
 // кнопка «Выйти» поверх любого стола: видна, пока мы за столом или в лобби комнаты
@@ -2317,14 +2380,14 @@ function ckLobby(a){const P=st.players,me=st.you;ckV=null;ckPrev=null;ckOvKey=''
 function drawCheckers(a){if(st.status=='lobby'){ckLobby(a);return}ckPrev=ckV;ckV=st;ckV.at=Date.now();if(!ckPrev||ckPrev.seq!==st.seq)ckSel=null;ckRender(true)}
 function ckPanel(j,s){const p=s.players[j];if(!p)return'';const on=s.status=='play'&&s.turn==p.col,mine=j==s.you,cap=s.caps?s.caps[p.col]||0:0;
   return`<div class="ckpl ${on?'on':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="ckpi"><b>${esc(p.name)}${mine?' (вы)':''}</b><small>${p.col=='w'?'белые':'чёрные'}${p.prof?' · '+rankOf(p.prof.rating).n+' '+p.prof.rating:p.bot?' · компьютер':''}</small></div><span class="ckcap">${cap?`<span class="ckst">${[...Array(Math.min(cap,12))].map(()=>ckPiece(p.col=='w'?'b':'w')).join('')}</span><b>${cap}</b>`:''}</span>${on?'<em class="cktm"></em>':''}</div>`}
-function ckRender(fresh){const a=$('#app'),s=ckV;if(!s)return;const me=s.you,opp=1-me,flip=s.col=='b',myTurn=s.status=='play'&&s.turn==s.col&&!s.players[me].left;
+function ckRender(fresh){bdApply();const a=$('#app'),s=ckV;if(!s)return;const me=s.you,opp=1-me,flip=s.col=='b',myTurn=s.status=='play'&&s.turn==s.col&&!s.players[me].left;
   const mv=myTurn?s.moves:[],from=new Set(mv.map(m=>m.p[0])),capMode=mv.some(m=>m.c.length),dests=ckSel!=null?mv.filter(m=>m.p[0]==ckSel).map(m=>m.p[m.p.length-1]):[],L=s.last;
   let sq='';for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=flip?7-y:y,c=flip?7-x:x,i=r*8+c,dark=(r+c)%2==1;
     sq+=`<div class="cks ${dark?'d':'l'}${L&&L.path.includes(i)?' cklm':''}${ckSel==i?' cksel':''}${dests.includes(i)?' ckto':''}${myTurn&&capMode&&from.has(i)?' ckmust':''}" ${dark?`onclick="ckTap(${i})"`:''}></div>`}
   let pcs='';s.b.forEach((p,i)=>{if(!p)return;const [x,y]=ckXY(i,flip);pcs+=`<div class="ckpw${myTurn&&from.has(i)?' can':''}" data-sq="${i}" style="left:${x*12.5}%;top:${y*12.5}%">${ckPiece(p)}</div>`});
   const unread=chatOpen?0:s.logN-logSeen;
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico ck3b" onclick="ckToggle3d()" aria-label="Вид доски">${ck3d?'2D':'3D'}</button><button class="ico" onclick="ckQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
-  <div class="ckmid">${ckPanel(opp,s)}<div class="ckwrap"><div class="ckb${ck3d?' d3':''}" id="ckb"><div class="ckco f">${[...Array(8)].map((_,x)=>`<i>${'abcdefgh'[flip?7-x:x]}</i>`).join('')}</div><div class="ckco r">${[...Array(8)].map((_,y)=>`<i>${flip?y+1:8-y}</i>`).join('')}</div><div class="ckg">${sq}</div><div class="ckl" id="ckl">${pcs}</div></div></div>${ckPanel(me,s)}
+  <div class="ckmid">${ckPanel(opp,s)}<div class="ckwrap"><div class="ckb${ck3d?' d3':''}" id="ckb"><div class="ckco f">${[...Array(8)].map((_,x)=>`<i>${'abcdefgh'[flip?7-x:x]}</i>`).join('')}</div><div class="ckco r">${[...Array(8)].map((_,y)=>`<i>${flip?y+1:8-y}</i>`).join('')}</div><div class="ckg">${sq}${bdMark()}</div><div class="ckl" id="ckl">${pcs}</div></div></div>${ckPanel(me,s)}
   <div class="ckmsg" id="ckmsg"></div></div><div id="ckov"></div>`;
   if(fresh&&L&&ckPrev&&ckPrev.seq!==s.seq&&flipOK())ckAnim(L,flip);
   ckLoop();if(!ckIv)ckIv=setInterval(ckLoop,250);
@@ -2478,7 +2541,7 @@ function nrPanel(j,s){const p=s.players[j];if(!p)return'';const on=s.status=='pl
 // последние ходы: на своём ходу видны ходы соперника, на чужом — что он делает сейчас
 function nrLast(s){const L=[];const add=(c,path)=>(path||[]).forEach(m=>{L.push(nrMine(s,c,m.p));if(m.q<24)L.push(nrMine(s,c,m.q))});
   if(s.turn==s.col){if(s.prev&&s.prev.c!=s.col)add(s.prev.c,s.prev.path)}else add(s.turn,s.cur);return new Set(L)}
-function nrRender(fresh){const a=$('#app'),s=nrV;if(!s)return;const me=s.you,opp=1-me,myTurn=s.status=='play'&&s.turn==s.col&&!s.players[me].left;
+function nrRender(fresh){bdApply();const a=$('#app'),s=nrV;if(!s)return;const me=s.you,opp=1-me,myTurn=s.status=='play'&&s.turn==s.col&&!s.players[me].left;
   const steps=myTurn?s.steps:[],src=new Set(steps.map(x=>x.p)),dst=nrSel!=null?steps.filter(x=>x.p==nrSel):[],last=nrLast(s);
   let svg='';for(let p=0;p<24;p++){const y=nrRowY(p),R=p<12,x0=R?618:22,x1=R?618-NR_TL:22+NR_TL,c=(p<12?p:p-12)%2,h=NR_PH/2-3;
     svg+=`<path class="nrtri${last.has(p)?' lm':''}" fill="url(#nr${c?'r':'w'}${R?'R':'L'})" d="M${x0} ${y-h}L${x1} ${y}L${x0} ${y+h}Z"/><path d="M${x0} ${y-h*.55}L${R?x1+40:x1-40} ${y}L${x0} ${y+h*.55}" fill="none" stroke="${c?'#ff9aa8':'#fff'}" stroke-opacity=".16" stroke-width="2"/>`}
@@ -2492,7 +2555,7 @@ function nrRender(fresh){const a=$('#app'),s=nrV;if(!s)return;const me=s.you,opp
   const dice=all.map(d=>{const k=have.indexOf(d);if(k>=0){have.splice(k,1);return nrDie(d,dbl?'sm':'')}return nrDie(d,'used'+(dbl?' sm':''))}).join('');
   const unread=chatOpen?0:s.logN-logSeen;
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico" onclick="nrQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
-  ${nrPanel(opp,s)}<div class="nrwrap"><div class="nrb ${s.turn==s.col?'my':'op'}" id="nrb"><svg viewBox="0 0 640 1000" preserveAspectRatio="none">${NR_DEFS}${NR_BOARD}${svg}</svg>
+  ${nrPanel(opp,s)}<div class="nrwrap"><div class="nrb ${s.turn==s.col?'my':'op'}" id="nrb"><svg viewBox="0 0 640 1000" preserveAspectRatio="none">${NR_DEFS}${NR_BOARD}${bdNr()}${svg}</svg>
     ${tray(offOp,s.col=='w'?'b':'w','op')}${tray(offMe,s.col,'me')}<div class="nrl" id="nrl">${pcs}${marks}</div>${hits}<div class="nrdice${s.pass?' pass':''}" id="nrdice">${dice}</div></div></div>${nrPanel(me,s)}
   <div class="nrmsg" id="nrmsg"></div><div id="nrov"></div>`;
   if(fresh&&nrPrev&&nrPrev.status=='play'){const rolled=nrPrev.roll&&s.roll&&(nrPrev.turn!==s.turn||nrPrev.roll.join()!==s.roll.join());if(rolled){const d=$('#nrdice');if(d){d.classList.add(s.turn==s.col?'rme':'rop');snd('nrdice',0,.8)}}nrAnim(s)}
@@ -2772,10 +2835,10 @@ const bwBalls=()=>{const own=new Set((CLUB&&CLUB.own)||[]);return BWL.BALLS.map(
 const clubPost=b=>fetch('/api/club',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({d:(tg&&tg.initData)||'',uid,name:myName(),...b})}).then(r=>r.json());
 async function loadClub(){try{const r=await clubPost({a:'get',sp:SP});if(!r||r.err||!r.me)return;CAT=r.cat||[];WEEK=r.week;ACHL=r.ach||[];ACHP=r.achp||{};DLY=r.dly||null;ARENA=r.arena||null;setClub(r.me);if(r.onl)onlShow({all:r.onl});
   if(r.daily)dailyPop(r.daily);else wresPop();(r.daily&&r.daily.ach||[]).forEach(t=>ctoast(t.t,t.chips,t.ach))}catch(e){}}
-function setClub(me){if(!me)return;CLUB=me;applySkins();clubBar();const a=$('#me .av');if(a)a.className='av'+(me.eq.frame?' fr-'+me.eq.frame:'')}
+function setClub(me){if(!me)return;CLUB=me;applySkins();clubBar();const a=$('#me .av'),f=frK(me.eq.frame,myCF());if(a)a.className='av'+(f?' fr-'+f:'')}
 function setBack(id){const cu=id===CBID&&CLUB&&CLUB.cb&&CLUB.cb.until>Date.now();if(!cu)id=BACKS[id]?id:'back_red';const key=cu?cbKey(CLUB.cb):id;if(key==backCur)return;backCur=key;let el=$('#cbk');if(!el){el=document.createElement('style');el.id='cbk';document.head.appendChild(el)}
   el.textContent=`.cback{background-image:url("${cu?cbUri(CLUB.cb):'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(backSVG(BACKS[id]))}")}`}
-function applySkins(){const e=(CLUB&&CLUB.eq)||{};setBack(e.back);const B=BOARDS[e.board]||BOARDS.board_ice;document.body.style.setProperty('--sql',B[0]);document.body.style.setProperty('--sqd',B[1]);
+function applySkins(){const e=(CLUB&&CLUB.eq)||{};setBack(e.back);bdApply();
   const c=CLOTHS[e.cloth]||CLOTHS.cloth_blue;if(c!==BLC){BLC=c;try{blDirty=1}catch(x){}}}
 function clubBarOld(){const el=$('#clubbar');if(!el||!CLUB)return;const q=CLUB.q.list,dn=q.filter(x=>x.done).length,w=WEEK&&WEEK.me;
   el.innerHTML=`<button class="cb" onclick="showColl()" aria-label="Фишки и коллекция">${CHIP}<b>${CLUB.chips}</b></button><button class="cb" onclick="showQuests()" aria-label="Серия входов">🔥<b>${CLUB.streak}</b><small>${plur(CLUB.streak,'день','дня','дней')}</small></button><button class="cb" onclick="showQuests()" aria-label="Задания дня">📋<b>${dn}/${q.length}</b></button><button class="cb" onclick="showTop('week')" aria-label="Турнир недели">🏆<b>${w?w.place:'–'}</b><small>${w?'место':'неделя'}</small></button>`;
@@ -2837,18 +2900,45 @@ function inviteFriend(){openShare(INVITES[chGame]+(U?'?startapp=-u'+U.id:''),'З
 async function setMute(on){try{const r=await clubPost({a:'mute',on});if(r.me)setClub(r.me);toast(on?'🔕 Бот больше не будет присылать напоминания':'🔔 Напоминания включены')}catch(e){}}
 // ---- коллекция ----
 const KINDS=[['back','Рубашки'],['board','Доски'],['cloth','Сукно'],['ball','Шары'],['tile','Карточки'],['frame','Рамки']];
-const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех. Надпись, эмблему и цвета своей рубашки можно менять сколько угодно, пока она оплачена',board:'Цвета шахматной доски видны вам',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
+const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех. Надпись, эмблему и цвета своей рубашки можно менять сколько угодно, пока она оплачена',board:'Доску стола видят оба игрока: на стол идёт самая дорогая доска. Своя доска за звёзды работает в шахматах, шашках и нардах',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
 const CGN3={durak:'дураке',chess:'шахматах',billiards:'бильярде',bowling:'боулинге',mafia:'мафии',eye:'«Зорком глазе»',rainbow:'«Радуге»',checkers:'шашках',sea:'морском бою',nardy:'нардах',croc:'«Крокодиле»'};
 let collK='';
 function reqText(it){return it.rank?`рейтинг ${it.rank} в ${CGN3[it.game]}`:it.streak?`${it.streak} дней подряд`:it.refs?`${it.refs} друга в клубе`:it.champ?'тройка турнира недели':''}
 // тематические рамки: стили собираются из таблицы (кольцо, значок в правом верхнем углу, анимация)
 const FRX={frame_cat:[["#ffb3c7","#fff4f7","#ffc9a8"],'🐱'],frame_dog:[["#c08a54","#f3d9b1","#8a5a2b"],'🐶'],frame_fox:[["#ff7a1a","#ffe0c2","#e0561b"],'🦊'],frame_owl:[["#8d6e63","#efe3dc","#5d4037"],'🦉'],frame_panda:[["#ffffff","#1d1d1d","#ffffff","#1d1d1d"],'🐼'],frame_shark:[["#4fc3f7","#0d47a1","#b3e5fc"],'🦈'],frame_tiger:[["#ff9800","#1a1a1a","#ffb74d","#1a1a1a","#ff9800","#1a1a1a"],'🐯'],frame_unicorn:[["#ff9ff3","#feca57","#48dbfb","#a29bfe"],'🦄','hue'],frame_moon:[["#eceff1","#78909c","#cfd8dc"],'🌙'],frame_saturn:[["#e6c07b","#8d6e63","#ffe0b2"],'🪐'],frame_rocket:[["#ff5252","#ffffff","#90caf9"],'🚀','spin'],frame_ufo:[["#76ff03","#1b5e20","#ccff90"],'🛸','pulse'],frame_galaxy:[["#5b2bff","#ff2bd6","#00d4ff"],'🌌','spin'],frame_blackhole:[["#000000","#ff6f00","#000000","#ffd54f","#7c4dff"],'☄️','orbit'],frame_vibe:[["#a18cd1","#fbc2eb","#8fd3f4"],'✨','hue'],frame_y2k:[["#e0e0e0","#ff6ad5","#c0c0c0","#88ffff"],'💿'],frame_retro:[["#ff6ec7","#7873f5","#ffb86c"],'🌴'],frame_gamer:[["#00e676","#2979ff","#ff1744"],'🎮','spin'],frame_cyber:[["#fcee0a","#00f0ff","#ff003c"],'🤖','pulse'],frame_holo:[["#ff9a9e","#fad0c4","#a1c4fd","#c2e9fb","#d4fc79"],'💠','spin'],frame_kek:[["#ffd600","#fff59d","#ffab00"],'😂'],frame_cringe:[["#b2ff59","#ff80ab"],'😬'],frame_skull:[["#ffffff","#212121"],'💀'],frame_chill:[["#00bcd4","#ffeb3b"],'😎'],frame_based:[["#ff1744","#ffffff"],'💯','pulse'],frame_clown:[["#ff1744","#2979ff","#ffea00","#00e676"],'🤡','spin'],frame_sigma:[["#9e9e9e","#424242","#e0e0e0"],'🗿'],frame_forest:[["#2e7d32","#a5d6a7","#1b5e20"],'🌲'],frame_sunflower:[["#ffd600","#6d4c41"],'🌻'],frame_cactus:[["#7cb342","#f8bbd0"],'🌵'],frame_sakura:[["#ffc1e3","#ffffff","#f48fb1"],'🌸'],frame_ocean:[["#0288d1","#80deea","#01579b"],'🌊'],frame_autumn:[["#e65100","#ffb300","#bf360c"],'🍁'],frame_aurora:[["#00e676","#18ffff","#d500f9"],'🌠','hue'],frame_chem:[["#f9e04b","#2e7d32","#f9e04b","#1b5e20"],'⚗️'],frame_crystal:[["#4fc3f7","#e1f5fe","#0091ea"],'💎','pulse'],frame_north:[["#e3f2fd","#90a4ae","#263238"],'❄️'],frame_kingdom:[["#ffd54f","#5d4037","#b0bec5"],'⚔️'],frame_dragon:[["#b71c1c","#ff6f00","#212121"],'🐉','fire'],frame_survivor:[["#795548","#a1887f","#33691e"],'🏹'],frame_zombie:[["#556b2f","#8b0000","#3e2723"],'🧟','pulse'],frame_musclecar:[["#ff6d00","#111111","#ff6d00","#111111","#ffab40"],'🚘'],frame_drift:[["#b0bec5","#ff4081","#eceff1","#ff4081"],'💨','spin'],frame_sportcar:[["#d50000","#ff8a80","#212121"],'🏎️','pulse'],frame_nightrace:[["#7c4dff","#00e5ff","#0a0a1a","#ff00e5"],'🌃','hue'],frame_supercar:[["#ffd600","#111111","#ffea00","#111111"],'🏎️','spin'],frame_electro:[["#e0f7fa","#00b8d4","#ffffff","#00e5ff"],'⚡','pulse'],frame_racer:[["#ffffff","#000000","#ffffff","#000000","#ffffff","#000000","#ffffff","#000000","#ffffff","#000000"],'🏁','spin'],frame_lion:[["#ffb300","#fff3c4","#e65100","#ffd54f"],'🦁','orbit'],frame_ai:[["#00e5ff","#7c4dff","#00e5ff","#ff4081"],'🧠','orbit'],frame_memelord:[["#ff1744","#ffea00","#00e676","#2979ff","#d500f9"],'🗿','orbit'],frame_volcano:[["#ff3d00","#212121","#ffab00","#212121"],'🔥','orbit'],frame_icedragon:[["#e1f5fe","#29b6f6","#0d47a1","#b3e5fc"],'🐉','orbit'],frame_hypercar:[["#1e88e5","#0a0a0a","#64b5f6","#0d47a1","#0a0a0a"],'🏎️','drive']};
-(()=>{let s='';for(const[id,[c,e,a]]of Object.entries(FRX)){
+function frRule(id,c,e,a){let s='';
   if(a=='orbit'||a=='drive'){   // легендарная: толстое светящееся кольцо крутится, значок летает по кругу (машина едет по кругу)
-   s+=`.av.fr-${id}::before{inset:-8px;padding:4px;background:conic-gradient(${c.join(',')},${c[0]});filter:drop-shadow(0 0 3px ${c[0]}) drop-shadow(0 0 8px ${c[2]||c[0]});animation:frsp 3s linear infinite}.av.fr-${id}::after{content:'${e}';position:absolute;top:50%;left:50%;font-size:.95em;line-height:1;filter:drop-shadow(0 0 4px ${c[0]});pointer-events:none;animation:${a=='drive'?'frdrv 2.6s':'frorb 4s'} linear infinite}`;continue}
+   s+=`.av.fr-${id}::before{inset:-8px;padding:4px;background:conic-gradient(${c.join(',')},${c[0]});filter:drop-shadow(0 0 3px ${c[0]}) drop-shadow(0 0 8px ${c[2]||c[0]});animation:frsp 3s linear infinite}.av.fr-${id}::after{content:'${e}';position:absolute;top:50%;left:50%;font-size:.95em;line-height:1;filter:drop-shadow(0 0 4px ${c[0]});pointer-events:none;animation:${a=='drive'?'frdrv 2.6s':'frorb 4s'} linear infinite}`;return s}
   const an=a=='spin'?'animation:frsp 6s linear infinite':a=='hue'?'animation:frhue 5s linear infinite':a=='pulse'?`--g:${c[0]};animation:frpu 1.3s ease-in-out infinite alternate`:a=='fire'?'animation:frs 1.6s ease-in-out infinite alternate':a=='siren'?'animation:frsp 1.1s linear infinite':'';
-  s+=`.fr-${id}::before{background:conic-gradient(${c.join(',')},${c[0]});${an}}.fr-${id}::after{content:'${e}';position:absolute;top:-.55em;right:-.6em;font-size:.95em;line-height:1;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}`}
-  const st=document.createElement('style');st.textContent=s;document.head.appendChild(st)})();
+  s+=`.fr-${id}::before{background:conic-gradient(${c.join(',')},${c[0]});${an}}.fr-${id}::after{content:'${e}';position:absolute;top:-.55em;right:-.6em;font-size:.95em;line-height:1;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}`;return s}
+(()=>{let s='';for(const[id,[c,e,a]]of Object.entries(FRX))s+=frRule(id,c,e,a);const st=document.createElement('style');st.textContent=s;document.head.appendChild(st)})();
+/* своя рамка: класс под каждый рисунок, создаётся по требованию */
+const CF_PAL=[['#ffd54a','#ff9f1a','#fff3c4','#ff6d00','Золото'],['#ff1744','#ff8a80','#d50000','#ff5252','Рубин'],['#00e5ff','#2979ff','#00b0ff','#82b1ff','Лёд'],['#00e676','#1de9b6','#64dd17','#b9f6ca','Изумруд'],['#d500f9','#7c4dff','#ea80fc','#651fff','Аметист'],['#ff4081','#ffd54a','#00e5ff','#76ff03','Радуга'],['#ff3d00','#ffb300','#ff6d00','#ffd54f','Огонь'],['#3ee6ff','#ff4fb0','#8b5cf6','#3ee6ff','Неон'],['#eceff1','#90a4ae','#ffffff','#cfd8dc','Платина'],['#212121','#ffd54a','#424242','#ffca28','Чёрное золото'],['#ff80ab','#f8bbd0','#ff4081','#fce4ec','Сакура'],['#1de9b6','#00b8d4','#64ffda','#18ffff','Мята']];
+const CF_AN=[['orbit','Значок по кругу'],['spin','Вращение'],['hue','Перелив'],['pulse','Пульс'],['still','Без движения']];
+const CF_DEF={c:0,an:0,e:'⭐'},CL_DEF={c:1,e:'🎱',t:''},BD_DEF={c:1,e:'♟️',t:''},CUID={frame:'frame_custom',cloth:'cloth_custom',board:'board_custom'};
+const CU_CL=['cloth_blue','cloth_green','cloth_wine','cloth_graphite','cloth_violet','cloth_olive','cloth_red','cloth_orange','cloth_teal','cloth_pink','cloth_ice','cloth_black'];
+const cfDone=new Set();let cfSt=null;
+/* своя доска: светлые клетки, тёмные клетки, глубокий цвет поля нард */
+const BD_PAL=[['#e6ebf0','#7389a3','#2f4a6b','Лёд'],['#ecd3a8','#a06c3f','#4a2610','Орех'],['#dcefe3','#2e7d5b','#0f4436','Малахит'],['#a9b4cf','#3a4466','#161c36','Ночь'],['#eeeed2','#769656','#2f4a20','Турнир'],['#ffe5d9','#e07a5f','#6e2a18','Коралл'],['#efe7ff','#8e7cc3','#33285e','Лаванда'],['#d9f3ff','#2a7fb8','#0b3554','Океан'],['#ffe0e6','#b0304a','#4a0d19','Вишня'],['#f4f4f4','#8a8f98','#2a2e35','Мрамор'],['#fff1b8','#b8860b','#4a3300','Золото'],['#3ee6ff','#ff4fb0','#120326','Неон']];
+const hexMix=(a,b,t)=>{const p=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const bdOwn=()=>{const r=CLUB&&CLUB.cu&&CLUB.cu.board;return CLUB&&CLUB.eq.board==='board_custom'&&r&&r.saved&&(r.until>Date.now()||vipNow())?r:null};
+function bdEff(){const g=st&&st.game,t=(g=='chess'||g=='checkers'||g=='nardy')&&st.tbd;
+  if(t){if(t.id==='board_custom'&&t.cd)return{c:BD_PAL[t.cd.c|0]||BD_PAL[0],d:t.cd};const B=BOARDS[t.id];if(B)return{c:B,d:null}}
+  const r=bdOwn();if(r)return{c:BD_PAL[r.c|0]||BD_PAL[0],d:r};return{c:BOARDS[CLUB&&CLUB.eq&&CLUB.eq.board]||BOARDS.board_ice,d:null}}
+let bdKey='';
+function bdApply(){const E=bdEff(),B=E.c;document.body.style.setProperty('--sql',B[0]);document.body.style.setProperty('--sqd',B[1]);
+  const k=E.d?B.join():'';if(k===bdKey)return;bdKey=k;let el=$('#bdcu');if(!el){el=document.createElement('style');el.id='bdcu';document.head.appendChild(el)}
+  el.textContent=E.d?`.ckg .cks.l{background-image:repeating-linear-gradient(100deg,#0000 0 6px,#0000000d 6px 8px),linear-gradient(135deg,${hexMix(B[0],'#ffffff',.15)},${B[0]})}.ckg .cks.d{background-image:radial-gradient(circle at 30% 25%,${hexMix(B[1],'#ffffff',.14)},${hexMix(B[1],'#000000',.25)} 75%)}
+#nrfeltg stop:nth-child(1){stop-color:${hexMix(B[2],'#ffffff',.16)}}#nrfeltg stop:nth-child(2){stop-color:${B[2]}}#nrfeltg stop:nth-child(3){stop-color:${hexMix(B[2],'#000000',.45)}}
+#nrwL stop:nth-child(1),#nrwR stop:nth-child(1){stop-color:${hexMix(B[0],'#000000',.15)}}#nrwL stop:nth-child(2),#nrwR stop:nth-child(2){stop-color:${hexMix(B[0],'#ffffff',.3)}}#nrwL stop:nth-child(3),#nrwR stop:nth-child(3){stop-color:${B[0]}}
+#nrrL stop:nth-child(1),#nrrR stop:nth-child(1){stop-color:${hexMix(B[1],'#000000',.3)}}#nrrL stop:nth-child(2),#nrrR stop:nth-child(2){stop-color:${hexMix(B[1],'#ffffff',.12)}}#nrrL stop:nth-child(3),#nrrR stop:nth-child(3){stop-color:${B[1]}}`:''}
+function bdMark(){const d=bdEff().d;if(!d||(!d.e&&!d.t))return'';return`<div class="bdmk" aria-hidden="true">${d.e?`<b>${esc(d.e)}</b>`:''}${d.t?`<small>${esc(d.t)}</small>`:''}</div>`}
+function bdNr(){const d=bdEff().d;if(!d||(!d.e&&!d.t))return'';const T=(y,fs,txt,w)=>`<text x="320" y="${y}" text-anchor="middle" dominant-baseline="middle" font-family="Manrope,sans-serif" font-weight="${w}" font-size="${fs}" letter-spacing="4" fill="#fff" fill-opacity=".22" pointer-events="none">${esc(txt)}</text>`;
+  return (d.e?T(265,120,d.e,400):'')+(d.t?T(735,52,d.t,800):'')}
+function cfKey(d){const c=CF_PAL[d.c|0]||CF_PAL[0],a=(CF_AN[d.an|0]||CF_AN[0])[0],e=String(d.e||'').replace(/['\\\n]/g,''),k='cf'+strHash(c[4]+a+e);
+  if(!cfDone.has(k)){cfDone.add(k);if(!cfSt){cfSt=document.createElement('style');document.head.appendChild(cfSt)}cfSt.textContent+=frRule(k,c.slice(0,4),e,a=='still'?'':a)}return k}
+const frK=(fr,fd)=>fr==='frame_custom'?(fd?cfKey(fd):''):fr;
+const myCF=()=>{const r=CLUB&&CLUB.cu&&CLUB.cu.frame;return r&&r.saved&&(r.until>Date.now()||vipNow())?r:null};
 const FRTH=[['all','Все'],['classic','Классика'],['animals','🐾 Зверьки'],['space','🚀 Космос'],['trend','✨ Тренды'],['meme','😂 Мемы'],['nature','🌿 Природа'],['series','🎬 Сериалы'],['cars','🚘 Авто'],['leg','👑 Легенды']];let frTh='all';
 function prevItem(it){const k=it.kind;
   if(k=='back')return`<i class="pv pvb" style="background-image:url(&quot;data:image/svg+xml;charset=utf-8,${encodeURIComponent(backSVG(BACKS[it.id]||BACKS.back_red))}&quot;)"></i>`;
@@ -2859,7 +2949,7 @@ function prevItem(it){const k=it.kind;
   return`<i class="pv pvf">${av({name:myName(),photo:(me0&&me0.photo)||'',n:'',fr:it.id})}</i>`}
 function showColl(k){if(!CLUB)return clubNA();collK=k||collK||({durak:'back',chess:'board',billiards:'cloth',bowling:'ball',eye:'tile',mafia:'frame',rainbow:'frame',checkers:'frame',sea:'frame',nardy:'frame',croc:'frame'})[chGame];
   const own=new Set(CLUB.own),eq=CLUB.eq;
-  const cells=(collK=='back'?cbCell():'')+CAT.filter(x=>x.kind==collK&&(collK!='frame'||frTh=='all'||(frTh=='leg'?x.leg:(x.th||'classic')==frTh))).map(it=>{const has=own.has(it.id),on=eq[it.kind]==it.id;
+  const cells=(collK=='back'?cbCell():collK=='cloth'?cuCell('cloth'):collK=='board'?cuCell('board'):collK=='frame'&&(frTh=='all'||frTh=='leg')?cuCell('frame'):'')+CAT.filter(x=>x.kind==collK&&(collK!='frame'||frTh=='all'||(frTh=='leg'?x.leg:(x.th||'classic')==frTh))).map(it=>{const has=own.has(it.id),on=eq[it.kind]==it.id;
     const act=on?(it.kind=='frame'||it.kind=='ball'?`<button class="btn ghost sm" onclick="cEquip('','${it.kind}')">Снять</button>`:'<span class="cs">✓ Выбрано</span>')
       :has?`<button class="btn sm" onclick="cEquip('${it.id}')">Выбрать</button>`
       :it.price?`<button class="btn sm ${CLUB.chips<it.price?'ghost':''}" onclick="cBuy('${it.id}')">${it.price} 🪙</button>`
@@ -2928,10 +3018,10 @@ async function showTopOld(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)t
   if(topTab=='rating')return showRating(tabs);
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
   const W=WEEK;if(!W)return;const left=Math.max(0,W.ends-Date.now()),dd=Math.floor(left/864e5),hh=Math.floor(left%864e5/36e5);
-  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
+  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Турнир недели</h3>${tabs}<div class="msub">Все пять игр клуба · до конца ${dd?dd+' дн. ':''}${hh} ч</div>
    <div class="wkpr"><span>🥇 ${W.prize[0]} 🪙</span><span>🥈 ${W.prize[1]} 🪙</span><span>🥉 ${W.prize[2]} 🪙</span><span>4–10 место: ${W.top10} 🪙</span></div>
-   <div class="top10">${W.top.length?W.top.map((u,i)=>row(u,i+1)).join(''):'<p style="text-align:center;opacity:.7">На этой неделе ещё никто не играл. Будьте первым!</p>'}${W.me&&W.me.place>W.top.length?row({n:myName(),p:W.me.p,me:1,fr:CLUB.eq.frame},W.me.place):''}</div>
+   <div class="top10">${W.top.length?W.top.map((u,i)=>row(u,i+1)).join(''):'<p style="text-align:center;opacity:.7">На этой неделе ещё никто не играл. Будьте первым!</p>'}${W.me&&W.me.place>W.top.length?row({n:myName(),p:W.me.p,me:1,fr:CLUB.eq.frame,fd:myCF()},W.me.place):''}</div>
    <div class="msub" style="margin-top:10px">${W.me?`Вы на <b>${W.me.place}</b> месте из ${W.of}. `:'Сыграйте партию, чтобы попасть в таблицу. '}Очки за партию: победа ${W.pts.win}, ничья ${W.pts.draw}, поражение ${W.pts.loss}. Тройка получает значок «Чемпион недели» и рамку с короной</div></div>`;$('#pm').hidden=false}
 function clubLine(){const C=CLUB;return`<div class="grid" style="margin-top:8px"><div><b>🏅${(C.achd||[]).length}</b>медалей</div><div><b>🏆${C.trophies||0}</b>кубков</div><div><b>${(LEAGUES_C[C.lg||0]||{}).i||''}</b>${((LEAGUES_C[C.lg||0]||{}).n||'').toLowerCase()} лига</div></div><div class="grid" style="margin-top:8px"><div><b>${C.chips}</b>фишек</div><div><b>${C.best}</b>лучшая серия</div><div><b>${C.crowns?'👑'+C.crowns:0}</b>${C.crowns?'чемпион недели':'побед в неделе'}</div></div>`}
 // ---- позвать в комнату ----
@@ -3220,7 +3310,7 @@ async function urDel(code){const x=urMap[code];if(!x||!(await askYes(`Удали
 // ---- рейтинг чатов: группы, из которых игрок открывал игры ----
 async function showChats(tabs){const pm=$('#pm');pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<p class="msub">Загружаем…</p></div>`;pm.hidden=false;
   let r=null;try{r=await clubPost({a:'chats'})}catch(e){}
-  const L=r&&r.chats||[];const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
+  const L=r&&r.chats||[];const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i+1}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;
   pm.innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Неделя</h3>${tabs}<div class="msub">Ваши очки недели идут и в рейтинг каждой группы, из которой вы открывали игры. Итоги бот публикует в группе, когда начинается новая неделя</div>
    ${L.length?L.map(c=>`<h4>💬 ${esc(c.title||'Чат')}</h4><div class="top10">${c.rows.length?c.rows.map(row).join(''):'<p class="msub">На этой неделе ещё никто не набрал очков</p>'}</div>`).join(''):'<p class="msub">Вы пока не в рейтинге ни одного чата. Добавьте бота в группу и откройте игру кнопкой оттуда</p>'}</div>`}
 // ---- друзья ----
@@ -3229,7 +3319,7 @@ async function showFriends(){if(!CLUB)return clubNA();$('#pm').innerHTML='<div c
   const stt=f=>f.at?(f.at.q?`🔎 ищет соперника · ${GT[f.at.g][0]}`:f.at.daily?'🧩 решает задачу дня':`🎮 ${GT[f.at.g][0]}${f.at.lobby?' · ждёт за столом':' · играет'}`):f.club?'🟢 в клубе':f.ls?'был(а) '+ago(f.ls):'';
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>Друзья</h3>
    ${F.req.length?`<h4>Хотят дружить</h4><div class="top10">${F.req.map(r=>`<div class="r"><span>${esc(r.n)}</span><button class="btn sm" onclick="frAns('${r.u}',1)">Принять</button><button class="btn ghost sm" onclick="frAns('${r.u}',0)" aria-label="Отклонить">✕</button></div>`).join('')}</div>`:''}
-   <div class="top10">${F.list.length?F.list.map(f=>`<div class="r frr ${f.at||f.club?'on':''}">${av({name:f.n,photo:f.ph,n:'',fr:f.fr})}<span><b>${esc(f.n)}${mdIc(f.md,f.vip)}</b><small>${stt(f)}</small></span>${f.at&&f.at.free?`<button class="btn sm" onclick="joinFriend('${f.at.g}','${f.at.room}')">За стол</button>`:''}</div>`).join(''):'<p class="msub">Пока никого. Добавьте тех, с кем играли: будет видно, кто сейчас в клубе, и можно сесть к ним за стол</p>'}</div>
+   <div class="top10">${F.list.length?F.list.map(f=>`<div class="r frr ${f.at||f.club?'on':''}">${av({name:f.n,photo:f.ph,n:'',fr:f.fr,fd:f.fd})}<span><b>${esc(f.n)}${mdIc(f.md,f.vip)}</b><small>${stt(f)}</small></span>${f.at&&f.at.free?`<button class="btn sm" onclick="joinFriend('${f.at.g}','${f.at.room}')">За стол</button>`:''}</div>`).join(''):'<p class="msub">Пока никого. Добавьте тех, с кем играли: будет видно, кто сейчас в клубе, и можно сесть к ним за стол</p>'}</div>
    ${F.recent.length?`<h4>Недавние соперники</h4><div class="top10">${F.recent.map(r=>`<div class="r"><span>${CGI[r.g]||''} ${esc(r.n)}</span><button class="btn ghost sm" id="fa-${r.u}" onclick="frAdd('${r.u}')">+ В друзья</button></div>`).join('')}</div>`:''}</div>`}
 async function frAdd(u){const b=$('#fa-'+u);if(b){b.disabled=true;b.textContent='…'}
   try{const r=await clubPost({a:'fr_add',to:u});if(r.err){toast(r.err);if(b){b.disabled=false;b.textContent='+ В друзья'}return}if(r.me)setClub(r.me);if(b)b.textContent=r.sent?'✓ Заявка отправлена':'✓ Теперь друзья';hap('light')}catch(e){toast('Сервер не ответил')}}
@@ -3238,11 +3328,11 @@ function joinFriend(g,room){if(!/^[A-Z0-9]+$/.test(room))return;$('#pm').hidden=
 // ---- турнир выходных ----
 async function showArena(){if(!CLUB)return clubNA();try{const r=await clubPost({a:'arena'});if(r.arena)ARENA=r.arena}catch(e){}const A=ARENA;if(!A)return;
   const now=Date.now(),live=now>=A.start&&now<A.end,soon=now<A.start;
-  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr})}<span>${esc(u.n)}${u.st>1?' 🔥'+u.st:''}</span><small>${u.w}/${u.gp}</small><b>${u.p}</b></div>`;
+  const row=(u,i)=>`<div class="r ${u.me?'me':''}"><b class="pos">${i}</b>${av({name:u.n,photo:'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.n)}${u.st>1?' 🔥'+u.st:''}</span><small>${u.w}/${u.gp}</small><b>${u.p}</b></div>`;
   $('#pm').innerHTML=`<div class="pc clubm" onclick="event.stopPropagation()"><h3>🏟 Турнир выходных</h3><div class="msub">${esc(A.gn)} · суббота ${mskT(A.start)}–${mskT(A.end)} по Москве</div>
    <div class="arst ${live?'live':''}">${live?`Идёт! До конца <b>${fmtLeft(A.end-now)}</b>`:soon?`Начало через <b>${fmtLeft(A.start-now)}</b> · в списке ${A.regs}`:'Турнир этой недели окончен'}</div>
    <div class="wkpr"><span>🥇 ${A.prize[0]} 🪙</span><span>🥈 ${A.prize[1]} 🪙</span><span>🥉 ${A.prize[2]} 🪙</span><span>4–10: ${A.top10} 🪙</span></div>
-   <div class="top10">${A.top.length?A.top.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">Пока никто не набрал очков</p>'}${A.me&&A.me.place>A.top.length?row({...A.me,n:myName(),me:1,fr:CLUB.eq.frame},A.me.place):''}</div>
+   <div class="top10">${A.top.length?A.top.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">Пока никто не набрал очков</p>'}${A.me&&A.me.place>A.top.length?row({...A.me,n:myName(),me:1,fr:CLUB.eq.frame,fd:myCF()},A.me.place):''}</div>
    <div class="msub">Целый час каждая доигранная партия приносит очки: победа над людьми 3, над компьютером 2, ничья 1, и +1 за каждую победу подряд. Тройка получает кубок в профиль, бот пришлёт итоги</div>
    <div class="row">${live?'<button class="btn" onclick="arenaPlay()">⚡ Играть</button>':soon?(A.reg?'<button class="btn ghost" disabled>✓ Вы в списке, бот напомнит</button>':'<button class="btn" onclick="arenaRegGo()">Записаться</button>'):''}</div></div>`;$('#pm').hidden=false}
 async function arenaRegGo(){try{const r=await clubPost({a:'arena_reg'});if(r.err){toast(r.err);return}const v=await clubPost({a:'arena'});if(v.arena)ARENA=v.arena;hap('medium');toast('🏟 Вы в списке! Бот напомнит за полчаса');showArena();dlyBanners()}catch(e){toast('Сервер не ответил')}}
@@ -3275,7 +3365,7 @@ async function showTop(t){topTab=t||topTab||(CLUB?'week':'rating');if(!CLUB)topT
   if(topTab=='rating')return showRating(tabs);
   if(topTab=='chats')return showChats(tabs);
   try{const r=await clubPost({a:'week'});if(r.week)WEEK=r.week;clubBar()}catch(e){}
-  const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;let body;
+  const W=WEEK;if(!W||!W.league)return;const row=(u,i,cls)=>`<div class="r ${u.me?'me':''} ${cls||''}"><b class="pos">${i}</b>${av({name:u.n,photo:u.ph||'',n:'',fr:u.fr,fd:u.fd})}<span>${esc(u.n)}${mdIc(u.md,u.vip)}</span><b>${u.p}</b></div>`;let body;
   if(topTab=='club')body=`<div class="msub">Все игроки клуба по очкам этой недели. Призы и повышение разыгрываются внутри лиг</div><div class="top10">${W.global.length?W.global.map((u,i)=>row(u,i+1)).join(''):'<p class="msub">На этой неделе ещё никто не играл</p>'}</div>${W.gplace?`<div class="msub" style="margin-top:8px">Вы на ${W.gplace} месте из ${W.gof}</div>`:''}`;
   else{const n=W.group.length;body=`<div class="lgh">${W.league.i} <b>${W.league.n} лига</b></div><div class="msub">До конца недели ${fmtLeft(W.ends-Date.now())} · ${W.up?`первые ${W.up} поднимаются${W.next?' в лигу «'+W.next.n+'»':''}`:'высшая лига клуба'}${W.down?`, последние ${W.down} опускаются`:''}</div>
     <div class="wkpr"><span>🥇 ${W.prize[0]} 🪙</span><span>🥈 ${W.prize[1]} 🪙</span><span>🥉 ${W.prize[2]} 🪙</span><span>4–10: ${W.top10} 🪙</span></div>

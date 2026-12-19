@@ -175,8 +175,8 @@ const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
-const worth = id => { if (id === CUSTOM) return CB_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
-const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
+const worth = id => { if (id === CUSTOM) return CB_WORTH; if (cuKind(id)) return CU_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
+const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const k = cuKind(id); if (k) return cuOn(c, k); const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
 
 // ---------- своя рубашка за звёзды: надпись, эмблема-эмодзи, цвета и узор ----------
 const CUSTOM = 'back_custom';
@@ -294,6 +294,88 @@ async function vipSweep(notify) {
   }
   if (ch) await db.dset('meta', 'vips', L).catch(e => console.error('vips:', e.message));
 }
+// ---------- своя рамка и своё сукно за звёзды: так же, как своя рубашка (входят в VIP) ----------
+// рамка: палитра колец c, анимация an (по кругу / вращение / перелив / пульс / без движения), эмодзи e
+// сукно: цвет c (из 12 обычных сукон), эмблема e и надпись t в центре стола
+const CU = {
+  frame: { id: 'frame_custom', n: 'Своя рамка', na: 'Своя рамка не оплачена', price: Math.max(1, +process.env.FRAME_STARS || 150), N: { c: 12, an: 5 }, text: false },
+  cloth: { id: 'cloth_custom', n: 'Своё сукно', na: 'Своё сукно не оплачено', price: Math.max(1, +process.env.CLOTH_STARS || 150), N: { c: 12 }, text: true },
+  board: { id: 'board_custom', n: 'Своя доска', na: 'Своя доска не оплачена', price: Math.max(1, +process.env.BOARD_STARS || 150), N: { c: 12 }, text: true },   // шахматы, шашки, нарды
+};
+const CU_DAYS = 30, CU_WORTH = 100000;
+const cuKind = id => Object.keys(CU).find(k => CU[k].id === id) || null;
+const cuRec = (c, k) => (c && c.cu && c.cu[k]) || null;
+const cuOn = (c, k) => { const r = cuRec(c, k); return !!(r && r.saved && ((r.until || 0) > Date.now() || vipOn(c))); };
+function cuPub(r, k) { const o = { e: r.e || '' }; for (const f in CU[k].N) o[f] = r[f] | 0; if (CU[k].text) o.t = r.t || ''; return o; }
+const cuOf = (c, k) => cuOn(c, k) ? cuPub(cuRec(c, k), k) : null;   // что видят другие
+function cuCheck(k, d) {
+  d = d || {}; const K = CU[k]; if (!K) return { err: 'Нет такого предмета' };
+  let t = '';
+  if (K.text) {
+    t = String(d.t || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+    if ([...t].length > CB_TEXT) return { err: `Надпись слишком длинная: не больше ${CB_TEXT} символов` };
+    if (/\p{C}/u.test(t.replace(/\u200d/g, ''))) return { err: 'В надписи есть невидимые служебные символы' };
+    if (t && require('./userrooms').badName(t)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
+  }
+  const e = String(d.e || '').normalize('NFC').trim();
+  if (e) {
+    const parts = [...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(e)];
+    if (parts.length !== 1 || e.length > 16 || !/[\p{Extended_Pictographic}\p{Regional_Indicator}]/u.test(e)) return { err: 'Эмблема: выберите один эмодзи' };
+  }
+  const out = { e };
+  for (const f in K.N) { const v = Math.floor(+d[f]); out[f] = v >= 0 && v < K.N[f] ? v : 0; }
+  if (K.text) out.t = t;
+  return { ok: true, d: out };
+}
+async function cuSet(uid, k, d) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!CU[k]) return { err: 'Нет такого предмета' };
+  const r = cuRec(c, k);
+  if (!cuOn(c, k) && !vipOn(c)) return { err: CU[k].na };
+  const v = cuCheck(k, d); if (!v.ok) return v;
+  c.cu = c.cu || {}; c.cu[k] = Object.assign(r || { until: 0 }, v.d, { saved: true, at: Date.now() });
+  if (c.cup) delete c.cup[k];
+  c.eq[k] = CU[k].id; save(c); stat('cu_edit');
+  return { ok: true };
+}
+async function cuInvoice(uid, k, d) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!CU[k]) return { err: 'Нет такого предмета' };
+  if (!cuOn(c, k)) { const v = cuCheck(k, d); if (!v.ok) return v; c.cup = { ...(c.cup || {}), [k]: v.d }; await db.dset('club', uid, c); }
+  return { ok: true, payload: `cu:${k}:${uid}`, price: CU[k].price, days: CU_DAYS, renew: cuOn(c, k), n: CU[k].n };
+}
+async function cuPre(payload, uid, amount, currency) {
+  const [, k, who] = String(payload || '').split(':');
+  if (!CU[k]) return { err: 'Нет такого предмета' };
+  if (who !== uid) return { err: 'Оплатить может только сам игрок' };
+  if (currency !== 'XTR' || amount !== CU[k].price) return { err: 'Цена изменилась, откройте оплату ещё раз' };
+  const c = await get(uid).catch(() => null); if (!c) return { err: 'Сервер занят, попробуйте через минуту' };
+  if (!(c.cup && c.cup[k]) && !(cuRec(c, k) && cuRec(c, k).saved)) return { err: 'Сначала соберите рисунок' };
+  return { ok: true };
+}
+const CU_DONE = new Map();
+async function cuPaid(payload, uid, pay, free) {
+  const [, k] = String(payload || '').split(':'); if (!CU[k]) throw new Error('нет предмета ' + payload);
+  const id = String(pay.telegram_payment_charge_id || '');
+  const old = id && (CU_DONE.get(id) || await db.dget('payments', id));
+  if (old && old.applied) return { ok: true, dup: true, until: old.until, k };
+  const c = await get(uid); if (!c) throw new Error('нет профиля ' + uid);
+  const now = Date.now(), base = cuRec(c, k) || {}, fresh = !cuOn(c, k) && c.cup && c.cup[k], design = fresh ? c.cup[k] : base;
+  const until = Math.max(now, base.until || 0) + (free || CU_DAYS) * 864e5;
+  const next = { ...cuPub(design, k), until, saved: true, at: fresh ? now : (base.at || now), bought: !free || !!base.bought };
+  const cu = { ...(c.cu || {}), [k]: next }, cup = { ...(c.cup || {}) }; delete cup[k];
+  await db.dset('club', uid, { ...c, cu, cup, eq: { ...c.eq, [k]: CU[k].id } });   // сначала в базу: если не записалось, ничего не меняем
+  Object.assign(c, { cu, cup }); c.eq[k] = CU[k].id;
+  if (id) { const rec = { id, kind: 'cu', ck: k, uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CU_DONE.set(id, rec); }
+  if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `${{ frame: '💍', cloth: '🎱', board: '♟️' }[k]} ${CU[k].n} до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
+  return { ok: true, until, k };
+}
+async function cuRefund(uid, k) {
+  const c = await get(uid); const r = cuRec(c, k); if (!r) return;
+  r.until = Math.max(0, (r.until || 0) - CU_DAYS * 864e5); if (r.until <= Date.now()) r.until = 0;
+  if (!cuOn(c, k) && c.eq[k] === CU[k].id) c.eq[k] = DEF[k];
+  save(c);
+}
 async function cbRefund(uid) {   // звёзды вернули: снимаем оплаченные дни
   const c = await get(uid); if (!c || !c.cb) return;
   c.cb.until = Math.max(0, (c.cb.until || 0) - CB_DAYS * 864e5); if (c.cb.until <= Date.now()) { c.cb.until = 0; if (c.eq.back === CUSTOM) c.eq.back = DEF.back; }
@@ -370,6 +452,7 @@ function unlock(c, id) { if (has(c, id)) return false; c.own.push(id); save(c); 
 function roll(c) {   // новый день: новые задания
   const d = dayOf();
   if (c.eq && c.eq.back === CUSTOM && !cbOn(c)) { c.eq.back = DEF.back; save(c); }   // срок своей рубашки кончился
+  for (const k in CU) if (c.eq && c.eq[k] === CU[k].id && !cuOn(c, k)) { c.eq[k] = DEF[k]; save(c); }   // своя рамка / сукно: срок кончился
   if (!c.q || c.q.day !== d) { c.q = { day: d, list: dailyQuests(c.uid, d), bonus: false }; save(c); }
 }
 function view(c) {
@@ -379,6 +462,7 @@ function view(c) {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, vipP: VIP_PRICE, vipD: VIP_DAYS,
+    cu: Object.fromEntries(Object.keys(CU).map(k => { const r = cuRec(c, k), p = c.cup && c.cup[k]; return [k, r && r.saved ? { ...cuPub(r, k), saved: true, until: r.until || 0 } : p ? { ...p, saved: false, until: 0 } : null]; })), cuP: Object.fromEntries(Object.keys(CU).map(k => [k, CU[k].price])), cuD: CU_DAYS,
     cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
@@ -429,6 +513,7 @@ async function equip(uid, id, kind) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   if (!id) { if (!(kind in DEF)) return { err: 'Нечего снимать' }; c.eq[kind] = DEF[kind]; save(c); return { ok: true }; }
   if (id === CUSTOM) { if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' }; c.eq.back = CUSTOM; save(c); return { ok: true }; }
+  { const k = cuKind(id); if (k) { if (!cuOn(c, k)) return { err: CU[k].na }; c.eq[k] = id; save(c); return { ok: true }; } }
   const it = item(id); if (!it || !has(c, id)) return { err: 'Сначала получите этот предмет' };
   c.eq[it.kind] = id; save(c); return { ok: true };
 }
@@ -592,7 +677,7 @@ async function chatsFinalize(wid) {
 }
 async function chatTop(chatId, uid) {
   const d = await chatGet(chatId); if (d.wid !== WK.id) await chatClose(d);
-  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), vip: vipOn(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', ph: picOf(cached(u)) })) };
+  return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), vip: vipOn(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', fd: cuOf(cached(u), 'frame'), ph: picOf(cached(u)) })) };
 }
 // текст для команды /top в группе
 async function chatTopText(chatId) {
@@ -819,7 +904,7 @@ function lgGroup(W, e) { return ((W.groups || {})[e.lg] || [])[e.gr] || []; }
 function lgView(uid) {
   weekCheck();
   const e = WK.pts[uid], c = cached(uid), tier = e && e.lg != null ? e.lg : (c ? c.lg || 0 : 0);
-  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), vip: vipOn(cached(u)), ph: picOf(cached(u)) }; };
+  const row = u => { const x = WK.pts[u] || { n: '?', p: 0 }; return { n: x.n, p: x.p, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', fd: cuOf(cached(u), 'frame'), md: showcase(cached(u)), vip: vipOn(cached(u)), ph: picOf(cached(u)) }; };
   const grp = e && e.lg != null ? lgGroup(WK, e).slice().sort((a, b) => (WK.pts[b] || {}).p - (WK.pts[a] || {}).p) : [];
   const all = Object.entries(WK.pts).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p);
   const m = lgMult(tier);
@@ -884,7 +969,7 @@ async function friendsView(uid) {
     let x = null; try { x = await get(f); } catch {}
     if (!x) continue;
     const pr = O.presence ? O.presence(f) : null, act = active.get(f);
-    list.push({ u: f, n: x.name, fr: x.eq.frame || '', md: showcase(x), vip: vipOn(x), ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
+    list.push({ u: f, n: x.name, fr: x.eq.frame || '', fd: cuOf(x, 'frame'), md: showcase(x), vip: vipOn(x), ph: x.photo || '', at: pr, club: !pr && act && now - act < 5 * 60e3, ls: Math.max(x.ls || 0, act || 0) });
   }
   list.sort((a, b) => (!!b.at - !!a.at) || (!!b.club - !!a.club) || b.ls - a.ls);
   return { list, req: (c.frq || []).slice(0, 30), recent: c.recent.filter(r => !(c.fr || []).includes(r.u)).slice(0, 10) };
@@ -929,7 +1014,7 @@ function arenaView(uid) {
   return {
     id: AR.id, g: AR.g, gn: AR_GN[AR.g], start: AR.start, end: AR.end, now, state: now < AR.start ? 'soon' : now < AR.end ? 'live' : 'over',
     reg: !!AR.reg[uid], regs: Object.keys(AR.reg).length, prize: AR_PRIZE, top10: AR_TOP10,
-    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', md: showcase(cached(u)), vip: vipOn(cached(u)) })),
+    top: l.slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, w: e.w, gp: e.gp, st: e.st, me: u === uid, fr: (cached(u) || { eq: {} }).eq.frame || '', fd: cuOf(cached(u), 'frame'), md: showcase(cached(u)), vip: vipOn(cached(u)) })),
     me: i >= 0 ? { place: i + 1, ...AR.pts[uid] } : null, of: l.length
   };
 }
@@ -1130,6 +1215,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  CU, CU_DAYS, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
   VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipUntil, vipSweep,
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
