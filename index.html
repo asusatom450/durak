@@ -45,6 +45,15 @@ box-shadow:inset 0 0 0 1px #0000001f,0 2px 0 #0003,0 8px 16px #0006;font:900 cal
 .deckbox{display:flex;align-items:center;gap:8px;font-weight:800}
 .deckbox .n{background:#0005;border-radius:12px;padding:4px 10px}
 .seats,.lob{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.felt.t5{--cw:clamp(46px,12vw,64px);gap:12px 6px}
+.seats.many{flex-wrap:nowrap;gap:4px}
+.seats.many .seat{min-width:0;flex:0 1 74px;padding:5px 2px;gap:2px;overflow:hidden}
+.seats.many .av{width:38px;height:38px;font-size:16px}
+.seats.many .cnt{min-width:19px;height:19px;font-size:11px;right:-6px;bottom:-4px}
+.seats.many .fan{transform:scale(.8);margin-bottom:-11px}
+.seats.many .nm{max-width:68px;font-size:11px;text-align:center}
+.seats.many .role,.seats.many .rt{font-size:9.5px;max-width:70px;overflow:hidden;text-overflow:ellipsis;text-align:center}
+@media(max-height:700px){.deck{transform:scale(.86);transform-origin:100% 0;margin-bottom:-10px}.seat .fan{margin-bottom:-12px}}
 .seat{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:76px;padding:7px 9px;border-radius:18px;background:#00000033;border:1px solid #ffffff1f}
 .seat.att{box-shadow:0 0 0 2px var(--gold),0 0 22px #ecc96b77}
 .seat.def{box-shadow:0 0 0 2px #7cc4ff,0 0 22px #7cc4ff66}
@@ -55,7 +64,7 @@ box-shadow:inset 0 0 0 1px #0000001f,0 2px 0 #0003,0 8px 16px #0006;font:900 cal
 .nm{font-size:12px;max-width:84px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
 .role{font-size:11px;opacity:.85;white-space:nowrap}
 /* стол: сукно с фактурой и светом лампы, кожаный рант с латунной нитью, лёгкий наклон к игроку */
-.felt{flex:1;min-height:0;display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:16px 10px;--cw:clamp(54px,14.5vw,72px);padding:16px 12px;border-radius:46px;
+.felt{flex:1;min-height:calc(var(--cw)*1.45 + 34px);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:16px 10px;--cw:clamp(54px,14.5vw,72px);padding:16px 12px;border-radius:46px;
 background:radial-gradient(ellipse 70% 55% at 50% 36%,#5fe0a63a,transparent 70%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 50% 45%,#13784f,#0b5638 65%,#073a25);
 box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99,inset 0 0 0 10px #241208,inset 0 22px 40px #000a,inset 0 -10px 30px #0006,0 18px 34px #0009;transform:perspective(1100px) rotateX(10deg);transform-origin:50% 100%}
 .fan{position:relative;width:62px;height:30px;margin-bottom:-9px;pointer-events:none}
@@ -2002,6 +2011,11 @@ const cbKey=d=>'cu'+strHash(JSON.stringify([d.t,d.e,d.bg,d.ac,d.pt]));function b
   if(!id||typeof BACKS=='undefined'||!BACKS[id])return'';if(!bkDone.has(id)){bkDone.add(id);let el=$('#cbks');if(!el){el=document.createElement('style');el.id='cbks';document.head.appendChild(el)}
   el.textContent+=`.cback.bk-${id}{background-image:url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(backSVG(BACKS[id]))}")}\n`}return'bk-'+id}
 const fanH=(n,bk,bd)=>{const k=Math.min(n,7),c=bkCls(bk,bd);let h='';for(let i=0;i<k;i++)h+=`<i class="cback ${c}" style="--a:${(k>1?(i-(k-1)/2)*46/(k-1):0).toFixed(1)}deg"></i>`;return`<div class="fan">${h}</div>`};
+/* карты на столе уменьшаются, пока не поместятся в сукно (низкий экран, много пар) */
+function fitFelt(){const f=document.querySelector('.felt'),ps=f?[...f.querySelectorAll('.pair')]:[];if(!ps.length)return;
+  const over=()=>{let t=1e9,b=-1e9;for(const p of ps){const y=p.offsetParent===f?p.offsetTop:p.offsetTop-f.offsetTop-f.clientTop;if(y<t)t=y;if(y+p.offsetHeight*1.16>b)b=y+p.offsetHeight*1.16}return t<6||b>f.clientHeight-6};
+  let w=parseFloat(getComputedStyle(f).getPropertyValue('--cw'))||60;
+  for(let k=0;k<12&&w>36&&over();k++){w-=3;f.style.setProperty('--cw',w+'px');f.style.rowGap='8px'}}
 function deckHTML(){const n=st.deck,T=st.tc;
   return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
     :`<div class="deck emp" id="deckpile" title="Колода пуста"><span class="trs">${suitIcon(T.s,18)}<small>козырь</small></span><i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:0"></i><b class="dn">0</b></div>`}
@@ -2102,13 +2116,13 @@ function draw(){
   const win=st.loser!=me,txt=st.loser<0?'Ничья':st.loser==me?'Вы остались дураком':'Дурак: '+esc(st.players[st.loser].name);
   const F0=flipSnap();
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div>${deckHTML()}</div>
-  <div class="seats">${st.players.map((p,j)=>j==me?'':seat(p,j)).join('')}</div>
-  <div class="felt">${st.table.length?st.table.map((t,j)=>`<div class="pair">${card(t.a,'a'+(selT===j?' sel':''),'a'+key(t.a),me==st.def&&!t.d?`onclick="selT=${j};draw()"`:'')}${t.d?card(t.d,'d','d'+key(t.d)):''}</div>`).join(''):'<div class="empty">Стол пуст</div>'}</div>
+  <div class="seats${st.players.length>4?' many':''}">${st.players.map((p,j)=>j==me?'':seat(p,j)).join('')}</div>
+  <div class="felt${st.table.length>4?' t5':''}">${st.table.length?st.table.map((t,j)=>`<div class="pair">${card(t.a,'a'+(selT===j?' sel':''),'a'+key(t.a),me==st.def&&!t.d?`onclick="selT=${j};draw()"`:'')}${t.d?card(t.d,'d','d'+key(t.d)):''}</div>`).join(''):'<div class="empty">Стол пуст</div>'}</div>
   <div class="msg">${msg}</div>
   <div class="bar">${seat(st.players[me],me,1)}<div class="btns">${b.join('')}</div><div class="tools"><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
   <div class="hand" style="--n:${Math.max(st.hand.length,2)}">${st.hand.map((c,k)=>card(c,'h'+(can(c)?'':' dim'),'h'+key(c),`style="--i:${k}" onclick="play(${k})"`)).join('')}</div>
   ${st.players[me].left?`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы больше не в партии</h2><button class="btn" onclick="location.reload()">В меню</button></div></div>`:''}${st.over?`<div class="res"><div class="box"><div class="stamp inbox ${st.loser<0?'':win?'gold':'red'}">${st.loser<0?'Ничья':win?'Победа':'Дурак'}</div><div class="big">${win?'🏆':'🤡'}</div><h2>${txt}</h2>${resHTML(me)}<button class="btn" onclick="send({t:'again'})">Сыграть ещё раз</button>${ovX()}</div></div>`:''}`;
-  flipRun(F0,prevSt);sfx(seen,next,me,win);seen=next;prevSt=st;
+  fitFelt();flipRun(F0,prevSt);sfx(seen,next,me,win);seen=next;prevSt=st;
   if(st.over)try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(e._t);e._t=setTimeout(()=>e.hidden=true,5000)}
