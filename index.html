@@ -579,6 +579,9 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 .cubig.pvc{width:200px;height:120px;margin:16px auto}.cubig.pvc b{font-size:44px}.cubig.pvc small{font-size:15px}
 .cubig.pvf{height:120px}
 .cubd{place-items:center}.cubd b{text-shadow:0 1px 3px #0008}.cubd small{text-shadow:0 1px 2px #000a}.cubig.cubd{width:150px;height:150px;margin:14px auto;background-size:37.5px 37.5px}
+.cubigb.pvball{width:110px;height:110px;margin:12px auto;display:block}.cubigt.pvt{width:110px!important;height:110px!important;margin:12px auto!important;font-size:36px}.cubigt.pvt span{transform:scale(1.8)}
+.cufl{position:relative;display:grid!important;place-items:center;width:84px;height:58px;margin:3px auto;border-radius:10px;background:radial-gradient(circle at 50% 35%,#2a6f9a,#0b2a44);overflow:hidden}.cufl .sbsh{position:static;display:grid;justify-items:center;align-content:center;gap:4px;width:80%;height:100%}.cufl .sbship{animation:none;position:static;width:86%;height:18px}.cufl .sbship+.sbship{width:44%;height:16px}.cufl.cubig .sbship{height:38px}.cufl.cubig .sbship+.sbship{height:32px}.cufl b{position:absolute;left:4px;top:2px;font-size:14px;z-index:2}.cufl.cubig{width:200px;height:120px;margin:14px auto}.cufl.cubig b{font-size:28px;left:8px;top:6px}
+.sbflag{position:absolute;left:1px;top:0;z-index:4;font-size:calc(var(--cs) * .72);line-height:1;pointer-events:none}
 .bdmk{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:2px;pointer-events:none;z-index:3;opacity:.26;color:#fff;text-shadow:0 1px 4px #000}.bdmk b{font-size:min(22vw,110px);line-height:1}.bdmk small{font:800 min(6vw,28px) Manrope,sans-serif;letter-spacing:2px;max-width:90%;overflow:hidden;white-space:nowrap}
 .vipg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.cubig.pvf .av{width:84px;height:84px;font-size:34px}
 .cbed{position:absolute;right:-16px;top:-6px;width:26px;height:26px;padding:0;border-radius:50%;border:1px solid #ffd54a99;background:#1b1406e6;font-size:12px;line-height:1;cursor:pointer;box-shadow:0 2px 6px #000a}
@@ -1602,13 +1605,14 @@ const bwKg=lb=>(lb*.4536).toFixed(1).replace('.',',');
 const bwMine=()=>!!bwView&&bwView.status=='play'&&bwView.cur==bwView.you&&!bwAnim&&!bwHold&&!bwWait&&!bwView.players[bwView.you].left;
 const bwAng=()=>Math.atan2(bwTx-bwX,BWL.L.ARR);
 // ---- шар: мраморная текстура (бесшовная по вертикали, чтобы «катиться»), отверстия для пальцев, блики ----
-function bwTex(id){if(bwTexC[id])return bwTexC[id];const S=192,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),P=BWD[id].c,R=bwRng(id*7919+17);
+function bwTex(id){if(bwTexC[id])return bwTexC[id];const S=192,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),P=BWD[id].c,R=bwRng((typeof id=='number'?id:strHash(id))*7919+17);
   const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,P[0]);gr.addColorStop(.5,P[1]);gr.addColorStop(1,P[0]);g.fillStyle=gr;g.fillRect(0,0,S,S);
   for(let pass=0;pass<2;pass++){try{g.filter=pass?'none':'blur(5px)'}catch(e){}
     for(let k=0;k<(pass?9:20);k++){const pts=[R()*S,R()*S];for(let j=0;j<9;j++)pts.push(R()*S*1.2-S*.1,R()*S);
       g.strokeStyle=P[k%3];g.globalAlpha=pass?.3+R()*.3:.35+R()*.5;g.lineWidth=pass?1+R()*2.5:6+R()*18;g.lineCap='round';
       for(const dy of [-S,0,S]){g.beginPath();g.moveTo(pts[0],pts[1]+dy);for(let j=2;j<20;j+=6)g.bezierCurveTo(pts[j],pts[j+1]+dy,pts[j+2],pts[j+3]+dy,pts[j+4],pts[j+5]+dy);g.stroke()}}}
   try{g.filter='none'}catch(e){}g.globalAlpha=1;
+  if(BWD[id].e){g.globalAlpha=.9;g.textAlign='center';g.textBaseline='middle';g.font=(S*.26)+'px serif';for(const [x,y] of [[S*.28,S*.3],[S*.74,S*.78]])for(const dy of [-S,0,S])g.fillText(BWD[id].e,x,y+dy);g.globalAlpha=1}
   if(BWD[id].st)for(let k=0;k<80;k++){const x=R()*S,y=R()*S,r=.3+R()*1.7;g.fillStyle=`rgba(255,255,255,${.45+R()*.55})`;for(const dy of [-S,0,S]){g.beginPath();g.arc(x,y+dy,r,0,7);g.fill()}}   // звёзды «Галактики»
   return bwTexC[id]=c}
 function bwBallAt(g,cx,cy,r,id,roll,spin){if(r<.5)return;
@@ -1698,7 +1702,7 @@ function bwNowScene(){const v=bwView,L=BWL.L,now=performance.now();
   if(bwHold&&bwFinal)return{ball:null,pins:bwFinal.pins,id:0,spin:0};
   const pins=v?v.pins.map(q=>[q[1],q[2],0,0]):[];
   if(!v||v.status!='play')return{ball:null,pins,id:0};
-  const mine=v.cur==v.you;return{ball:{x:mine?bwX:0,y:-18,roll:.45,rest:1},pins,id:v.players[v.cur].ball,spin:-.3}}
+  const mine=v.cur==v.you;return{ball:{x:mine?bwX:0,y:-18,roll:.45,rest:1},pins,id:bwPid(v.players[v.cur]),spin:-.3}}
 function bwFrameAt(t){const F=bwAnim.F,i=Math.max(0,Math.min(F.length-2,Math.floor(t))),f=Math.max(0,Math.min(1,t-i)),a=F[i],b=F[i+1];
   let ball=null;if(a.b){const bb=b.b||a.b;ball={x:a.b[0]+(bb[0]-a.b[0])*f,y:a.b[1]+(bb[1]-a.b[1])*f,roll:(a.d+(b.d-a.d)*f)/BWL.L.RB}}
   const pins=[];a.p.forEach((q,k)=>{const r=b.p[k];if(q[2]==999||r[2]==999)return;let dh=r[3]-q[3];if(dh>180)dh-=360;if(dh<-180)dh+=360;pins.push([q[0]+(r[0]-q[0])*f,q[1]+(r[1]-q[1])*f,(q[2]+(r[2]-q[2])*f)/57.3,(q[3]+dh*f)/57.3])});
@@ -1744,7 +1748,7 @@ function bwOnRoll(m){if(!window.BWL)return;bwWait=0;const n=m.ids.length,F=[];le
   for(const f of m.frames){const b=f[0]<-9000?null:[f[0]/10,f[1]/10];if(f.length>2){last=[];for(let k=0;k<n;k++)last.push([f[2+4*k]/10,f[3+4*k]/10,f[4+4*k],f[5+4*k]])}
     const pv=F[F.length-1];if(pv&&pv.b&&b)d+=Math.hypot(b[0]-pv.b[0],b[1]-pv.b[1]);F.push({b,p:last,d})}
   if(F.length<2)return;
-  const P=(bwView||st).players[m.by];bwAnim={t0:performance.now()+60,F,ball:P?P.ball:0,spin:m.s||0,cb:0};bwHold=0;bwFinal=null;bwCtlKey='';bwHud();
+  const P=(bwView||st).players[m.by];bwAnim={t0:performance.now()+60,F,ball:bwPid(P),spin:m.s||0,cb:0};bwHold=0;bwFinal=null;bwCtlKey='';bwHud();
   snd('bwrel',.04);bwRumble(.08,Math.max(.3,m.hit-.05),.9);
   for(const e of m.events)snd({p:'bwpin',g:'bwgut',w:'bwwall',x:'bwpit'}[e.k],.06+e.t,Math.max(.25,e.v));bwDirty=1}
 function bwAfterAnim(){if(bwPend){const s=bwPend;bwPend=null;bwApply(s)}}
@@ -1778,7 +1782,7 @@ function bwBoard(){const s=bwView,el=$('#bwmon');if(!el||!s)return;const P=s.pla
     for(let f=0;f<10;f++){const mk=bwMarks(f,fr[f]||[],s.fl[j]),k=j+':'+f,v=tt[f];nt[k]=v;
       const nw=v!=null&&bwPrevTot[k]!==v&&Object.keys(bwPrevTot).length>0;
       cells+=`<div class="bwf ${play&&s.cur==j&&s.frame==f?'cur':''} ${nw?'new':''}"><div class="rb">${mk.map((m,i)=>`<i class="${m=='X'?'x':m=='/'?'sl':m=='F'?'f':''} ${sp.includes(f+':'+i)&&m&&m!='X'&&m!='/'?'spl':''}">${m}</i>`).join('')}</div><b>${v==null?'':v}</b></div>`}
-    return `<div class="bwrow ${play&&s.cur==j?'act':''} ${p.left?'gone':''}"><div class="bwn" onclick="showProf(${j})" style="--c:${BWD[p.ball||0].c[1]}">${av({name:p.name,photo:p.photo,n:'',fr:p.fr})}<span>${esc(p.name)}</span></div>${cells}<div class="bwt">${BWL.total(fr)}</div></div>`}).join('');
+    return `<div class="bwrow ${play&&s.cur==j?'act':''} ${p.left?'gone':''}"><div class="bwn" onclick="showProf(${j})" style="--c:${BWD[bwPid(p)].c[1]}">${av({name:p.name,photo:p.photo,n:'',fr:p.fr})}<span>${esc(p.name)}</span></div>${cells}<div class="bwt">${BWL.total(fr)}</div></div>`}).join('');
   bwPrevTot=nt;const lv=s.last&&s.last.v;
   el.innerHTML=`<div class="bwhd"><span>Дорожка <b>${bwLane}</b></span><span>Фрейм <b>${Math.min(10,s.frame+1)}</b>/10</span><span class="sp"></span>${lv?`<span class="v">⚡ ${String(lv).replace('.',',')} км/ч</span>`:''}${play?`<span class="mft" data-e="${Date.now()+s.left}">${fmtT(s.left)}</span>`:''}${bwPinDiag(s.pins.map(q=>q[0]))}</div>
   <div class="bwg"><div class="h"></div>${[1,2,3,4,5,6,7,8,9,10].map(i=>`<div class="h">${i}</div>`).join('')}<div class="h">Σ</div>${rows}</div>`}
@@ -1815,7 +1819,7 @@ function bwHud(){const s=bwView;if(!s||!$('#bwmsg'))return;const me=s.you,P=s.pl
   $('#bwmsg').innerHTML=h;
   const key=s.status+':'+mine+':'+(P[me].ball||0)+':'+!!P[me].left;
   if(key!=bwCtlKey){bwCtlKey=key;
-    $('#bwctl').innerHTML=s.status=='play'&&!P[me].left?`<button class="bwbb" onclick="bwRack()" aria-label="Выбрать шар"><img src="${bwBallImg(P[me].ball||0)}" alt=""></button><div class="bwspin"><input type="range" min="-100" max="100" step="5" value="${Math.round(-bwSpin*100)}" oninput="bwSpinSet(this.value)" aria-label="Подкрутка"><small id="bwspl">${bwSpinTxt()}</small></div><button class="bwgo" id="bwgo" ${mine?'':'style="opacity:.35"'}><i id="bwpw"></i><span id="bwgol">Бросок</span></button>`:'';
+    $('#bwctl').innerHTML=s.status=='play'&&!P[me].left?`<button class="bwbb" onclick="bwRack()" aria-label="Выбрать шар"><img src="${bwBallImg(bwPid(P[me]))}" alt=""></button><div class="bwspin"><input type="range" min="-100" max="100" step="5" value="${Math.round(-bwSpin*100)}" oninput="bwSpinSet(this.value)" aria-label="Подкрутка"><small id="bwspl">${bwSpinTxt()}</small></div><button class="bwgo" id="bwgo" ${mine?'':'style="opacity:.35"'}><i id="bwpw"></i><span id="bwgol">Бросок</span></button>`:'';
     const go=$('#bwgo');if(go){go.onpointerdown=bwGoDown;go.onpointerup=bwGoUp;go.onpointercancel=()=>{bwChg=0;bwChargeUI()};go.oncontextmenu=e=>e.preventDefault()}}
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+busy+':'+(s.rres?1:0)+':'+!!P[me].left;
   if(ok!=bwOvKey){bwOvKey=ok;
@@ -1833,7 +1837,7 @@ function bwBuild(a){bwCtlKey='';bwOvKey='';bwPrevTot={};bwLane=1+[...String(st.r
   if(!bwRaf)bwRaf=requestAnimationFrame(bwLoop)}
 function bwLobby(a){const P=st.players,me=st.you,mb=P[me]?P[me].ball||0:0;
   a.innerHTML=`${sndBtn()}<h1 style="margin-top:14px;font-size:40px">Боулинг</h1><p class="sub">Комната <b style="color:var(--gold)">${esc(st.room)}</b> · до ${st.max} игроков</p>
-  <div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px"><div class="bwlob">${P.map((p,j)=>`<div class="r" onclick="showProf(${j})" style="animation-delay:${j*.06}s">${av({...p,n:''})}<div><div class="nm">${esc(p.name)}${j==me?' (вы)':''}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}${p.prof.best?' · рекорд '+p.prof.best:''}</div>`:`<div class="role">${p.bot?'🤖 компьютер':'гость'}</div>`}</div><img src="${bwBallImg(p.ball||0)}" alt=""></div>`).join('')}</div>
+  <div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:6px"><div class="bwlob">${P.map((p,j)=>`<div class="r" onclick="showProf(${j})" style="animation-delay:${j*.06}s">${av({...p,n:''})}<div><div class="nm">${esc(p.name)}${j==me?' (вы)':''}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}${p.prof.best?' · рекорд '+p.prof.best:''}</div>`:`<div class="role">${p.bot?'🤖 компьютер':'гость'}</div>`}</div><img src="${bwBallImg(bwPid(p))}" alt=""></div>`).join('')}</div>
   <p class="sub" style="margin:8px 0 0">Ваш шар</p><div class="bwrack">${bwBalls().map(([b,i])=>`<button class="bwrk ${i==mb?'on':''}" onclick="bwPick(${i})"><img src="${bwBallImg(i)}" alt=""><span>${b.n}</span><small>${b.lb} lb · ${bwKg(b.lb)} кг</small></button>`).join('')}</div>
   <p class="sub" style="font-size:12px;margin:4px 10px 0">Тяжёлый шар сильнее раскидывает кегли, лёгкий летит быстрее. ${P.length<2?'Одному: тренировка без рейтинга.':''}</p></div>
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻</button><button class="btn ghost" onclick="send({t:'bot'})" ${P.length>=st.max?'disabled':''}>+ Компьютер</button><button class="btn" onclick="send({t:'start'})">${P.length<2?'Тренировка':'Начать'}</button></div>`}
@@ -2053,27 +2057,35 @@ function fitFelt(){const f=document.querySelector('.felt'),ps=f?[...f.querySelec
 /* своя рамка и своё сукно: карточка в коллекции и конструктор */
 const cuOnNow=k=>{const r=CLUB&&CLUB.cu&&CLUB.cu[k];return !!(r&&r.saved&&(r.until>Date.now()||vipNow()))};
 const cuEnd=k=>{const r=CLUB&&CLUB.cu&&CLUB.cu[k];return Math.max((r&&r.until)||0,vipNow()?CLUB.vip:0)};
-const CUN={frame:'Своя рамка',cloth:'Своё сукно',board:'Своя доска'},CUE={frame:'💍',cloth:'🎱',board:'♟️'};
-function cuPrev(k,d,big){if(k=='frame')return`<i class="pv pvf${big?' cubig':''}">${av({name:myName(),photo:(me0&&me0.photo)||'',n:'',fr:'frame_custom',fd:d})}</i>`;
+const CUN={frame:'Своя рамка',cloth:'Своё сукно',board:'Своя доска',ball:'Свой шар',fleet:'Свой флот',tile:'Свои карточки'},CUE={frame:'💍',cloth:'🎱',board:'♟️',ball:'🎳',fleet:'⚓',tile:'👁'},CUG={frame:'надета',cloth:'надето',board:'надета',ball:'надет',fleet:'надет',tile:'надеты'};
+function cuPrev(k,d,big){
+  if(k=='ball')return`<img class="pv pvball${big?' cubigb':''}" src="${bwBallImg(bwCK(d))}" alt="">`;
+  if(k=='fleet')return`<i class="pv cufl ${fltK(d)}${big?' cubig':''}"><b>${esc(d.e||'')}</b><span class="sbsh"><svg class="sbship" viewBox="0 0 400 100" preserveAspectRatio="none">${sbArt(4)}</svg><svg class="sbship" viewBox="0 0 200 100" preserveAspectRatio="none">${sbArt(2)}</svg></span></i>`;
+  if(k=='tile')return`<i class="pv pvt ${tlcK(d)}${big?' cubigt':''}" style="height:58px;margin:3px 0"><span style="left:8px;top:6px">🦊</span><span style="right:9px;top:18px;font-size:15px">⭐</span><span style="left:16px;bottom:5px;font-size:17px">🍓</span></i>`;
+  if(k=='frame')return`<i class="pv pvf${big?' cubig':''}">${av({name:myName(),photo:(me0&&me0.photo)||'',n:'',fr:'frame_custom',fd:d})}</i>`;
   if(k=='board'){const P=BD_PAL[d.c|0]||BD_PAL[0];return`<i class="pv pvbd cuc cubd${big?' cubig':''}" style="--a:${P[0]};--b:${P[1]}"><b>${esc(d.e||'')}</b>${d.t?`<small>${esc(d.t)}</small>`:''}</i>`}
   const C=CLOTHS[CU_CL[d.c|0]]||CLOTHS.cloth_blue;return`<i class="pv pvc cuc${big?' cubig':''}" style="--t:${C.t};--l:rgb(${C.l1})"><b>${esc(d.e||'')}</b>${d.t?`<small>${esc(d.t)}</small>`:''}</i>`}
-function cuCell(k){const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),eq=on&&CLUB.eq[k]===CUID[k],d=r||(k=='frame'?CF_DEF:k=='board'?BD_DEF:CL_DEF),P=(CLUB.cuP||{})[k]||150;
+function cuCell(k){const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),eq=on&&CLUB.eq[k]===CUID[k],d=r||CU_DEFS[k],P=(CLUB.cuP||{})[k]||150;
   const act=vipNow()&&!saved?`<button class="btn sm cbgold" onclick="showCU('${k}')">👑 Создать</button>`:on?(eq?'<span class="cs">✓ Выбрано</span>':`<button class="btn sm" onclick="cEquip('${CUID[k]}')">Выбрать</button>`)
     :`<button class="btn sm cbgold" onclick="showCU('${k}')">${r&&r.until?'Продлить':'Создать'} · ${P} ⭐</button>`;
-  const sub=on?(vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 VIP до ':'до ')+cbDate(cuEnd(k)):vipNow()?'входит в ваш VIP':k=='frame'?'цвета, движение, эмодзи':k=='board'?'шахматы, шашки, нарды':'цвет, эмблема, надпись';
+  const sub=on?(vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 VIP до ':'до ')+cbDate(cuEnd(k)):vipNow()?'входит в ваш VIP':({frame:'цвета, движение, эмодзи',board:'шахматы, шашки, нарды',ball:'цвета, узор, эмодзи',fleet:'цвет кораблей и флаг',tile:'фон, рамка, эмблема'})[k]||'цвет, эмблема, надпись';
   return`<div class="ci leg cbc ${eq?'on':''}"><span class="cbpw">${cuPrev(k,d)}${on&&saved?`<button class="cbed" onclick="showCU('${k}')" aria-label="Изменить">✏️</button>`:''}</span><div class="cn">${CUN[k]}</div>${act}<small class="cbs">${sub}</small><small class="cbs cbinf">✏️ меняйте сколько угодно</small></div>`}
 let CUD=null,CUK='';
-function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),can=on||vipNow(),F=k=='frame'?['c','an','e']:['c','e','t'];
-  if(!CUD||CUK!=k){CUK=k;const b=r||(k=='frame'?CF_DEF:k=='board'?BD_DEF:CL_DEF);CUD={};for(const f of F)CUD[f]=b[f]==null?(f=='e'||f=='t'?'':0):b[f]}
+function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!(r&&r.saved),on=cuOnNow(k),can=on||vipNow(),F=k=='frame'?['c','an','e']:k=='ball'?['c','pt','e']:k=='fleet'||k=='tile'?['c','e']:['c','e','t'];
+  if(!CUD||CUK!=k){CUK=k;const b=r||CU_DEFS[k];CUD={};for(const f of F)CUD[f]=b[f]==null?(f=='e'||f=='t'?'':0):b[f]}
   const d=CUD,P=(CLUB.cuP||{})[k]||150,D=CLUB.cuD||30,same=saved&&F.every(f=>String(r[f]==null?'':r[f])==String(d[f]==null?'':d[f]));
-  const st0=on&&saved?`${vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 Входит в VIP до':'Действует до'} <b>${cbDate(cuEnd(k))}</b>${CLUB.eq[k]===CUID[k]?' · надета':''}`:vipNow()?'👑 Входит в ваш VIP: соберите и сохраните':r&&r.until?'Срок закончился. Продлите, и всё вернётся':`${P} ⭐ на ${D} дней. ${k=='frame'?'Её видят все во всех играх и рейтингах':k=='board'?'Шахматы, шашки и нарды. Её видят оба игрока: на стол идёт самая дорогая доска':'Его видят оба игрока за бильярдным столом: на стол идёт самое дорогое сукно'}`;
+  const st0=on&&saved?`${vipNow()&&CLUB.vip>=((r&&r.until)||0)?'👑 Входит в VIP до':'Действует до'} <b>${cbDate(cuEnd(k))}</b>${CLUB.eq[k]===CUID[k]?' · '+CUG[k]:''}`:vipNow()?'👑 Входит в ваш VIP: соберите и сохраните':r&&r.until?'Срок закончился. Продлите, и всё вернётся':`${P} ⭐ на ${D} дней. ${({frame:'Её видят все во всех играх и рейтингах',board:'Шахматы, шашки и нарды. Её видят оба игрока: на стол идёт самая дорогая доска',ball:'Его видят все на дорожке. Вес шара выбираете как раньше',fleet:'Соперник видит ваш флаг и цвет ваших кораблей',tile:'Ваши карточки в «Зорком глазе»'})[k]||'Его видят оба игрока за бильярдным столом: на стол идёт самое дорогое сукно'}`;
   const btns=[];
   if(!can)btns.push(`<button class="btn cbgold" onclick="cuBuy()">${r&&r.until?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>`,`<button class="btn ghost sm" onclick="showVip()">👑 Или VIP за ${CLUB.vipP||200} ⭐: всё сразу</button>`);
   else{btns.push(same?'<button class="btn ghost" disabled>Изменений нет</button>':'<button class="btn" onclick="cuSave()">💾 Сохранить</button>');
     if(saved&&CLUB.eq[k]!==CUID[k])btns.push(`<button class="btn ghost" onclick="cEquip('${CUID[k]}').then(()=>showCU('${k}'))">Надеть</button>`);
     btns.push(vipNow()?`<button class="btn ghost sm" onclick="showVip()">👑 Входит в VIP до ${cbDate(CLUB.vip)}</button>`:`<button class="btn ghost sm" onclick="cuBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
-  const emo=`<label class="cbl">${k=='frame'?'Значок':'Эмблема'}</label><div class="cbem">${CB_EM.map(x=>`<button class="${d.e==x?'on':''}" onclick="cuPick('e','${x}')">${x}</button>`).join('')}<button class="${d.e?'':'on'}" onclick="cuPick('e','')" title="Без значка">∅</button></div><input class="cbin cbe2" maxlength="16" placeholder="или свой эмодзи" value="${CB_EM.includes(d.e)?'':esc(d.e)}" oninput="cuEmo(this)">`;
-  const body=k=='frame'?`<label class="cbl">Цвета кольца</label><div class="cbsws">${CF_PAL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:conic-gradient(${x.slice(0,4).join(',')},${x[0]})" title="${x[4]}" aria-label="${x[4]}" onclick="cuPick('c',${i})"></button>`).join('')}</div>
+  const emo=`<label class="cbl">${k=='frame'?'Значок':k=='fleet'?'Флаг':k=='ball'?'Эмодзи на шаре':'Эмблема'}</label><div class="cbem">${CB_EM.map(x=>`<button class="${d.e==x?'on':''}" onclick="cuPick('e','${x}')">${x}</button>`).join('')}<button class="${d.e?'':'on'}" onclick="cuPick('e','')" title="Без значка">∅</button></div><input class="cbin cbe2" maxlength="16" placeholder="или свой эмодзи" value="${CB_EM.includes(d.e)?'':esc(d.e)}" oninput="cuEmo(this)">`;
+  const sw=(P,f)=>`<div class="cbsws">${P.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:${f(x)}" title="${x[3]}" aria-label="${x[3]}" onclick="cuPick('c',${i})"></button>`).join('')}</div>`;
+  const body=k=='ball'?`<label class="cbl">Цвета шара</label>${sw(BW_PAL,x=>`radial-gradient(circle at 35% 30%,${x[2]},${x[1]} 45%,${x[0]})`)}<label class="cbl">Узор</label><div class="tabs cbpt">${BW_PT.map((x,i)=>`<button class="${d.pt==i?'on':''}" onclick="cuPick('pt',${i})">${x}</button>`).join('')}</div>${emo}`
+    :k=='fleet'?`<label class="cbl">Цвет кораблей</label>${sw(FL_PAL,x=>`linear-gradient(${x[1]} 0 45%,${x[0]} 45% 85%,${x[2]} 85%)`)}${emo}`
+    :k=='tile'?`<label class="cbl">Фон и рамка</label>${sw(TL_PAL,x=>`radial-gradient(circle at 35% 30%,${x[0]},${x[1]} 60%,${x[2]} 62%)`)}${emo}`
+    :k=='frame'?`<label class="cbl">Цвета кольца</label><div class="cbsws">${CF_PAL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:conic-gradient(${x.slice(0,4).join(',')},${x[0]})" title="${x[4]}" aria-label="${x[4]}" onclick="cuPick('c',${i})"></button>`).join('')}</div>
      <label class="cbl">Движение</label><div class="tabs cbpt">${CF_AN.map((x,i)=>`<button class="${d.an==i?'on':''}" onclick="cuPick('an',${i})">${x[1]}</button>`).join('')}</div>${emo}`
     :`<label class="cbl">${k=='board'?'Цвета клеток':'Цвет сукна'}</label><div class="cbsws">${k=='board'?BD_PAL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:linear-gradient(135deg,${x[0]} 50%,${x[1]} 50%)" title="${x[3]}" aria-label="${x[3]}" onclick="cuPick('c',${i})"></button>`).join(''):CU_CL.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:${CLOTHS[x].t}" onclick="cuPick('c',${i})"></button>`).join('')}</div>${emo}
      <label class="cbl">${k=='board'?'Надпись на доске':'Надпись в центре стола'} <small id="cun"></small></label><input id="cut" class="cbin" maxlength="40" placeholder="Имя, ник или пусто" value="${esc(d.t||'')}" oninput="cuText(this)">`;
@@ -2085,10 +2097,10 @@ function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!
 function cuPick(f,v){CUD[f]=v;hap('light');showCU(CUK)}
 function cuText(el){let v=[...el.value];if(v.length>12){v=v.slice(0,12);el.value=v.join('')}CUD.t=el.value;const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1);const n=$('#cun');if(n)n.textContent=`${[...CUD.t].length}/12`}
 function cuEmo(el){const v=el.value.trim();if(!v)return;const seg=typeof Intl!='undefined'&&Intl.Segmenter?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(v)].map(x=>x.segment):[...v];CUD.e=seg[seg.length-1];el.value=CUD.e;document.querySelectorAll('.cbem button').forEach(b=>b.classList.remove('on'));const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1)}
-async function cuSave(){try{const r=await clubPost({a:'cu_set',k:CUK,cd:CUD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast(CUE[CUK]+' '+{frame:'Рамка обновлена',cloth:'Сукно обновлено',board:'Доска обновлена'}[CUK]);showCU(CUK)}catch(e){toast('Сервер не ответил')}}
+async function cuSave(){try{const r=await clubPost({a:'cu_set',k:CUK,cd:CUD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast(CUE[CUK]+' '+{frame:'Рамка обновлена',cloth:'Сукно обновлено',board:'Доска обновлена',ball:'Шар обновлён',fleet:'Флот обновлён',tile:'Карточки обновлены'}[CUK]);showCU(CUK)}catch(e){toast('Сервер не ответил')}}
 async function cuBuy(){const k=CUK;let r;try{r=await clubPost({a:'cu_buy',k,cd:CUD})}catch(e){r={err:'Сервер не ответил'}}
   if(!r||r.err)return toast((r&&r.err)||'Не получилось открыть оплату');
-  if(r.free){if(r.me)setClub(r.me);hap('heavy');ctoast('👑 '+CUN[k]+(k=='cloth'?' выдано бесплатно':' выдана бесплатно'));return showCU(k)}
+  if(r.free){if(r.me)setClub(r.me);hap('heavy');ctoast('👑 '+CUN[k]+' '+{frame:'выдана',cloth:'выдано',board:'выдана',ball:'выдан',fleet:'выдан',tile:'выданы'}[k]+' бесплатно');return showCU(k)}
   if(!(tg&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
   const before=((CLUB.cu||{})[k]||{}).until||0;
   tg.openInvoice(r.link,s2=>{if(s2==='paid')cuWait(k,before);else if(s2==='failed')toast('Оплата не прошла, звёзды не списаны')})}
@@ -2102,12 +2114,12 @@ function showVip(){if(!CLUB)return clubNA();const on=vipNow(),P=CLUB.vipP||200,D
   ${on?`<div class="vipst">✅ VIP действует до <b>${cbDate(CLUB.vip)}</b></div>`:`<div class="msub">${P} ⭐ на ${D} дней. Всё платное в игре одной покупкой</div>`}
   <ul class="vipl">
    <li><b>⭐</b><span>Все ваши комнаты со звездой<small>По одной комнате в каждой из 11 игр: свободное название, золотая карточка вверху списка, рейтинг комнаты</small></span></li>
-   <li><b>🎴</b><span>Своя рубашка, рамка, сукно и доска<small>Рубашка в дураке, рамка у аватарки во всех играх, сукно в бильярде, доска в шахматах, шашках и нардах. Менять сколько угодно</small></span></li>
+   <li><b>🎴</b><span>Свои рубашка, рамка, сукно, доска, шар, флот и карточки<small>Своя вещь в каждой игре, а рамка у аватарки видна во всех. Менять сколько угодно</small></span></li>
    <li><b>👑</b><span>Значок VIP рядом с именем<small>За столом во всех играх, в рейтингах, в лиге и у друзей</small></span></li>
    <li><b>🎁</b><span>Награда дня ×2<small>За серию входов фишек вдвое больше</small></span></li>
   </ul>
   <button class="btn cbgold" id="vipgo" onclick="vipBuy()">${on?'Продлить':'Купить'} за ${P} ⭐ · ${D} дней</button>
-  ${on?`<div class="vipg"><button class="btn ghost" onclick="showCB()">🎴 Рубашка</button><button class="btn ghost" onclick="showCU('frame')">💍 Рамка</button><button class="btn ghost" onclick="showCU('cloth')">🎱 Сукно</button><button class="btn ghost" onclick="showCU('board')">♟️ Доска</button></div>`:''}
+  ${on?`<div class="vipg"><button class="btn ghost" onclick="showCB()">🎴 Рубашка</button><button class="btn ghost" onclick="showCU('frame')">💍 Рамка</button><button class="btn ghost" onclick="showCU('cloth')">🎱 Сукно</button><button class="btn ghost" onclick="showCU('board')">♟️ Доска</button><button class="btn ghost" onclick="showCU('ball')">🎳 Шар</button><button class="btn ghost" onclick="showCU('fleet')">⚓ Флот</button><button class="btn ghost" onclick="showCU('tile')">👁 Карточки</button></div>`:''}
   ${on?`<button class="btn ghost" onclick="showRooms('')" style="margin-top:8px">🚪 Мои комнаты</button>`:''}
   <div class="msub" style="margin-top:10px">Продление добавляет ${D} дней к текущему сроку. То, что вы купили отдельно, никуда не пропадёт. Когда VIP закончится, комнаты ещё сутки останутся на месте, а рисунок рубашки сохранится. Условия: /terms в боте</div>
   <button class="btn ghost" onclick="$('#pm').hidden=true" style="margin-top:6px">Закрыть</button></div>`;$('#pm').hidden=false}
@@ -2444,7 +2456,7 @@ const sbMini=(n,dead,h=14)=>`<svg class="sbmini${dead?' dead':''}" viewBox="0 0 
 const SB_FLEET=[4,3,3,2,2,2,1,1,1,1];
 // флот списком: целые корабли яркие, потопленные — тёмные и перечёркнутые
 function sbFleetRow(left,h){const A=[0,0,0,0,0];(left||[]).forEach(n=>A[n]++);return SB_FLEET.map(n=>{const ok=A[n]>0;if(ok)A[n]--;return sbMini(n,!ok,h)}).join('')}
-function sbGrid(kind,s,big){const shots=kind=='en'?s.en.shots:s.my.hit,L=s.last,newShot=L&&(!sbPrev||sbPrev.seq!==s.seq)&&L.seq===s.seq&&(kind=='en'?L.by===s.you:L.by!==s.you);
+function sbGrid(kind,s,big){const fo=s.players&&s.players[kind=='en'?1-s.you:s.you],fd=fo&&fo.cud&&fo.cud.fleet;const shots=kind=='en'?s.en.shots:s.my.hit,L=s.last,newShot=L&&(!sbPrev||sbPrev.seq!==s.seq)&&L.seq===s.seq&&(kind=='en'?L.by===s.you:L.by!==s.you);
   const fleet=kind=='en'?(s.en.ships||s.en.sunk||[]):s.my.ships,sunkSet=new Set((kind=='en'?s.en.sunk:fleet.filter(cs=>cs.every(x=>shots[x]>=2))).map(cs=>cs.slice().sort((a,b)=>a-b)[0]));
   const ships=fleet.map(cs=>sbShipSvg(cs,sunkSet.has(cs.slice().sort((a,b)=>a-b)[0]),newShot&&L.res=='sunk'&&L.ship&&cs.includes(L.cell)?'sinking':'')).join('');
   const deadCells=new Set(fleet.filter(cs=>sunkSet.has(cs.slice().sort((a,b)=>a-b)[0])).flat());
@@ -2452,7 +2464,7 @@ function sbGrid(kind,s,big){const shots=kind=='en'?s.en.shots:s.my.hit,L=s.last,
   for(let r=0;r<10;r++){h+=`<div class="sbr"><i>${r+1}</i>`;for(let c=0;c<10;c++){const i=r*10+c,v=shots[i],fresh=newShot&&L.cell===i,
       fx=newShot&&L.res=='sunk'&&L.ship&&L.ship.includes(i)&&i!==L.cell?`<i class="fx bm" style="animation-delay:${.15+L.ship.indexOf(i)*.12}s"></i>`:fresh?(v==1?'<i class="fx sp"></i>':'<i class="fx bm"></i>'):'';
     h+=`<b class="sbc${v==1?' miss':v>=2?' hit':''}${v>=2&&deadCells.has(i)?' dead':''}${can&&!v?' t':''}${sbAim===i&&kind=='en'?' aim':''}" ${can&&!v?`onclick="sbFire(${i})"`:''}>${fx}</b>`}h+='</div>'}
-  return`<div class="sbg ${kind} ${big?'sbbig':''} ${can?'live':''}"><div class="sbw"><i></i></div><div class="sbsh">${ships}</div>${h}${can?'<div class="sonar"></div>':''}</div>`}
+  return`<div class="sbg ${kind} ${big?'sbbig':''} ${can?'live':''} ${fltK(fd)}">${fd&&fd.e?`<span class="sbflag" title="Флаг">${esc(fd.e)}</span>`:''}<div class="sbw"><i></i></div><div class="sbsh">${ships}</div>${h}${can?'<div class="sonar"></div>':''}</div>`}
 const sbFleet=(arr,lbl)=>`<div class="sbfl"><small>${lbl}</small><div>${sbFleetRow(arr)}</div></div>`;
 const sbHero=()=>`<div class="sbhero"><div class="sbg mini"><div class="sbw"><i></i></div><div class="sbsh"><svg class="sbship" style="left:calc(2px + var(--cs));top:calc(2px + var(--cs));width:calc(var(--cs)*3);height:var(--cs)" viewBox="0 0 300 100" preserveAspectRatio="none">${sbArt(3)}</svg></div>${[...Array(25)].map((_,i)=>`<b class="sbc${i==8?' hit':i==12||i==21?' miss':''}"></b>`).join('')}<div class="sonar"></div></div></div>`;
 // звуки: взрыв с гулом и всплеск
@@ -2712,7 +2724,7 @@ let eyV=null,eyPend=null,eyHold=0,eyReadyAt=0,eyFrzAt=0,eyMsgT=0,eyOvKey='',eyIv
 function eyRng(seed){let a=seed|0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^(a>>>15),1|a);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296}}
 function eyLay(card,syms){const R=eyRng(card*7919+13),sl=EY_SLOT.map((_,i)=>i);for(let i=sl.length-1;i>0;i--){const j=R()*(i+1)|0;[sl[i],sl[j]]=[sl[j],sl[i]]}
   return syms.map((x,k)=>{const [px,py]=EY_SLOT[sl[k]];return{s:x,x:px+(R()-.5)*.04,y:py+(R()-.5)*.04,z:.55+R()*.45,r:Math.round(R()*360)}})}
-const eySkin=()=>'tl-'+((CLUB&&CLUB.eq&&CLUB.eq.tile)||'tile_day');
+const eySkin=()=>{const r=tlOwn();return r?tlcK(r):'tl-'+((CLUB&&CLUB.eq&&CLUB.eq.tile)||'tile_day')};
 function eyTile(card,syms,cls,act,hit){return`<div class="eyt ${eySkin()} ${cls||''}">${eyLay(card,syms).map(o=>`<span class="eys${o.s===hit?' hit':''}" data-s="${o.s}" style="left:${(o.x*100).toFixed(1)}%;top:${(o.y*100).toFixed(1)}%;font-size:calc(var(--T)*${(o.z*.235).toFixed(3)});--r:${o.r}deg"${act?` onpointerdown="eyTap(${o.s},event)"`:''}>${EY_SYM[o.s]}</span>`).join('')}</div>`}
 // две карточки для заставки: 0 и 9 из колоды сервера (у них одна общая картинка)
 function eyHero(){const A=[0,1,2,3,4,5,6,49],B=[0,8,16,24,32,40,48,50],c=0;return`<div class="eyhero"><div class="eyslot a">${eyTile(3,A,'',false,c)}</div><div class="eyslot b">${eyTile(11,B,'',false,c)}</div></div>`}
@@ -2899,8 +2911,8 @@ const refLadder=n=>`<div class="rfl">${REF_STEPS.map(([k,i,t])=>`<div class="${n
 function inviteFriend(){openShare(INVITES[chGame]+(U?'?startapp=-u'+U.id:''),'Заходи в Kwazar Games: игры в телеге с друзьями. Дурак, шахматы, шашки, нарды, морской бой, мафия, «Крокодил», бильярд, боулинг и другие. Сыграем?')}
 async function setMute(on){try{const r=await clubPost({a:'mute',on});if(r.me)setClub(r.me);toast(on?'🔕 Бот больше не будет присылать напоминания':'🔔 Напоминания включены')}catch(e){}}
 // ---- коллекция ----
-const KINDS=[['back','Рубашки'],['board','Доски'],['cloth','Сукно'],['ball','Шары'],['tile','Карточки'],['frame','Рамки']];
-const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех. Надпись, эмблему и цвета своей рубашки можно менять сколько угодно, пока она оплачена',board:'Доску стола видят оба игрока: на стол идёт самая дорогая доска. Своя доска за звёзды работает в шахматах, шашках и нардах',cloth:'Цвет сукна бильярдного стола виден вам',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
+const KINDS=[['back','Рубашки'],['board','Доски'],['cloth','Сукно'],['ball','Шары'],['tile','Карточки'],['fleet','Флот'],['frame','Рамки']];
+const KHINT={back:'Вашу рубашку видят все за столом на ваших картах. Колода берёт самую дорогую рубашку за столом, а своя рубашка за звёзды дороже всех. Надпись, эмблему и цвета своей рубашки можно менять сколько угодно, пока она оплачена',fleet:'Свой флот видит соперник в морском бое: цвет ваших кораблей и флаг в углу поля',board:'Доску стола видят оба игрока: на стол идёт самая дорогая доска. Своя доска за звёзды работает в шахматах, шашках и нардах',cloth:'Сукно стола видят оба игрока: на стол идёт самое дорогое сукно, а своё сукно за звёзды дороже всех',ball:'Редкие шары весят как обычные и отличаются только видом. Выбранный шар будет у вас в боулинге. Свой шар за звёзды видят все на дорожке, а вес выбираете как раньше',tile:'Оформление карточек в «Зорком глазе» видно вам',frame:'Рамку вокруг аватара видят все за столом и в турнире недели'};
 const CGN3={durak:'дураке',chess:'шахматах',billiards:'бильярде',bowling:'боулинге',mafia:'мафии',eye:'«Зорком глазе»',rainbow:'«Радуге»',checkers:'шашках',sea:'морском бою',nardy:'нардах',croc:'«Крокодиле»'};
 let collK='';
 function reqText(it){return it.rank?`рейтинг ${it.rank} в ${CGN3[it.game]}`:it.streak?`${it.streak} дней подряд`:it.refs?`${it.refs} друга в клубе`:it.champ?'тройка турнира недели':''}
@@ -2915,7 +2927,25 @@ function frRule(id,c,e,a){let s='';
 /* своя рамка: класс под каждый рисунок, создаётся по требованию */
 const CF_PAL=[['#ffd54a','#ff9f1a','#fff3c4','#ff6d00','Золото'],['#ff1744','#ff8a80','#d50000','#ff5252','Рубин'],['#00e5ff','#2979ff','#00b0ff','#82b1ff','Лёд'],['#00e676','#1de9b6','#64dd17','#b9f6ca','Изумруд'],['#d500f9','#7c4dff','#ea80fc','#651fff','Аметист'],['#ff4081','#ffd54a','#00e5ff','#76ff03','Радуга'],['#ff3d00','#ffb300','#ff6d00','#ffd54f','Огонь'],['#3ee6ff','#ff4fb0','#8b5cf6','#3ee6ff','Неон'],['#eceff1','#90a4ae','#ffffff','#cfd8dc','Платина'],['#212121','#ffd54a','#424242','#ffca28','Чёрное золото'],['#ff80ab','#f8bbd0','#ff4081','#fce4ec','Сакура'],['#1de9b6','#00b8d4','#64ffda','#18ffff','Мята']];
 const CF_AN=[['orbit','Значок по кругу'],['spin','Вращение'],['hue','Перелив'],['pulse','Пульс'],['still','Без движения']];
-const CF_DEF={c:0,an:0,e:'⭐'},CL_DEF={c:1,e:'🎱',t:''},BD_DEF={c:1,e:'♟️',t:''},CUID={frame:'frame_custom',cloth:'cloth_custom',board:'board_custom'};
+const CF_DEF={c:0,an:0,e:'⭐'},CL_DEF={c:1,e:'🎱',t:''},BD_DEF={c:1,e:'♟️',t:''},BW_DEF={c:0,pt:0,e:'🔥'},FL_DEF={c:0,e:'🏴‍☠️'},TL_DEF={c:0,e:'⭐'},CUID={frame:'frame_custom',cloth:'cloth_custom',board:'board_custom',ball:'ball_custom',fleet:'fleet_custom',tile:'tile_custom'};
+const CU_DEFS={frame:CF_DEF,cloth:CL_DEF,board:BD_DEF,ball:BW_DEF,fleet:FL_DEF,tile:TL_DEF};
+/* свой шар: тёмный, основной и яркий цвет мрамора */
+const BW_PAL=[['#06123f','#1f5bff','#8fd0ff','Сапфир'],['#2a0303','#e0261b','#ffae3c','Рубин'],['#01241a','#0c9a6a','#86f7cc','Изумруд'],['#160635','#7c3aed','#f5a8ff','Аметист'],['#7f879c','#f4f6fb','#b9d4ff','Жемчуг'],['#030304','#26262f','#d9b24a','Оникс'],['#05030f','#00f0ff','#ff2bd6','Неон'],['#06140a','#39ff14','#c6ff00','Токсик'],['#120200','#ff4a00','#ffc400','Магма'],['#6b4508','#f0c24a','#fff3b8','Золото'],['#7a2950','#ffb7d5','#ffffff','Сакура'],['#ff3b3b','#3bb2ff','#ffe03b','Радуга']];
+const BW_PT=['Мрамор','Мрамор со звёздами'];
+const bwCK=d=>{const P=BW_PAL[d.c|0]||BW_PAL[0],k='u'+strHash(P.join()+'|'+(d.pt|0)+'|'+(d.e||''));if(!BWD[k])BWD[k]={c:P.slice(0,3),st:(d.pt|0)==1,e:d.e||''};return k};
+const bwPid=p=>p&&p.cud&&p.cud.ball?bwCK(p.cud.ball):((p&&p.ball)||0);
+/* свой флот: корпус, палуба, трубы */
+const FL_PAL=[['#5b6b79','#8e9ea9','#a33b33','Сталь'],['#1d2128','#3a414d','#d9b24a','Чёрный'],['#a88a5c','#d6c29a','#2f4a6b','Песок'],['#4f5b3a','#7d8a5c','#b3202a','Хаки'],['#c9d3db','#f4f7fa','#1f5bff','Белый'],['#8e1b24','#c94450','#ffd54a','Красный'],['#1d3f7a','#3f6fc0','#ffffff','Синий'],['#c2417f','#f19cc4','#ffffff','Розовый'],['#8a6212','#e0b84a','#3a1c0b','Золото'],['#120326','#3ee6ff','#ff4fb0','Неон'],['#3d4a2f','#6b7a4a','#2a2e1f','Камуфляж'],['#7fb8d9','#d9f3ff','#2a7fb8','Лёд']];
+const fltDone=new Set();let fltSt=null;
+function fltK(d){if(!d)return'';const P=FL_PAL[d.c|0]||FL_PAL[0],k='flt'+(d.c|0);if(!fltDone.has(k)){fltDone.add(k);if(!fltSt){fltSt=document.createElement('style');document.head.appendChild(fltSt)}
+  fltSt.textContent+=`.${k} .sbship:not(.sunk) .hull{fill:${P[0]}}.${k} .sbship:not(.sunk) .deck{fill:${P[1]}}.${k} .sbship:not(.sunk) .fu{fill:${P[2]}}.${k} .sbship:not(.sunk) .seam{stroke:${hexMix(P[0],'#ffffff',.18)}}.${k} .sbship:not(.sunk) .tu circle,.${k} .sbship:not(.sunk) .tu rect,.${k} .sbship:not(.sunk) .gun{fill:${hexMix(P[0],'#000000',.25)}}`}return k}
+/* свои карточки: светлый и тёмный фон, рамка */
+const TL_PAL=[['#ffffff','#fff3d6','#ffb300','Солнце'],['#f4fffb','#c6f5e3','#2ec4a0','Мята'],['#2d356d','#11152f','#8ea2ff','Ночь'],['#fff6fb','#ffd2e6','#ff6fa8','Конфета'],['#fffde6','#fff2a8','#e0b800','Лимон'],['#e9f7e4','#bfe3b0','#3f8f3a','Лес'],['#e6f6ff','#b4e0ff','#2a7fb8','Океан'],['#fff0e6','#ffc7a3','#e2583e','Закат'],['#f6f0ff','#dccbff','#8e7cc3','Лаванда'],['#2a1a4a','#0b0620','#ff5ad1','Космос'],['#3b4149','#1d2127','#d9b24a','Уголь'],['#1a0630','#0b0218','#3ee6ff','Неон']];
+const tlcDone=new Set();let tlcSt=null;
+function tlcK(d){const P=TL_PAL[d.c|0]||TL_PAL[0],e=String(d.e||'').replace(/['\\\n]/g,''),k='tlc'+strHash(P[3]+e);if(!tlcDone.has(k)){tlcDone.add(k);if(!tlcSt){tlcSt=document.createElement('style');document.head.appendChild(tlcSt)}
+  const wm=e?`url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text x='50' y='54' text-anchor='middle' dominant-baseline='middle' font-size='70' opacity='.13'>${e}</text></svg>`)}") center/62% no-repeat,`:'';
+  tlcSt.textContent+=`.${k}{background:${wm}radial-gradient(circle at 30% 25%,${P[0]},${P[1]} 74%);box-shadow:inset 0 0 0 5px ${P[2]},0 12px 26px #0006}.pvt.${k}{box-shadow:inset 0 0 0 4px ${P[2]},0 4px 10px #0006}`}return k}
+const tlOwn=()=>{const r=CLUB&&CLUB.cu&&CLUB.cu.tile;return CLUB&&CLUB.eq.tile==='tile_custom'&&r&&r.saved&&(r.until>Date.now()||vipNow())?r:null};
 const CU_CL=['cloth_blue','cloth_green','cloth_wine','cloth_graphite','cloth_violet','cloth_olive','cloth_red','cloth_orange','cloth_teal','cloth_pink','cloth_ice','cloth_black'];
 const cfDone=new Set();let cfSt=null;
 /* своя доска: светлые клетки, тёмные клетки, глубокий цвет поля нард */
@@ -2949,7 +2979,7 @@ function prevItem(it){const k=it.kind;
   return`<i class="pv pvf">${av({name:myName(),photo:(me0&&me0.photo)||'',n:'',fr:it.id})}</i>`}
 function showColl(k){if(!CLUB)return clubNA();collK=k||collK||({durak:'back',chess:'board',billiards:'cloth',bowling:'ball',eye:'tile',mafia:'frame',rainbow:'frame',checkers:'frame',sea:'frame',nardy:'frame',croc:'frame'})[chGame];
   const own=new Set(CLUB.own),eq=CLUB.eq;
-  const cells=(collK=='back'?cbCell():collK=='cloth'?cuCell('cloth'):collK=='board'?cuCell('board'):collK=='frame'&&(frTh=='all'||frTh=='leg')?cuCell('frame'):'')+CAT.filter(x=>x.kind==collK&&(collK!='frame'||frTh=='all'||(frTh=='leg'?x.leg:(x.th||'classic')==frTh))).map(it=>{const has=own.has(it.id),on=eq[it.kind]==it.id;
+  const cells=(collK=='back'?cbCell():collK=='cloth'?cuCell('cloth'):collK=='board'?cuCell('board'):collK=='ball'?cuCell('ball'):collK=='tile'?cuCell('tile'):collK=='fleet'?cuCell('fleet'):collK=='frame'&&(frTh=='all'||frTh=='leg')?cuCell('frame'):'')+CAT.filter(x=>x.kind==collK&&(collK!='frame'||frTh=='all'||(frTh=='leg'?x.leg:(x.th||'classic')==frTh))).map(it=>{const has=own.has(it.id),on=eq[it.kind]==it.id;
     const act=on?(it.kind=='frame'||it.kind=='ball'?`<button class="btn ghost sm" onclick="cEquip('','${it.kind}')">Снять</button>`:'<span class="cs">✓ Выбрано</span>')
       :has?`<button class="btn sm" onclick="cEquip('${it.id}')">Выбрать</button>`
       :it.price?`<button class="btn sm ${CLUB.chips<it.price?'ghost':''}" onclick="cBuy('${it.id}')">${it.price} 🪙</button>`

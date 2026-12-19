@@ -499,6 +499,9 @@ async function onUpdate(u) {
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }), n = CL.CU[r.k].n;
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${n.toLowerCase()} до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
     return msg(m.chat.id, r.k === 'frame' ? `💍 Спасибо! Ваша рамка действует до <b>${till}</b>. Её видят все во всех играх и рейтингах.\nЦвета, движение и эмодзи можно менять когда угодно: Коллекция → Рамки → Своя рамка.`
+      : r.k === 'ball' ? `🎳 Спасибо! Ваш шар действует до <b>${till}</b>. Его видят все на дорожке, а вес выбирайте любой, как раньше.\nЦвета, узор и эмодзи можно менять когда угодно: Коллекция → Шары → Свой шар.`
+      : r.k === 'fleet' ? `⚓ Спасибо! Ваш флот действует до <b>${till}</b>. Соперник видит ваш флаг и цвет ваших кораблей.\nЦвета и флаг можно менять когда угодно: Коллекция → Флот → Свой флот.`
+      : r.k === 'tile' ? `👁 Спасибо! Ваши карточки действуют до <b>${till}</b>.\nЦвета и эмблему можно менять когда угодно: Коллекция → Карточки → Свои карточки.`
       : r.k === 'board' ? `♟️ Спасибо! Ваша доска действует до <b>${till}</b>. Её видят оба игрока в шахматах, шашках и нардах.\nЦвета, эмблему и надпись можно менять когда угодно: Коллекция → Доски → Своя доска.`
       : `🎱 Спасибо! Ваше сукно действует до <b>${till}</b>. Его видят оба игрока за бильярдным столом.\nЦвет, эмблему и надпись можно менять когда угодно: Коллекция → Сукно → Своё сукно.`);
   }
@@ -509,7 +512,7 @@ async function onUpdate(u) {
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `👑 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
-    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 своя рамка, 🎱 своё сукно и ♟️ своя доска: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎁 Награда дня ×2`);
+    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎁 Награда дня ×2`);
   }
   if (u.message && u.message.successful_payment && /^cb:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рубашка
     const m = u.message, sp = m.successful_payment, r = await CL.cbPaid(sp.invoice_payload, 'tg' + m.from.id, sp);
@@ -564,7 +567,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, своя рубашка, своя рамка, своё сукно, своя доска, значок VIP и награда дня ×2. Когда VIP заканчивается, комнаты теряют звезду, а рисунок рубашки сохраняется. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP и награда дня ×2. Когда VIP заканчивается, комнаты теряют звезду, а рисунок рубашки сохраняется. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) + '\n\nЕсли нужно, ответьте через кнопку «💬 Поддержка» в игре: после ответа ждать сутки не нужно.' });
@@ -695,7 +698,7 @@ async function clubApi(b) {
     if (isAdm(me)) { await CL.cuPaid(v.payload, me.uid, {}, CL.CU_DAYS); console.log('admin free', k, me.uid); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const r = await tgJ('createInvoiceLink', { title: `${v.n} на ${v.days} дней`, description: ({ frame: 'Ваши цвета, движение и эмодзи на рамке аватарки. Её видят все во всех играх и рейтингах', cloth: 'Ваш цвет сукна, эмблема и надпись в центре бильярдного стола. Его видят оба игрока', board: 'Ваши цвета клеток, эмблема и надпись на доске в шахматах, шашках и нардах. Её видят оба игрока' }[k]) + (v.renew ? ' (продление)' : ''),
+      const r = await tgJ('createInvoiceLink', { title: `${v.n} на ${v.days} дней`, description: ({ frame: 'Ваши цвета, движение и эмодзи на рамке аватарки. Её видят все во всех играх и рейтингах', cloth: 'Ваш цвет сукна, эмблема и надпись в центре бильярдного стола. Его видят оба игрока', board: 'Ваши цвета клеток, эмблема и надпись на доске в шахматах, шашках и нардах. Её видят оба игрока', ball: 'Ваши цвета, узор и эмодзи на шаре в боулинге. Его видят все на дорожке, вес шара не меняется', fleet: 'Ваш цвет кораблей и флаг в морском бое. Соперник видит ваш флаг и ваши корабли, когда топит их', tile: 'Ваш фон, рамка и эмблема на карточках «Зоркого глаза»' }[k]) + (v.renew ? ' (продление)' : ''),
         payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
     }
@@ -1115,7 +1118,7 @@ function chState(R, i) {
     clk: R.cl ? { w: R.cl.w - (playing && turn == 'w' ? now - R.cl.since : 0), b: R.cl.b - (playing && turn == 'b' ? now - R.cl.since : 0), turn, run: playing } : null,
     result: R.result || null, win: R.result ? (R.result.winner ? R.col.indexOf(R.result.winner) : -1) : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1315,7 +1318,7 @@ function mfState(R, i) {
     phase: mf ? mf.phase : 'lobby', day: mf ? mf.day : 0, left: mf ? Math.max(0, mf.end - now) : 0, dur: mf ? mf.dur : 0,
     myRole: my, alive: aliveMe, won: mf ? mf.won : null, need: 5,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       alive: mf ? mf.alive[j] : true, fate: mf && mf.fate ? mf.fate[j] || null : null,
       role: mf && (ghost || j === i || (mafiaMe && mf.roles[j] == 'mafia') || !mf.alive[j]) ? mf.roles[j] : null,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null
@@ -1448,7 +1451,7 @@ function blState(R, i) {
     msg: bl ? bl.msg : '', seq: bl ? bl.seq : 0, last: bl ? bl.last || null : null, left: bl ? Math.max(0, bl.end - now) : 0, shotMs: BL_MS,
     winner: bl && bl.over ? bl.winner : null, reason: bl && bl.over ? bl.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1590,7 +1593,7 @@ function bwState(R, i) {
     pins: bw ? bw.pins.map(q => [q.id, q.x, q.y]) : [], seq: bw ? bw.seq : 0, left: bw && playing ? Math.max(0, bw.end - now) : 0, rollMs: BW_MS,
     last: bw ? bw.last : null, win: bw && bw.over ? bw.win : null, tot: bw && bw.over ? bw.tot : null, rres: R.rres || null, max: BW_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, best: p.prof.best || 0 } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1701,7 +1704,7 @@ function eyState(R, i) {
     ready: ey && playing ? Math.max(0, ey.readyAt - now) : 0, frz: ey && playing ? Math.max(0, ey.frz[i] - now) : 0, last: ey ? ey.last : null,
     win: ey && ey.over ? ey.win : null, fast: ey ? ey.fast : [], miss: ey ? ey.miss : [], rres: R.rres || null, max: EY_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, draws: p.prof.draws || 0 } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -1874,7 +1877,7 @@ function rbState(R, i) {
     left: playing ? Math.max(0, rb.end - now) : 0, turnMs: RB_MS, last: rb ? rb.last : null, seq: rb ? rb.seq : 0,
     winner: rb && rb.over ? rb.winner : null, rres: R.rres || null, max: RB_MAX,
     players: P.map(p => ({
-      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2054,7 +2057,7 @@ function ckState(R, i) {
     caps: ck ? ck.caps : { w: 0, b: 0 }, left: playing ? Math.max(0, ck.end - now) : 0, moveMs: CK_MS,
     winner: ck && ck.over ? (ck.winner ? R.col.indexOf(ck.winner) : -1) : null, reason: ck && ck.over ? ck.reason : '', rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2145,7 +2148,7 @@ function sbState(R, i) {
     left: playing && sb ? Math.max(0, sb.end - now) : 0, shotMs: SB_MS, setupMs: SB_SETUP,
     winner: sb && sb.over ? sb.winner : null, reason: sb && sb.over ? sb.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2257,7 +2260,7 @@ function nrState(R, i) {
     pip: { w: NR.pip(S, 'w'), b: NR.pip(S, 'b') }, left: playing && !nr.pass ? Math.max(0, nr.end - now) : 0, turnMs: NR_MS,
     winner: nr && nr.over ? R.col.indexOf(nr.winner) : null, reason: nr && nr.over ? nr.reason : '', mars: !!(nr && nr.mars), rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2461,7 +2464,7 @@ function crState(R, i) {
     did: cr ? cr.turnId : 0, ver: cr ? cr.ver : 0, last: cr ? cr.last : null, max: CR_MAX,
     win: cr && cr.over ? cr.win : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
@@ -2508,7 +2511,7 @@ function stateFor0(R, i) {
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
     tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: (R.deckBack || deckBackOf(R)).id, deckBd: (R.deckBack || deckBackOf(R)).bd,
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
@@ -2545,7 +2548,7 @@ function toLobby(R) {
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
   const cl = A.cl || null;
-  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', fd: CL.cuOf(cl, 'frame'), cloth: cl && cl.eq.cloth && CL.has(cl, cl.eq.cloth) ? cl.eq.cloth : '', cld: cl && cl.eq.cloth === CL.CU.cloth.id ? CL.cuOf(cl, 'cloth') : null, board: cl && cl.eq.board && CL.has(cl, cl.eq.board) ? cl.eq.board : '', bdd: cl && cl.eq.board === CL.CU.board.id ? CL.cuOf(cl, 'board') : null, md: CL.showcase(cl), vip: CL.vipOn(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '', bd: cl && cl.eq.back === CL.CUSTOM ? CL.cbOf(cl) : null };
+  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', fd: CL.cuOf(cl, 'frame'), cloth: cl && cl.eq.cloth && CL.has(cl, cl.eq.cloth) ? cl.eq.cloth : '', cld: cl && cl.eq.cloth === CL.CU.cloth.id ? CL.cuOf(cl, 'cloth') : null, board: cl && cl.eq.board && CL.has(cl, cl.eq.board) ? cl.eq.board : '', bdd: cl && cl.eq.board === CL.CU.board.id ? CL.cuOf(cl, 'board') : null, cud: CL.cuTable(cl), md: CL.showcase(cl), vip: CL.vipOn(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '', bd: cl && cl.eq.back === CL.CUSTOM ? CL.cbOf(cl) : null };
   if (R.game === 'bowling') {   // у каждого свой шар по умолчанию, редкий из коллекции, если выбран
     const b = cl && /^ball_\d+$/.test(cl.eq.ball || '') ? +cl.eq.ball.slice(5) : -1;
     ws.p.ball = b >= BW.BASE && b < BW.BALLS.length && CL.has(cl, cl.eq.ball) ? b : R.players.length % BW.BASE;

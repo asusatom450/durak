@@ -172,7 +172,7 @@ const CAT = [
   { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true }
 ];
 const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка' };
-const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '' };
+const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
 const worth = id => { if (id === CUSTOM) return CB_WORTH; if (cuKind(id)) return CU_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
@@ -301,8 +301,13 @@ const CU = {
   frame: { id: 'frame_custom', n: 'Своя рамка', na: 'Своя рамка не оплачена', price: Math.max(1, +process.env.FRAME_STARS || 150), N: { c: 12, an: 5 }, text: false },
   cloth: { id: 'cloth_custom', n: 'Своё сукно', na: 'Своё сукно не оплачено', price: Math.max(1, +process.env.CLOTH_STARS || 150), N: { c: 12 }, text: true },
   board: { id: 'board_custom', n: 'Своя доска', na: 'Своя доска не оплачена', price: Math.max(1, +process.env.BOARD_STARS || 150), N: { c: 12 }, text: true },   // шахматы, шашки, нарды
+  ball: { id: 'ball_custom', n: 'Свой шар', na: 'Свой шар не оплачен', price: Math.max(1, +process.env.BALL_STARS || 150), N: { c: 12, pt: 2 }, text: false },   // боулинг: только вид, вес шара не меняется
+  fleet: { id: 'fleet_custom', n: 'Свой флот', na: 'Свой флот не оплачен', price: Math.max(1, +process.env.FLEET_STARS || 150), N: { c: 12 }, text: false },   // морской бой
+  tile: { id: 'tile_custom', n: 'Свои карточки', na: 'Свои карточки не оплачены', price: Math.max(1, +process.env.TILE_STARS || 150), N: { c: 12 }, text: false },   // зоркий глаз
 };
-const CU_DAYS = 30, CU_WORTH = 100000;
+const CU_DAYS = 30, CU_WORTH = 100000, CU_IC = { frame: '💍', cloth: '🎱', board: '♟️', ball: '🎳', fleet: '⚓', tile: '👁' };
+// что из своих вещей видят соперники за столом: шар в боулинге и флот в морском бое
+const cuTable = c => { const o = {}; if (c && c.eq) { if (c.eq.ball === CU.ball.id) o.ball = cuOf(c, 'ball'); if (c.eq.fleet === CU.fleet.id) o.fleet = cuOf(c, 'fleet'); } return o.ball || o.fleet ? o : null; };
 const cuKind = id => Object.keys(CU).find(k => CU[k].id === id) || null;
 const cuRec = (c, k) => (c && c.cu && c.cu[k]) || null;
 const cuOn = (c, k) => { const r = cuRec(c, k); return !!(r && r.saved && ((r.until || 0) > Date.now() || vipOn(c))); };
@@ -367,7 +372,7 @@ async function cuPaid(payload, uid, pay, free) {
   await db.dset('club', uid, { ...c, cu, cup, eq: { ...c.eq, [k]: CU[k].id } });   // сначала в базу: если не записалось, ничего не меняем
   Object.assign(c, { cu, cup }); c.eq[k] = CU[k].id;
   if (id) { const rec = { id, kind: 'cu', ck: k, uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CU_DONE.set(id, rec); }
-  if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `${{ frame: '💍', cloth: '🎱', board: '♟️' }[k]} ${CU[k].n} до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
+  if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `${CU_IC[k]} ${CU[k].n} до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
   return { ok: true, until, k };
 }
 async function cuRefund(uid, k) {
@@ -1215,7 +1220,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
-  CU, CU_DAYS, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
+  CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
   VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipUntil, vipSweep,
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
