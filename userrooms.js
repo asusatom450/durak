@@ -28,28 +28,35 @@ const save = r => db.dset('rooms', r.code, r).catch(e => console.error('rooms sa
 // латинские буквы, похожие на русские, заменяем, чтобы «xуй» не прошло фильтр
 const LOOK = { a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', h: 'н', b: 'в', u: 'и', '3': 'з', '0': 'о', 'ё': 'е' };
 const WORD_START = ['хуе', 'хуя', 'хуи', 'бля', 'еба', 'ебл', 'ебу', 'ебн', 'еби', 'заеб', 'выеб', 'проеб', 'наеб', 'доеб', 'уеб', 'съеб', 'отъеб', 'поеб', 'сука', 'суки', 'сучк', 'сучар', 'мраз', 'шалав', 'долбо', 'пидр', 'дебил', 'даун'];
-const ANYWHERE = ['хуй', 'пизд', 'пидор', 'пидар', 'гандон', 'залуп', 'шлюх', 'мудак', 'мудил', 'дроч', 'ебат', 'ебан', 'ебал', 'нацист', 'гитлер', 'порн', 'казино', 'ставк', 'fuck', 'shit', 'bitch', 'nigg', 'hitler', 'porn', 'casino', 'xxx'];
+const ANYWHERE = ['хуй', 'пизд', 'пидор', 'пидар', 'гандон', 'залуп', 'шлюх', 'мудак', 'мудил', 'дроч', 'ебат', 'ебан', 'ебал', 'порн', 'казино', 'ставк', 'fuck', 'shit', 'bitch', 'porn', 'casino', 'xxx'];
+// запрещено всем, в том числе VIP: нацизм, экстремизм, оскорбления по национальности
+const HARD_ANY = ['нацист', 'нацизм', 'гитлер', 'hitler', 'nazi', 'свастик', 'swastik', 'фашист', 'фашизм', 'зигхайл', 'siegheil', 'хайльгитлер', 'игил', 'isis', 'теракт', 'терракт', 'шахид', 'джихад', 'черножоп', 'узкоглаз', 'жидовск', 'жидяр', 'хохляц', 'хохлятск', 'москальск', 'кацапск', 'nigg', 'пиндос'];
+const HARD_WORD = ['хач', 'хачи', 'хача', 'хачей', 'хачик', 'хачики', 'жид', 'жиды', 'жида', 'жидов', 'жидам', 'хохол', 'хохла', 'хохлы', 'хохлов', 'хохлам', 'чурка', 'чурки', 'чурок', 'чуркам', 'негр', 'негры', 'негра', 'негров', 'москаль', 'москали', 'москалей', 'кацап', 'кацапы', 'кацапов', 'русня', 'рашка', 'чучмек', 'чучмеки'];
 const normName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const nameKey = s => normName(s).toLowerCase().replace(/ё/g, 'е');
-function badName(name) {
-  const low = name.toLowerCase();
+function badName(name, free) {   // free (VIP): мат можно, но не ссылки, нацизм и оскорбления по национальности
+  const low = name.toLowerCase().replace(/ё/g, 'е');
   if (/(https?:|www\.|t\.me|\.(ru|com|me|org|net|io|su|рф|gg|xyz)\b)/i.test(low)) return true;   // ссылки и реклама
+  if (/(^|\D)14\s*[\/\\.\-]?\s*88(\D|$)/.test(low) || low.includes('卐') || low.includes('卍')) return true;
   const raw = low.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   // «х у й» и «х.у.й»: идущие подряд одиночные буквы склеиваем в одно слово
   const words = []; let single = false;
   for (const w of raw) { if (w.length === 1 && single) words[words.length - 1] += w; else words.push(w); single = w.length === 1; }
   const conv = words.map(w => [...w].map(ch => LOOK[ch] || ch).join(''));
+  const all = words.concat(conv), joined = [words.join(''), conv.join('')];
+  if (all.some(w => HARD_WORD.includes(w)) || all.concat(joined).some(w => HARD_ANY.some(b => w.includes(b)))) return true;
+  if (free) return false;
   return words.concat(conv).some(w => ANYWHERE.some(b => w.includes(b)))
     || conv.some(w => WORD_START.some(b => w.startsWith(b)));
 }
-function checkName(name, paid) {
+function checkName(name, paid, free) {
   if (paid) {   // у платной комнаты любые знаки и эмодзи, но без служебных символов
     const len = [...name].length;
     if (!len) return 'Введите название';
     if (len > PAID_NAME_MAX) return `Название слишком длинное: не больше ${PAID_NAME_MAX} символов`;
     if (/\p{C}/u.test(name.replace(/\u200d/g, ''))) return 'В названии есть невидимые служебные символы';
     if (!/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(name)) return 'В названии должны быть буквы, цифры или эмодзи';
-    return badName(name) ? 'Такое название нельзя использовать, придумайте другое' : null;
+    return badName(name, free) ? 'Такое название нельзя использовать, придумайте другое' : null;
   }
   if (name.length < NAME_MIN) return `Название слишком короткое: нужно хотя бы ${NAME_MIN} символа`;
   if (name.length > NAME_MAX) return `Название слишком длинное: не больше ${NAME_MAX} символов`;
@@ -80,7 +87,7 @@ async function create(owner, g, name0, pw0, taken, opt = {}) {
   const had = !opt.admin && mineIn(owner.uid, g);
   if (had) return { err: `У вас уже есть комната в этой игре: «${had.name}». Удалите её, чтобы создать новую` };
   const vip = (+opt.vip || 0) > Date.now() ? +opt.vip : 0;   // у владельца VIP: комната сразу со звездой и свободным названием
-  const e = checkName(name, days > 0 || !!vip); if (e) return { err: e };
+  const e = checkName(name, days > 0 || !!vip, !!vip); if (e) return { err: e };
   if (pw && (pw.length < PW_MIN || pw.length > PW_MAX)) return { err: `Пароль: от ${PW_MIN} до ${PW_MAX} символов, или оставьте поле пустым` };
   const nk = nameKey(name);
   if ([...S.values()].some(r => r.game === g && r.nk === nk)) return { err: 'Комната с таким названием уже есть, придумайте другое' };
@@ -167,12 +174,12 @@ async function grant(code, days) {
 
 // ---------- платная комната ----------
 // переименовать может только владелец оплаченной комнаты
-async function rename(uid, code, name0) {
+async function rename(uid, code, name0, free) {
   await load();
   const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
   if (r.owner !== uid) return { err: 'Переименовать комнату может только её создатель' };
   if (!isPaid(r)) return { err: 'Менять название можно в комнате со звездой ⭐' };
-  const name = normName(name0), e = checkName(name, true); if (e) return { err: e };
+  const name = normName(name0), e = checkName(name, true, !!free); if (e) return { err: e };
   const nk = nameKey(name);
   if ([...S.values()].some(x => x !== r && x.game === r.game && x.nk === nk)) return { err: 'Комната с таким названием уже есть, придумайте другое' };
   r.name = name; r.nk = nk; await save(r); return { ok: true };

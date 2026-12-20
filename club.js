@@ -90,6 +90,39 @@ const CAT = [
   { id: 'cloth_black', kind: 'cloth', game: 'billiards', n: 'Чёрное', price: 400 },
   { id: 'cloth_gold', kind: 'cloth', game: 'billiards', n: 'Золотое', price: 2000, leg: true },
   { id: 'cloth_neon', kind: 'cloth', game: 'billiards', n: 'Неон', price: 2000, leg: true },
+  // «Зоркий глаз»: наборы символов на карточках (видит только сам игрок)
+  { id: 'sym_mix', kind: 'sym', game: 'eye', n: 'Ассорти', free: true },
+  { id: 'sym_animals', kind: 'sym', game: 'eye', n: 'Звери', price: 250 },
+  { id: 'sym_food', kind: 'sym', game: 'eye', n: 'Еда', price: 250 },
+  { id: 'sym_smiles', kind: 'sym', game: 'eye', n: 'Смайлы', price: 300 },
+  { id: 'sym_space', kind: 'sym', game: 'eye', n: 'Природа и космос', price: 350 },
+  { id: 'sym_sport', kind: 'sym', game: 'eye', n: 'Спорт и хобби', price: 350 },
+  // мафия: эффект выбывания, его видят все за столом
+  { id: 'mfx_none', kind: 'mfx', game: 'mafia', n: 'Обычное', free: true },
+  { id: 'mfx_chalk', kind: 'mfx', game: 'mafia', n: 'Силуэт мелом', price: 200 },
+  { id: 'mfx_hat', kind: 'mfx', game: 'mafia', n: 'Улетающая шляпа', price: 250 },
+  { id: 'mfx_rose', kind: 'mfx', game: 'mafia', n: 'Роза', price: 250 },
+  { id: 'mfx_stamp', kind: 'mfx', game: 'mafia', n: 'Штамп', price: 300 },
+  { id: 'mfx_ghost', kind: 'mfx', game: 'mafia', n: 'Призрак', price: 350 },
+  { id: 'mfx_glass', kind: 'mfx', game: 'mafia', n: 'Разбитое стекло', price: 400 },
+  { id: 'mfx_bats', kind: 'mfx', game: 'mafia', n: 'Летучие мыши', price: 450 },
+  { id: 'mfx_ufo', kind: 'mfx', game: 'mafia', n: 'Похищение', price: 2000, leg: true },
+  { id: 'mfx_phoenix', kind: 'mfx', game: 'mafia', n: 'Феникс', price: 2500, leg: true },
+  // кии для бильярда: свой кий видит игрок, когда бьёт
+  { id: 'cue_classic', kind: 'cue', game: 'billiards', n: 'Классический', free: true },
+  { id: 'cue_maple', kind: 'cue', game: 'billiards', n: 'Клён', price: 150 },
+  { id: 'cue_bamboo', kind: 'cue', game: 'billiards', n: 'Бамбук', price: 250 },
+  { id: 'cue_ebony', kind: 'cue', game: 'billiards', n: 'Эбеновый', price: 300 },
+  { id: 'cue_candy', kind: 'cue', game: 'billiards', n: 'Леденец', price: 350 },
+  { id: 'cue_carbon', kind: 'cue', game: 'billiards', n: 'Карбон', price: 450 },
+  { id: 'cue_ice', kind: 'cue', game: 'billiards', n: 'Лёд', price: 500 },
+  { id: 'cue_fire', kind: 'cue', game: 'billiards', n: 'Пламя', price: 600 },
+  { id: 'cue_neon', kind: 'cue', game: 'billiards', n: 'Неон', price: 700 },
+  { id: 'cue_gold', kind: 'cue', game: 'billiards', n: 'Золотой', price: 900 },
+  { id: 'cue_snake', kind: 'cue', game: 'billiards', n: 'Змея', price: 2000, leg: true },
+  { id: 'cue_dragon', kind: 'cue', game: 'billiards', n: 'Дракон', price: 2500, leg: true },
+  { id: 'cue_laser', kind: 'cue', game: 'billiards', n: 'Лазер', price: 2500, leg: true },
+  { id: 'cue_scepter', kind: 'cue', game: 'billiards', n: 'Скипетр', price: 2000, leg: true },
   { id: 'ball_9', kind: 'ball', game: 'bowling', n: 'Арбуз', price: 300 },
   { id: 'ball_10', kind: 'ball', game: 'bowling', n: 'Сакура', price: 300 },
   { id: 'ball_11', kind: 'ball', game: 'bowling', n: 'Неон', price: 400 },
@@ -99,6 +132,17 @@ const CAT = [
   { id: 'ball_15', kind: 'ball', game: 'bowling', n: 'Радуга', price: 600 },
   { id: 'ball_16', kind: 'ball', game: 'bowling', n: 'Чёрная дыра', price: 2500, leg: true },
   { id: 'ball_17', kind: 'ball', game: 'bowling', n: 'Бриллиант', price: 2000, leg: true },
+  { id: 'ball_18', kind: 'ball', game: 'bowling', n: 'Тыква', price: 400 },
+  { id: 'ball_19', kind: 'ball', game: 'bowling', n: 'Каравай', price: 400 },
+  { id: 'ball_20', kind: 'ball', game: 'bowling', n: 'Ядро', price: 500 },
+  { id: 'ball_21', kind: 'ball', game: 'bowling', n: 'Луна', price: 500 },
+  { id: 'ball_22', kind: 'ball', game: 'bowling', n: 'Планета', price: 600 },
+  { id: 'ball_23', kind: 'ball', game: 'bowling', n: 'Футбольный', price: 450 },
+  { id: 'ball_24', kind: 'ball', game: 'bowling', n: 'Баскетбольный', price: 450 },
+  { id: 'ball_25', kind: 'ball', game: 'bowling', n: 'Пончик', price: 450 },
+  { id: 'ball_26', kind: 'ball', game: 'bowling', n: 'Снежок', price: 350 },
+  { id: 'ball_27', kind: 'ball', game: 'bowling', n: 'Глаз', price: 600 },
+  { id: 'ball_28', kind: 'ball', game: 'bowling', n: 'Диско', price: 2000, leg: true },
   { id: 'tile_lemon', kind: 'tile', game: 'eye', n: 'Лимон', price: 200 },
   { id: 'tile_forest', kind: 'tile', game: 'eye', n: 'Лес', price: 200 },
   { id: 'tile_ocean', kind: 'tile', game: 'eye', n: 'Океан', price: 200 },
@@ -172,7 +216,7 @@ const CAT = [
   { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true }
 ];
 const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка' };
-const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '' };
+const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '', cue: 'cue_classic', sym: 'sym_mix', mfx: 'mfx_none' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
 const worth = id => { if (id === CUSTOM) return CB_WORTH; if (cuKind(id)) return CU_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
@@ -182,18 +226,18 @@ const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const k = cuKind(id)
 const CUSTOM = 'back_custom';
 const CB_PRICE = Math.max(1, +process.env.BACK_STARS || 150), CB_DAYS = 30, CB_EDIT = 0;   // цена, срок; менять можно без ограничений
 const CB_WORTH = 100000;   // для колоды: своя рубашка дороже любой купленной за фишки
-const CB_N = { bg: 12, ac: 8, pt: 4 }, CB_TEXT = 12;
+const CB_N = { bg: 12, ac: 8, pt: 4, ae: 5, ab: 4, ar: 4, ax: 4 }, CB_TEXT = 12;   // ae/ab/ar/ax: анимация эмблемы, фона, рамки, надписи
 // ---------- VIP за звёзды: все платные возможности сразу (комнаты со звездой, своя рубашка, значок 👑, награда дня ×2) ----------
 const VIP_PRICE = Math.max(1, +process.env.VIP_STARS || 200), VIP_DAYS = 30;
 const vipOn = c => !!(c && (c.vip || 0) > Date.now());
 const cbOn = c => !!(c && c.cb && c.cb.t != null && (c.cb.until > Date.now() || vipOn(c)));
-const cbOf = c => cbOn(c) ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt } : null;   // что видят другие за столом
-function cbCheck(d) {   // проверка рисунка: всё, что придёт от игрока, только из разрешённого
+const cbOf = c => cbOn(c) ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0 } : null;   // что видят другие за столом
+function cbCheck(d, free) {   // проверка рисунка: всё, что придёт от игрока, только из разрешённого
   d = d || {};
   const t = String(d.t || '').normalize('NFC').replace(/\s+/g, ' ').trim();
   if ([...t].length > CB_TEXT) return { err: `Надпись слишком длинная: не больше ${CB_TEXT} символов` };
   if (/\p{C}/u.test(t.replace(/\u200d/g, ''))) return { err: 'В надписи есть невидимые служебные символы' };
-  if (t && require('./userrooms').badName(t)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
+  if (t && require('./userrooms').badName(t, free)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
   const e = String(d.e || '').normalize('NFC').trim();
   if (e) {
     const parts = [...new Intl.Segmenter('ru', { granularity: 'grapheme' }).segment(e)];
@@ -201,13 +245,13 @@ function cbCheck(d) {   // проверка рисунка: всё, что пр�
   }
   if (!t && !e) return { err: 'Добавьте надпись или эмблему' };
   const n = (k) => { const v = Math.floor(+d[k]); return v >= 0 && v < CB_N[k] ? v : 0; };
-  return { ok: true, d: { t, e, bg: n('bg'), ac: n('ac'), pt: n('pt') } };
+  return { ok: true, d: { t, e, bg: n('bg'), ac: n('ac'), pt: n('pt'), ae: n('ae'), ab: n('ab'), ar: n('ar'), ax: n('ax') } };
 }
 // поменять рисунок: сколько угодно, пока рубашка оплачена
 async function cbSet(uid, d, adm) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   if (!cbOn(c) && !vipOn(c)) return { err: 'Своя рубашка не оплачена' };
-  const v = cbCheck(d); if (!v.ok) return v;
+  const v = cbCheck(d, vipOn(c)); if (!v.ok) return v;
   if (!c.cb) c.cb = { until: 0 };
   Object.assign(c.cb, v.d, { at: Date.now() }); c.cbp = null; c.eq.back = CUSTOM; save(c); stat('cb_edit');
   return { ok: true };
@@ -215,7 +259,7 @@ async function cbSet(uid, d, adm) {
 // счёт на оплату звёздами
 async function cbInvoice(uid, d) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
-  if (!cbOn(c)) { const v = cbCheck(d); if (!v.ok) return v; c.cbp = v.d; await db.dset('club', uid, c); }   // новая покупка: рисунок из конструктора; продление рисунок не меняет
+  if (!cbOn(c)) { const v = cbCheck(d, vipOn(c)); if (!v.ok) return v; c.cbp = v.d; await db.dset('club', uid, c); }   // новая покупка: рисунок из конструктора; продление рисунок не меняет
   return { ok: true, payload: `cb:${uid}`, price: CB_PRICE, days: CB_DAYS, renew: cbOn(c) };
 }
 async function cbPre(payload, uid, amount, currency) {
@@ -235,7 +279,7 @@ async function cbPaid(payload, uid, pay, free) {
   const c = await get(uid); if (!c) throw new Error('нет профиля ' + uid);
   const now = Date.now(), base = c.cb || {}, fresh = !cbOn(c) && c.cbp, design = fresh ? c.cbp : base;
   const until = Math.max(now, base.until || 0) + (free || CB_DAYS) * 864e5;
-  const next = { t: design.t || '', e: design.e || '', bg: design.bg || 0, ac: design.ac || 0, pt: design.pt || 0, until, at: fresh ? now : (base.at || 0), bought: !free || !!base.bought };
+  const next = { t: design.t || '', e: design.e || '', bg: design.bg || 0, ac: design.ac || 0, pt: design.pt || 0, ae: design.ae | 0, ab: design.ab | 0, ar: design.ar | 0, ax: design.ax | 0, until, at: fresh ? now : (base.at || 0), bought: !free || !!base.bought };
   await db.dset('club', uid, { ...c, cb: next, cbp: null, eq: { ...c.eq, back: CUSTOM } });   // сначала в базу: если не записалось, ничего не меняем
   Object.assign(c, { cb: next, cbp: null }); c.eq.back = CUSTOM;
   if (id) { const rec = { id, kind: 'cb', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CB_DONE.set(id, rec); }
@@ -299,11 +343,11 @@ async function vipSweep(notify) {
 // сукно: цвет c (из 12 обычных сукон), эмблема e и надпись t в центре стола
 const CU = {
   frame: { id: 'frame_custom', n: 'Своя рамка', na: 'Своя рамка не оплачена', price: Math.max(1, +process.env.FRAME_STARS || 150), N: { c: 12, an: 5 }, text: false },
-  cloth: { id: 'cloth_custom', n: 'Своё сукно', na: 'Своё сукно не оплачено', price: Math.max(1, +process.env.CLOTH_STARS || 150), N: { c: 12 }, text: true },
-  board: { id: 'board_custom', n: 'Своя доска', na: 'Своя доска не оплачена', price: Math.max(1, +process.env.BOARD_STARS || 150), N: { c: 12 }, text: true },   // шахматы, шашки, нарды
-  ball: { id: 'ball_custom', n: 'Свой шар', na: 'Свой шар не оплачен', price: Math.max(1, +process.env.BALL_STARS || 150), N: { c: 12, pt: 2 }, text: false },   // боулинг: только вид, вес шара не меняется
-  fleet: { id: 'fleet_custom', n: 'Свой флот', na: 'Свой флот не оплачен', price: Math.max(1, +process.env.FLEET_STARS || 150), N: { c: 12 }, text: false },   // морской бой
-  tile: { id: 'tile_custom', n: 'Свои карточки', na: 'Свои карточки не оплачены', price: Math.max(1, +process.env.TILE_STARS || 150), N: { c: 12 }, text: false },   // зоркий глаз
+  cloth: { id: 'cloth_custom', n: 'Своё сукно', na: 'Своё сукно не оплачено', price: Math.max(1, +process.env.CLOTH_STARS || 150), N: { c: 12, ae: 5, ab: 4, ar: 4, ax: 4 }, text: true },
+  board: { id: 'board_custom', n: 'Своя доска', na: 'Своя доска не оплачена', price: Math.max(1, +process.env.BOARD_STARS || 150), N: { c: 12, ae: 5, ab: 4, ax: 4 }, text: true },   // шахматы, шашки, нарды
+  ball: { id: 'ball_custom', n: 'Свой шар', na: 'Свой шар не оплачен', price: Math.max(1, +process.env.BALL_STARS || 150), N: { c: 12, pt: 2, ab: 4 }, text: false },   // боулинг: только вид, вес шара не меняется
+  fleet: { id: 'fleet_custom', n: 'Свой флот', na: 'Свой флот не оплачен', price: Math.max(1, +process.env.FLEET_STARS || 150), N: { c: 12, ae: 5 }, text: false },   // морской бой
+  tile: { id: 'tile_custom', n: 'Свои карточки', na: 'Свои карточки не оплачены', price: Math.max(1, +process.env.TILE_STARS || 150), N: { c: 12, ae: 5, ab: 4, ar: 4 }, text: false },   // зоркий глаз
 };
 const CU_DAYS = 30, CU_WORTH = 100000, CU_IC = { frame: '💍', cloth: '🎱', board: '♟️', ball: '🎳', fleet: '⚓', tile: '👁' };
 // что из своих вещей видят соперники за столом: шар в боулинге и флот в морском бое
@@ -313,14 +357,14 @@ const cuRec = (c, k) => (c && c.cu && c.cu[k]) || null;
 const cuOn = (c, k) => { const r = cuRec(c, k); return !!(r && r.saved && ((r.until || 0) > Date.now() || vipOn(c))); };
 function cuPub(r, k) { const o = { e: r.e || '' }; for (const f in CU[k].N) o[f] = r[f] | 0; if (CU[k].text) o.t = r.t || ''; return o; }
 const cuOf = (c, k) => cuOn(c, k) ? cuPub(cuRec(c, k), k) : null;   // что видят другие
-function cuCheck(k, d) {
+function cuCheck(k, d, free) {
   d = d || {}; const K = CU[k]; if (!K) return { err: 'Нет такого предмета' };
   let t = '';
   if (K.text) {
     t = String(d.t || '').normalize('NFC').replace(/\s+/g, ' ').trim();
     if ([...t].length > CB_TEXT) return { err: `Надпись слишком длинная: не больше ${CB_TEXT} символов` };
     if (/\p{C}/u.test(t.replace(/\u200d/g, ''))) return { err: 'В надписи есть невидимые служебные символы' };
-    if (t && require('./userrooms').badName(t)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
+    if (t && require('./userrooms').badName(t, free)) return { err: 'Такую надпись нельзя использовать, придумайте другую' };
   }
   const e = String(d.e || '').normalize('NFC').trim();
   if (e) {
@@ -337,7 +381,7 @@ async function cuSet(uid, k, d) {
   if (!CU[k]) return { err: 'Нет такого предмета' };
   const r = cuRec(c, k);
   if (!cuOn(c, k) && !vipOn(c)) return { err: CU[k].na };
-  const v = cuCheck(k, d); if (!v.ok) return v;
+  const v = cuCheck(k, d, vipOn(c)); if (!v.ok) return v;
   c.cu = c.cu || {}; c.cu[k] = Object.assign(r || { until: 0 }, v.d, { saved: true, at: Date.now() });
   if (c.cup) delete c.cup[k];
   c.eq[k] = CU[k].id; save(c); stat('cu_edit');
@@ -346,7 +390,7 @@ async function cuSet(uid, k, d) {
 async function cuInvoice(uid, k, d) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   if (!CU[k]) return { err: 'Нет такого предмета' };
-  if (!cuOn(c, k)) { const v = cuCheck(k, d); if (!v.ok) return v; c.cup = { ...(c.cup || {}), [k]: v.d }; await db.dset('club', uid, c); }
+  if (!cuOn(c, k)) { const v = cuCheck(k, d, vipOn(c)); if (!v.ok) return v; c.cup = { ...(c.cup || {}), [k]: v.d }; await db.dset('club', uid, c); }
   return { ok: true, payload: `cu:${k}:${uid}`, price: CU[k].price, days: CU_DAYS, renew: cuOn(c, k), n: CU[k].n };
 }
 async function cuPre(payload, uid, amount, currency) {
@@ -466,9 +510,9 @@ function view(c) {
   return {
     uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
-    mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, vipP: VIP_PRICE, vipD: VIP_DAYS,
+    mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, lw: c.lw || '', vipP: VIP_PRICE, vipD: VIP_DAYS,
     cu: Object.fromEntries(Object.keys(CU).map(k => { const r = cuRec(c, k), p = c.cup && c.cup[k]; return [k, r && r.saved ? { ...cuPub(r, k), saved: true, until: r.until || 0 } : p ? { ...p, saved: false, until: 0 } : null]; })), cuP: Object.fromEntries(Object.keys(CU).map(k => [k, CU[k].price])), cuD: CU_DAYS,
-    cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
+    cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
@@ -523,6 +567,17 @@ async function equip(uid, id, kind) {
   c.eq[it.kind] = id; save(c); return { ok: true };
 }
 // владелец клуба начисляет или забирает фишки (через сервер, чтобы правка не потерялась)
+// блокировка игрока администрацией за нарушение правил клуба
+async function ban(uid, why) {
+  const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
+  c.ban = { at: Date.now(), why: String(why || '').slice(0, 200) }; save(c); stat('ban');
+  return { ok: true, name: c.name };
+}
+async function unban(uid) {
+  const c = await get(uid); if (!c) return { err: 'Игрок не найден' };
+  if (!c.ban) return { err: 'Этот игрок не заблокирован' };
+  c.ban = null; save(c); return { ok: true, name: c.name };
+}
 async function giveChips(uid, n) {
   const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
   const before = c.chips; c.chips = Math.max(0, c.chips + n); save(c); stat('admchips', c.chips - before);
@@ -535,6 +590,21 @@ const SUP_GAP = 864e5;
 async function supLeft(uid) { const c = await get(uid); if (!c) return 0; return Math.max(0, (c.sup || 0) + SUP_GAP - Date.now()); }
 async function supMark(uid) { const c = await get(uid); if (c) { c.sup = Date.now(); save(c); } }
 async function supReset(uid) { const c = await get(uid); if (c && c.sup) { c.sup = 0; save(c); } }
+// цвет фигур в шахматах и шашках: VIP выбирает, выбор запоминается
+const PCOL_N = 9;
+async function setPcol(uid, k) { const c = await get(uid); if (!c) return; c.pcol = k; save(c); }
+// «последнее слово» в мафии: только для VIP, до 60 знаков, без ссылок
+const LW_MAX = 60;
+function lwOf(c) { return c && vipOn(c) && c.lw ? c.lw : ''; }
+async function setLw(uid, text) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!vipOn(c)) return { err: 'Последнее слово доступно с VIP' };
+  const t = String(text || '').normalize('NFC').replace(/\s+/g, ' ').trim();
+  if ([...t].length > LW_MAX) return { err: `Не больше ${LW_MAX} знаков` };
+  if (/\p{C}/u.test(t.replace(/\u200d/g, ''))) return { err: 'В тексте есть невидимые служебные символы' };
+  if (t && require('./userrooms').badName(t, true)) return { err: 'Такую фразу нельзя использовать, придумайте другую' };
+  c.lw = t; save(c); return { ok: true };
+}
 async function setMute(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.mute = !!on; save(c); return { ok: true }; }
 // личный чат с ботом открыт (человек нажал /start) или закрыт (бот заблокирован)
 async function markPM(uid, ok, info) { const c = await get(uid, info); if (c && c.pm !== ok) { c.pm = ok; save(c); } }
@@ -1225,7 +1295,7 @@ module.exports = {
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
-  init, get, cached, visit, view, buy, equip, setMute, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
+  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
   giveChips, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
