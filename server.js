@@ -567,7 +567,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP и награда дня ×2. Когда VIP заканчивается, комнаты теряют звезду, а рисунок рубашки сохраняется. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP и награда дня ×2. Когда VIP заканчивается, комнаты теряют звезду, а рисунок рубашки сохраняется. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) + '\n\nЕсли нужно, ответьте через кнопку «💬 Поддержка» в игре: после ответа ждать сутки не нужно.' });
@@ -719,7 +719,7 @@ async function clubApi(b) {
     if (isAdm(me)) { await CL.cuPaid(v.payload, me.uid, {}, CL.CU_DAYS); console.log('admin free', k, me.uid); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const r = await tgJ('createInvoiceLink', { title: `${v.n} на ${v.days} дней`, description: ({ frame: 'Ваши цвета, движение и эмодзи на рамке аватарки. Её видят все во всех играх и рейтингах', cloth: 'Ваш цвет сукна, эмблема и надпись в центре бильярдного стола. Его видят оба игрока', board: 'Ваши цвета клеток, эмблема и надпись на доске в шахматах, шашках и нардах. Её видят оба игрока', ball: 'Ваши цвета, узор и эмодзи на шаре в боулинге. Его видят все на дорожке, вес шара не меняется', fleet: 'Ваш цвет кораблей и флаг в морском бое. Соперник видит ваш флаг и ваши корабли, когда топит их', tile: 'Ваш фон, рамка и эмблема на карточках «Зоркого глаза»' }[k]) + (v.renew ? ' (продление)' : ''),
+      const r = await tgJ('createInvoiceLink', { title: `${v.n} на ${v.days} дней`, description: ({ cue: 'Ваши цвета, узор, свечение и эмодзи на кие в бильярде. Его видит и соперник, пока вы целитесь', frame: 'Ваши цвета, движение и эмодзи на рамке аватарки. Её видят все во всех играх и рейтингах', cloth: 'Ваш цвет сукна, эмблема и надпись в центре бильярдного стола. Его видят оба игрока', board: 'Ваши цвета клеток, эмблема и надпись на доске в шахматах, шашках и нардах. Её видят оба игрока', ball: 'Ваши цвета, узор и эмодзи на шаре в боулинге. Его видят все на дорожке, вес шара не меняется', fleet: 'Ваш цвет кораблей и флаг в морском бое. Соперник видит ваш флаг и ваши корабли, когда топит их', tile: 'Ваш фон, рамка и эмблема на карточках «Зоркого глаза»' }[k]) + (v.renew ? ' (продление)' : ''),
         payload: v.payload, currency: 'XTR', prices: [{ label: `${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
     }
@@ -2624,6 +2624,7 @@ function mkBot(R) {
 // никого нет, за стол садится компьютер. Мафия собирает всех, кто ищет, и добирает ботов до 7 игроков.
 const MM_BOT = +process.env.MM_BOT_MS || 20000;
 const MM = { durak: { max: 4, fill: 3 }, chess: { max: 2, fill: 2 }, billiards: { max: 2, fill: 2 }, bowling: { max: 4, fill: 2 }, mafia: { max: 12, fill: 7 }, eye: { max: 6, fill: 3 }, rainbow: { max: 4, fill: 4 }, checkers: { max: 2, fill: 2 }, sea: { max: 2, fill: 2 }, nardy: { max: 2, fill: 2 }, croc: { max: 6, fill: 3 } };
+const MM_PICK = ['durak', 'bowling', 'eye', 'rainbow', 'croc'];   // игры, где можно выбрать, сколько игроков за столом
 const MMQ = { durak: [], chess: [], mafia: [], billiards: [], bowling: [], eye: [], rainbow: [], checkers: [], sea: [], nardy: [], croc: [] };
 function mmLeave(ws) { const Q = MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => e.ws === ws); if (k >= 0) Q.splice(k, 1); } ws.q = null; }
 // игрок уже за этим столом (приложение закрыли и открыли снова): подключаем новое соединение к его месту
@@ -2648,7 +2649,8 @@ async function mmJoin(ws, m) {
   if (R0) return reattach(ws, R0, A.uid);
   for (const e of MMQ[g].filter(e => e.uid === A.uid)) { mmLeave(e.ws); err(e.ws, 'Поиск продолжается в другом окне'); }
   ws.q = g; ws.quid = A.uid; CL.touch(A.uid);
-  MMQ[g].push({ ws, A, uid: A.uid, name: String(m.name || 'Игрок').slice(0, 12), r: A.prof ? A.prof.rating : RT.ELO.bot[g], t: Date.now() - Math.max(0, Math.min(+m.since || 0, 60000)) });
+  const want = MM_PICK.includes(g) && Number.isInteger(+m.n) && +m.n >= 2 && +m.n <= MM[g].max ? +m.n : 0;   // сколько игроков хочет за столом: 0 — неважно
+  MMQ[g].push({ ws, A, uid: A.uid, n: want, name: String(m.name || 'Игрок').slice(0, 12), r: A.prof ? A.prof.rating : RT.ELO.bot[g], t: Date.now() - Math.max(0, Math.min(+m.since || 0, 60000)) });
   mmTick(g);
 }
 function mmTick(only) {
@@ -2661,24 +2663,34 @@ function mmTick(only) {
     for (const a of Q) {
       if (used.has(a)) continue;
       const wa = now - a.t;
-      const mates = Q.filter(b => b !== a && !used.has(b) && b.uid !== a.uid && (g === 'mafia' || Math.abs(b.r - a.r) <= Math.max(win(a), win(b))))
-        .sort((x, y) => Math.abs(x.r - a.r) - Math.abs(y.r - a.r)).slice(0, cfg.max - 1);
+      // пока ждём недолго — соперники с близким рейтингом; когда пора сажать компьютер, живой игрок с любым рейтингом лучше бота
+      const late = now - a.t >= MM_BOT;
+      const cand = Q.filter(b => b !== a && !used.has(b) && b.uid !== a.uid && (g === 'mafia' || late || Math.abs(b.r - a.r) <= Math.max(win(a), win(b))))
+        .sort((x, y) => Math.abs(x.r - a.r) - Math.abs(y.r - a.r));
+      // выбор «сколько игроков»: за одним столом только те, кто хочет столько же или кому неважно
+      let cap = a.n || cfg.max, fixed = !!a.n; const mates = [];
+      for (const b of cand) {
+        if (mates.length + 1 >= cap) break;
+        if (b.n && b.n !== cap) { if (fixed || b.n < mates.length + 2) continue; cap = b.n; fixed = true; }
+        mates.push(b);
+      }
       const go = g === 'mafia' ? wa >= MM_BOT || mates.length + 1 >= cfg.max
-        : cfg.max === 2 ? mates.length >= 1 || wa >= MM_BOT
+        : cap === 2 ? mates.length >= 1 || wa >= MM_BOT
+        : fixed ? mates.length + 1 >= cap || wa >= MM_BOT
         : mates.length + 1 >= cfg.max || (mates.length >= 1 && wa >= 5000) || wa >= MM_BOT;
       if (!go) continue;
       const grp = [a, ...mates]; grp.forEach(e => used.add(e));
-      try { mmLaunch(g, grp); } catch (e) { console.error('quick:', e && e.stack || e); grp.forEach(x => err(x.ws, 'Не удалось начать игру, попробуйте ещё раз')); }
+      try { mmLaunch(g, grp, fixed ? cap : 0); } catch (e) { console.error('quick:', e && e.stack || e); grp.forEach(x => err(x.ws, 'Не удалось начать игру, попробуйте ещё раз')); }
     }
     MMQ[g] = Q.filter(e => !used.has(e));
     for (const e of MMQ[g]) e.ws.send(JSON.stringify({ ev: 'mm', n: MMQ[g].length, w: now - e.t, bot: MM_BOT }));
   }
 }
-function mmLaunch(g, grp) {
+function mmLaunch(g, grp, size) {
   const code = rcode(5);
   const R = rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: g, quick: true };
   for (const e of grp) { e.ws.q = null; addPlayer(e.ws, e.A, e.name, R); }
-  while (R.players.length < MM[g].fill) R.players.push(mkBot(R));
+  while (R.players.length < (size || MM[g].fill)) R.players.push(mkBot(R));
   const bots = R.players.some(p => p.bot);
   if (g === 'durak') start(R); else if (g === 'chess') chStart(R, 5); else if (g === 'mafia') mfStart(R); else if (g === 'billiards') blStart(R); else if (g === 'eye') eyStart(R); else if (g === 'rainbow') rbStart(R); else if (g === 'checkers') ckStart(R); else if (g === 'sea') sbStart(R); else if (g === 'nardy') nrStart(R); else if (g === 'croc') crStart(R); else bwStart(R);
   (g === 'mafia' ? mfSys : sys)(R, !bots ? '⚡ Быстрая игра: соперники найдены' : grp.length > 1 ? '⚡ Быстрая игра: соперники найдены, свободные места заняли боты' : '⚡ Быстрая игра: живых соперников сейчас нет, играет компьютер');

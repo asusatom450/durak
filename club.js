@@ -347,11 +347,12 @@ const CU = {
   board: { id: 'board_custom', n: 'Своя доска', na: 'Своя доска не оплачена', price: Math.max(1, +process.env.BOARD_STARS || 150), N: { c: 12, ae: 5, ab: 4, ax: 4 }, text: true },   // шахматы, шашки, нарды
   ball: { id: 'ball_custom', n: 'Свой шар', na: 'Свой шар не оплачен', price: Math.max(1, +process.env.BALL_STARS || 150), N: { c: 12, pt: 2, ab: 4 }, text: false },   // боулинг: только вид, вес шара не меняется
   fleet: { id: 'fleet_custom', n: 'Свой флот', na: 'Свой флот не оплачен', price: Math.max(1, +process.env.FLEET_STARS || 150), N: { c: 12, ae: 5 }, text: false },   // морской бой
+  cue: { id: 'cue_custom', n: 'Свой кий', na: 'Свой кий не оплачен', price: Math.max(1, +process.env.CUE_STARS || 150), N: { c: 12, pt: 3, ab: 4 }, text: false },   // бильярд: только вид
   tile: { id: 'tile_custom', n: 'Свои карточки', na: 'Свои карточки не оплачены', price: Math.max(1, +process.env.TILE_STARS || 150), N: { c: 12, ae: 5, ab: 4, ar: 4 }, text: false },   // зоркий глаз
 };
-const CU_DAYS = 30, CU_WORTH = 100000, CU_IC = { frame: '💍', cloth: '🎱', board: '♟️', ball: '🎳', fleet: '⚓', tile: '👁' };
+const CU_DAYS = 30, CU_WORTH = 100000, CU_IC = { frame: '💍', cloth: '🎱', board: '♟️', ball: '🎳', fleet: '⚓', tile: '👁', cue: '🎯' };
 // что из своих вещей видят соперники за столом: шар в боулинге и флот в морском бое
-const cuTable = c => { const o = {}; if (c && c.eq) { if (c.eq.ball === CU.ball.id) o.ball = cuOf(c, 'ball'); if (c.eq.fleet === CU.fleet.id) o.fleet = cuOf(c, 'fleet'); } return o.ball || o.fleet ? o : null; };
+const cuTable = c => { const o = {}; if (c && c.eq) { if (c.eq.ball === CU.ball.id) o.ball = cuOf(c, 'ball'); if (c.eq.fleet === CU.fleet.id) o.fleet = cuOf(c, 'fleet'); if (c.eq.cue === CU.cue.id) o.cue = cuOf(c, 'cue'); } return o.ball || o.fleet || o.cue ? o : null; };
 const cuKind = id => Object.keys(CU).find(k => CU[k].id === id) || null;
 const cuRec = (c, k) => (c && c.cu && c.cu[k]) || null;
 const cuOn = (c, k) => { const r = cuRec(c, k); return !!(r && r.saved && ((r.until || 0) > Date.now() || vipOn(c))); };
