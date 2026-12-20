@@ -357,7 +357,9 @@ const CLUB_RULES = `📜 <b>Правила клуба Kwazar Games</b>
 Нажмите «💬 Поддержка» в игре и напишите имя игрока, игру и что произошло. Если вас заблокировали по ошибке, напишите туда же.
 
 Играя в клубе, вы соглашаетесь с этими правилами.`;
-const BAN_MSG = 'Ваш аккаунт заблокирован администрацией за нарушение правил клуба. Если это ошибка, напишите в «💬 Поддержку»';
+const banTill = ts => new Date(ts).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' }) + ' по Москве';
+const banMsg = c => 'Ваш аккаунт заблокирован администрацией за нарушение правил клуба' + (c && c.ban && c.ban.until ? ' до ' + banTill(c.ban.until) : '') + '. Если это ошибка, напишите в «💬 Поддержку»';
+const BAN_DUR = { м: 6e4, m: 6e4, ч: 36e5, h: 36e5, д: 864e5, d: 864e5 };
 const RULES_BY = { durak: RULES, chess: RULES_C, mafia: RULES_M, billiards: RULES_B, bowling: RULES_W, eye: RULES_E, rainbow: RULES_R, checkers: RULES_K, sea: RULES_S, nardy: RULES_N, croc: RULES_Z };
 // Меню игр на /start: одна картинка с панелью на каждую игру + кнопки. Правила показываются всплывающим окошком (как подсказка).
 const menuCap = () => `✨ <b>KWAZAR GAMES</b>
@@ -573,18 +575,21 @@ async function onUpdate(u) {
     return msg(id, r.ok ? 'Отправлено' : 'Не доставлено: ' + escH(r.description || ''));
   }
   if (c == 'clubrules') return msg(id, CLUB_RULES);
-  if ((c == 'ban' || c == 'unban') && ADMINS.includes(String(from))) {   // /ban номер причина · /unban номер
-    const mm = /^\/\S+\s+(?:tg)?(\d{3,15})(?:\s+([\s\S]{1,200}))?$/i.exec(m.text.trim());
-    if (!mm) return msg(id, c == 'ban' ? 'Напишите: <code>/ban номер причина</code>\nНапример <code>/ban 123456789 оскорбления в чате</code>\nНомер есть в жалобе из поддержки' : 'Напишите: <code>/unban номер</code>');
+  if ((c == 'ban' || c == 'unban') && ADMINS.includes(String(from))) {   // /ban номер [срок] причина · /unban номер
+    const mm = /^\/\S+\s+(?:tg)?(\d{3,15})(?:\s+(\d{1,4})\s*([мmчhдd])(?=\s|$))?(?:\s+([\s\S]{1,200}))?$/i.exec(m.text.trim());
+    if (!mm) return msg(id, c == 'ban' ? 'Напишите: <code>/ban номер срок причина</code>\nНапример <code>/ban 123456789 7д оскорбления в чате</code>\nСрок: <code>30м</code>, <code>12ч</code>, <code>7д</code>. Без срока — навсегда: <code>/ban 123456789 нацизм</code>\nНомер есть в жалобе' : 'Напишите: <code>/unban номер</code>');
     if (ADMINS.includes(mm[1])) return msg(id, 'Себя заблокировать нельзя');
-    const uid = 'tg' + mm[1], r = c == 'ban' ? await CL.ban(uid, mm[2] || '') : await CL.unban(uid);
+    const ms = mm[2] ? Math.min(3650 * 864e5, +mm[2] * BAN_DUR[mm[3].toLowerCase()]) : 0, why = mm[4] || '';
+    if (mm[2] && !ms) return msg(id, 'Срок должен быть больше нуля');
+    const uid = 'tg' + mm[1], r = c == 'ban' ? await CL.ban(uid, why, ms) : await CL.unban(uid);
     if (r.err) return msg(id, escH(r.err));
     if (c == 'ban') {   // выгоняем из всех столов прямо сейчас
-      for (const R of Object.values(rooms)) for (const p of R.players) if (p.uid === uid && p.ws && p.ws.readyState === 1) err(p.ws, BAN_MSG);
-      tgJ('sendMessage', { chat_id: mm[1], text: '⛔ Ваш аккаунт в Kwazar Games заблокирован за нарушение правил клуба' + (mm[2] ? ': ' + mm[2].slice(0, 200) : '') + '.\nПравила: /clubrules\nЕсли это ошибка, напишите через кнопку «💬 Поддержка» в игре.' }).catch(() => {});
+      const bm = banMsg({ ban: { until: r.until } });
+      for (const R of Object.values(rooms)) for (const p of R.players) if (p.uid === uid && p.ws && p.ws.readyState === 1) { const w = p.ws; err(w, bm); setTimeout(() => { try { w.close(); } catch {} }, 300); }
+      tgJ('sendMessage', { chat_id: mm[1], text: '⛔ Ваш аккаунт в Kwazar Games заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ' за нарушение правил клуба' + (why ? ': ' + why.slice(0, 200) : '') + '.\nПравила: /clubrules\nЕсли это ошибка, напишите через кнопку «💬 Поддержка» в игре.' }).catch(() => {});
     } else tgJ('sendMessage', { chat_id: mm[1], text: '✅ Ваш аккаунт в Kwazar Games разблокирован. Пожалуйста, соблюдайте правила клуба: /clubrules' }).catch(() => {});
     console.log('admin', c, from, '→', mm[1]);
-    return msg(id, (c == 'ban' ? '⛔ Заблокирован: ' : '✅ Разблокирован: ') + escH(r.name || mm[1]));
+    return msg(id, (c == 'ban' ? '⛔ Заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ': ' : '✅ Разблокирован: ') + escH(r.name || mm[1]));
   }
   if (c == 'id') return msg(id, `Ваш номер в Telegram: <code>${from}</code>\nЕго можно переслать владельцу клуба, если он просит.`);
   if (c == 'chips' && ADMINS.includes(String(from))) {   // выдать или забрать фишки: /chips номер количество
@@ -678,7 +683,7 @@ async function chatJoinCheck(me, chatId) {
 async function clubApi(b) {
   const me = webUser(b); if (!me) return { err: 'Клуб доступен игрокам из Telegram' };
   const a = String(b.a || 'get'), info = { name: me.name, photo: me.photo };
-  if (a != 'get' && a != 'support') { const cb = await CL.cached(me.uid) || await CL.get(me.uid).catch(() => null); if (cb && cb.ban) return { err: BAN_MSG }; }
+  if (a != 'get' && a != 'support') { const cb = await CL.cached(me.uid) || await CL.get(me.uid).catch(() => null); if (CL.isBanned(cb)) return { err: banMsg(cb) }; }
   if (a == 'get') {
     const ref = (/-u(\d{3,15})(?:-c\d{5,20})?$/.exec(String(b.sp || '')) || [])[1];
     const chm = /-c(\d{5,20})$/.exec(String(b.sp || ''));
@@ -978,6 +983,13 @@ function drop(R, p) { R.mv++; if (R.game === 'chess') return chDrop(R, p);
 // кто сейчас должен ходить: без него партия стоит
 const actor = R => !R.table.length ? R.att : (open(R) ? R.def : R.att);
 const notify = (p, o) => { if (p.ws && p.ws.readyState == 1) p.ws.send(JSON.stringify(o)); };
+// фильтр сообщения в чате: null — не отправлять (игроку приходит подсказка)
+function chatOk(R, i, tx) {
+  const p = R.players[i]; if (!p || !tx) return null;
+  const f = UR.chatFilter(tx, !!p.vip);
+  if (f.err) { notify(p, { ev: 'chatno', text: f.err }); return null; }
+  return f.text || null;
+}
 function afkTick(R) {
   if (R.game === 'chess') return chTick(R);
   if (R.game === 'mafia') return mfTick(R);
@@ -1311,7 +1323,7 @@ function mfSettle(R) {
   clubEnd(R, P.map((p, i) => ({ p, res: side(i) == mf.won ? 'win' : 'loss', extra: { role: mf.roles[i] } })));
 }
 function mfChat(R, i, m) {
-  const tx = String(m.text || '').trim().slice(0, 120); if (!tx) return;
+  const tx = chatOk(R, i, String(m.text || '').trim().slice(0, 120)); if (!tx) return;
   const mf = R.mf; let ch = 'all';
   if (R.started && !R.over && mf) {
     if (!mf.alive[i]) ch = 'dead';
@@ -2390,7 +2402,7 @@ function crReveal(R) {
   sys(R, `🐊 Было слово «${cr.word}»${cr.got.length ? '' : ' — никто не угадал'}`);
 }
 function crChat(R, i, m) {
-  const tx = String(m.text || '').trim().slice(0, 80); if (!tx) return;
+  const tx = chatOk(R, i, String(m.text || '').trim().slice(0, 80)); if (!tx) return;
   const cr = R.cr, p = R.players[i];
   if (R.started && !R.over && cr && cr.phase === 'draw') {
     const w = crNorm(cr.word), g = crNorm(tx);
@@ -2629,7 +2641,7 @@ async function mmJoin(ws, m) {
   const g = gameOf(m); let A;
   try { A = await auth(m, g); A.cl = A.prof ? await CL.get(A.uid, { name: A.prof.name, photo: A.prof.photo }).catch(() => null) : null; }
   catch (e) { console.error('auth:', e.message); return err(ws, 'Не удалось войти, попробуйте ещё раз'); }
-  if (A.cl && A.cl.ban) return err(ws, BAN_MSG);
+  if (CL.isBanned(A.cl)) return err(ws, banMsg(A.cl));
   if (ws.readyState !== 1 || ws.R || ws.q) return;
   // уже играет в этой игре (например, приложение перезапустилось посреди партии): возвращаем за тот же стол
   const R0 = Object.values(rooms).find(R => R.game === g && R.started && !R.over && R.players.some(p => p.uid === A.uid && !p.left && !p.bot));
@@ -2723,7 +2735,7 @@ async function onMessage(ws, raw) {
         if (!R.players.length && rooms[code] === R) delete rooms[code];
         return err(ws, 'Не удалось войти, попробуйте ещё раз');
       }
-      if (A.cl && A.cl.ban) { if (!R.players.length && rooms[code] === R) delete rooms[code]; return err(ws, BAN_MSG); }   // заблокирован администрацией
+      if (CL.isBanned(A.cl)) { if (!R.players.length && rooms[code] === R) delete rooms[code]; return err(ws, banMsg(A.cl)); }   // заблокирован администрацией
       if (rooms[code] !== R) {   // пока проверяли вход, последний игрок вышел и комнату убрали: возвращаем её
         if (rooms[code]) return err(ws, 'Комната закрылась, попробуйте ещё раз');
         rooms[code] = R;
@@ -2778,6 +2790,27 @@ async function onMessage(ws, raw) {
       }
       return out({ room: code, sent, fail });
     }
+    if (m.t == 'report') {   // жалоба на игрока за столом: приходит владельцу клуба
+      const me = R.players[i], j = m.j | 0, o = R.players[j];
+      const done = (ok, text) => notify(me, { ev: 'reportok', ok, text });
+      if (!o || j === i || o.bot) return done(false, 'Игрок не найден');
+      if (!ADMINS.length) return done(false, 'Жалобы пока не принимаются, попробуйте позже');
+      const now2 = Date.now(), rp = ws.p.rp || (ws.p.rp = { at: [], to: {} });
+      rp.at = rp.at.filter(t => now2 - t < 36e5);
+      if ((rp.to[o.uid || o.name] || 0) > now2 - 6e5) return done(false, 'Вы уже пожаловались на этого игрока. Мы разберёмся');
+      if (rp.at.length >= 5) return done(false, 'Слишком много жалоб за час. Если нужно, напишите в «💬 Поддержку»');
+      rp.at.push(now2); rp.to[o.uid || o.name] = now2;
+      const WHY = ['Оскорбления', 'Нацизм или рознь', 'Спам или реклама', 'Мошенничество', 'Нечестная игра', 'Другое'];
+      const why = WHY[m.w | 0] || 'Другое', note = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+      const idOf = p => p.uid && /^tg\d+$/.test(p.uid) ? p.uid.slice(2) : '';
+      const oid = idOf(o), mid = idOf(me);
+      const said = (R.log || []).filter(e => e && e.n === j && e.text).slice(-6).map(e => '• ' + escH(String(e.text).slice(0, 120))).join('\n');
+      const txt = `🚩 <b>Жалоба на игрока</b> · ${GNAME[R.game] || R.game}${R.quick ? ' · быстрая игра' : ''}\n\nНа кого: ${escH(o.name)}${oid ? ` (<code>${oid}</code>)` : ' (гость без Telegram)'}\nОт кого: ${escH(me.name)}${mid ? ` (<code>${mid}</code>)` : ''}\nПричина: <b>${why}</b>${note ? '\nКомментарий: ' + escH(note) : ''}\n\n💬 Последние сообщения ${escH(o.name)}:\n${said || '— нет —'}${oid ? `\n\nЗаблокировать: <code>/ban ${oid} 7д ${why.toLowerCase()}</code>` : ''}`;
+      let ok = false;
+      for (const ad of ADMINS) { const r = await tgJ('sendMessage', { chat_id: ad, parse_mode: 'HTML', text: txt }).catch(() => null); if (r && r.ok) ok = true; }
+      console.log('report', mid || me.name, '→', oid || o.name, why);
+      return done(ok, ok ? 'Жалоба отправлена. Спасибо, мы разберёмся' : 'Не получилось отправить, попробуйте позже');
+    }
     if (m.t == 'call') {   // позвать через бота того, с кем уже играли
       const res = !ws.p.prof ? { err: 'Звать друзей могут игроки из Telegram' } : R.started ? { err: 'Позвать можно, пока партия не началась' }
         : await CL.call(ws.p.uid, String(m.to || ''), { game: R.game, room: R.code }).catch(e => ({ err: 'Не получилось: ' + e.message }));
@@ -2799,7 +2832,8 @@ async function onMessage(ws, raw) {
     if (R.game === 'mafia' && m.t == 'chat') { mfChat(R, i, m); return send(R); }
     if (R.game === 'croc' && m.t == 'chat') { crChat(R, i, m); return send(R); }
     if (m.t == 'chat') {
-      const tx = String(m.text || '').trim().slice(0, 80);
+      const f = chatOk(R, i, String(m.text || '').trim().slice(0, 80)); if (f == null) return;
+      const tx = f;
       if (tx) { R.log.push({ n: i, name: R.players[i].name, text: tx }); R.log = R.log.slice(-30); R.logN++; }
       return send(R);
     }

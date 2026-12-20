@@ -34,7 +34,7 @@ const HARD_ANY = ['нацист', 'нацизм', 'гитлер', 'hitler', 'naz
 const HARD_WORD = ['хач', 'хачи', 'хача', 'хачей', 'хачик', 'хачики', 'жид', 'жиды', 'жида', 'жидов', 'жидам', 'хохол', 'хохла', 'хохлы', 'хохлов', 'хохлам', 'чурка', 'чурки', 'чурок', 'чуркам', 'негр', 'негры', 'негра', 'негров', 'москаль', 'москали', 'москалей', 'кацап', 'кацапы', 'кацапов', 'русня', 'рашка', 'чучмек', 'чучмеки'];
 const normName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const nameKey = s => normName(s).toLowerCase().replace(/ё/g, 'е');
-function badName(name, free) {   // free (VIP): мат можно, но не ссылки, нацизм и оскорбления по национальности
+function badName(name, free, chat) {   // free (VIP): мат можно, но не ссылки, нацизм и оскорбления по национальности
   const low = name.toLowerCase().replace(/ё/g, 'е');
   if (/(https?:|www\.|t\.me|\.(ru|com|me|org|net|io|su|рф|gg|xyz)\b)/i.test(low)) return true;   // ссылки и реклама
   if (/(^|\D)14\s*[\/\\.\-]?\s*88(\D|$)/.test(low) || low.includes('卐') || low.includes('卍')) return true;
@@ -43,11 +43,28 @@ function badName(name, free) {   // free (VIP): мат можно, но не с�
   const words = []; let single = false;
   for (const w of raw) { if (w.length === 1 && single) words[words.length - 1] += w; else words.push(w); single = w.length === 1; }
   const conv = words.map(w => [...w].map(ch => LOOK[ch] || ch).join(''));
-  const all = words.concat(conv), joined = [words.join(''), conv.join('')];
+  const all = words.concat(conv), joined = chat ? [] : [words.join(''), conv.join('')];   // в чате слова не склеиваем: «шах иди» — не «шахид»
   if (all.some(w => HARD_WORD.includes(w)) || all.concat(joined).some(w => HARD_ANY.some(b => w.includes(b)))) return true;
   if (free) return false;
-  return words.concat(conv).some(w => ANYWHERE.some(b => w.includes(b)))
+  return words.concat(conv).some(w => (chat ? MASK_ANY : ANYWHERE).some(b => w.includes(b)))
     || conv.some(w => WORD_START.some(b => w.startsWith(b)));
+}
+// сообщение в чате за столом: ссылки, нацизм и рознь не пропускаем никому; мат без VIP заменяем звёздочками
+const MASK_ANY = ANYWHERE.filter(b => !['казино', 'ставк', 'casino'].includes(b));
+const LINK_CHAT = /(https?:|www\.|t\.me|@[a-z0-9_]{4,}|\.(ru|com|me|org|net|io|su|рф|gg|xyz)\b)/i;
+function chatFilter(text, free) {
+  const t = String(text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!t) return { text: '' };
+  if (LINK_CHAT.test(t.toLowerCase())) return { err: 'Ссылки и реклама в чате запрещены' };
+  if (badName(t, true, true)) return { err: 'Сообщение не отправлено: оно нарушает правила клуба' };
+  if (free) return { text: t };
+  const out = t.replace(/[\p{L}\p{N}]+/gu, w => {
+    const low = w.toLowerCase().replace(/ё/g, 'е'), conv = [...low].map(ch => LOOK[ch] || ch).join('');
+    const bad = MASK_ANY.some(b => low.includes(b) || conv.includes(b)) || WORD_START.some(b => conv.startsWith(b));
+    return bad ? [...w][0] + '*'.repeat(Math.max(1, [...w].length - 1)) : w;
+  });
+  if (badName(out, false, true)) return { err: 'Сообщение не отправлено: без грубостей, пожалуйста' };   // «х у й» буквами через пробел
+  return { text: out };
 }
 function checkName(name, paid, free) {
   if (paid) {   // у платной комнаты любые знаки и эмодзи, но без служебных символов
@@ -240,4 +257,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows };
 }
 
-module.exports = { badName, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };

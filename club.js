@@ -568,14 +568,15 @@ async function equip(uid, id, kind) {
 }
 // владелец клуба начисляет или забирает фишки (через сервер, чтобы правка не потерялась)
 // блокировка игрока администрацией за нарушение правил клуба
-async function ban(uid, why) {
+const isBanned = c => !!(c && c.ban && (!c.ban.until || c.ban.until > Date.now()));   // until 0 — навсегда
+async function ban(uid, why, ms) {
   const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
-  c.ban = { at: Date.now(), why: String(why || '').slice(0, 200) }; save(c); stat('ban');
-  return { ok: true, name: c.name };
+  c.ban = { at: Date.now(), until: ms > 0 ? Date.now() + ms : 0, why: String(why || '').slice(0, 200) }; save(c); stat('ban');
+  return { ok: true, name: c.name, until: c.ban.until };
 }
 async function unban(uid) {
   const c = await get(uid); if (!c) return { err: 'Игрок не найден' };
-  if (!c.ban) return { err: 'Этот игрок не заблокирован' };
+  if (!isBanned(c)) return { err: 'Этот игрок не заблокирован' };
   c.ban = null; save(c); return { ok: true, name: c.name };
 }
 async function giveChips(uid, n) {
@@ -1295,7 +1296,7 @@ module.exports = {
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
-  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
+  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
   giveChips, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
