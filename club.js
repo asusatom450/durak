@@ -215,7 +215,7 @@ const CAT = [
   { id: 'frame_icedragon', kind: 'frame', n: 'Ледяной дракон', price: 2500, th: 'series', leg: true },
   { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true }
 ];
-const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка' };
+const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка', cue: 'кий', fleet: 'флот', sym: 'символы', mfx: 'выбывание' };
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '', cue: 'cue_classic', sym: 'sym_mix', mfx: 'mfx_none' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу

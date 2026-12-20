@@ -1641,12 +1641,14 @@ function blStick(g,B,c,ang,pull,cid){const dx=Math.cos(ang),dy=Math.sin(ang),len
   if(S0&&S1){quad(S0,S1,S0[2]*4,S1[2]*7);g.fillStyle='rgba(0,0,0,.22)';g.fill()}
   const K=CUES[cid||blCueId()]||CUES.cue_classic,tt=LGRM?0:performance.now()/1000;if(K.sh=='snake')return blSnake(g,A,Z,w0,w1,t1,tt);
   const gr=g.createLinearGradient(A[0],A[1],Z[0],Z[1]),stops=K.st;
-  let last='#140701';for(const [p,col] of stops){if(p<=t1)gr.addColorStop(Math.min(1,p/t1),col);else{last=col;break}}if(t1<1)gr.addColorStop(1,last);
+  // точка кия на доле длины p → доля пути от A к Z на экране (в 3D перспектива: ближняя к камере часть растянута)
+  const zx=Z[0]-A[0],zy=Z[1]-A[1],zz=zx*zx+zy*zy||1,sf=p=>{const q=blPj(B,...P0.map((v,i)=>v+(P1[i]-v)*Math.min(1,p/t1)));return q?Math.max(0,Math.min(1,((q[0]-A[0])*zx+(q[1]-A[1])*zy)/zz)):Math.min(1,p/t1)};
+  let last='#140701',pf=0;for(const [p,col] of stops){if(p<=t1){pf=Math.max(pf,sf(p));gr.addColorStop(pf,col)}else{last=col;break}}if(t1<1)gr.addColorStop(1,last);
   const [nx,ny]=quad(A,Z,w0,w1);if(K.glow){g.save();g.shadowColor=K.hue?`hsl(${(tt*90)%360} 100% 60%)`:K.glow;g.shadowBlur=(w0+w1)*(K.leg?1.3+.9*Math.sin(tt*(K.sh=='laser'?7:4)):1.1);g.fillStyle=gr;g.fill();g.restore()}else{g.fillStyle=gr;g.fill()}
   if(K.sh=='dragon'){const ex=Z[0]-A[0],ey=Z[1]-A[1];g.fillStyle='#5a0a0a';g.strokeStyle='#ffd54a';g.lineWidth=Math.max(.5,w0*.25);for(let u=.42;u<=Math.min(.94,t1);u+=.065){const w=w0+(w1-w0)*u,x=A[0]+ex*u,y=A[1]+ey*u,h=w*(1.5+.25*Math.sin(tt*6+u*20));g.beginPath();g.moveTo(x+nx*w,y+ny*w);g.lineTo(x+ex*.03+nx*(w+h),y+ey*.03+ny*(w+h));g.lineTo(x+ex*.055+nx*w,y+ey*.055+ny*w);g.closePath();g.fill();g.stroke()}}
   if(K.sh=='scepter'&&t1>=1){const ux=(Z[0]-A[0]),uy=(Z[1]-A[1]),ul=Math.hypot(ux,uy)||1,r=w1*2.1,cx=Z[0]+ux/ul*r*.7,cy=Z[1]+uy/ul*r*.7,q=g.createRadialGradient(cx-r*.3,cy-r*.3,r*.1,cx,cy,r);q.addColorStop(0,'#ff8aa0');q.addColorStop(.5,'#d10f3a');q.addColorStop(1,'#5a0012');
     g.fillStyle='#f0c24a';g.beginPath();g.arc(cx,cy,r*1.18,0,7);g.fill();g.fillStyle=q;g.beginPath();g.arc(cx,cy,r,0,7);g.fill();const v=Math.pow(Math.max(0,Math.sin(tt*2.6)),3),z=r*1.1*v;if(v>.05){g.fillStyle=`rgba(255,255,255,${v.toFixed(3)})`;g.beginPath();g.ellipse(cx-r*.3,cy-r*.3,z,z*.16,0,0,7);g.ellipse(cx-r*.3,cy-r*.3,z*.16,z,0,0,7);g.fill()}}
-  if(K.e&&t1>.64){const u=.6,x=A[0]+(Z[0]-A[0])*u,y=A[1]+(Z[1]-A[1])*u,w=w0+(w1-w0)*u;g.save();g.shadowColor="rgba(0,0,0,.7)";g.shadowBlur=4;g.font=`${Math.max(16,w*5).toFixed(1)}px sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillStyle="#fff";g.fillText(K.e,x,y);g.restore()}
+  if(K.e&&t1>.36){const u=sf(blIs3d()?.1:.32),x=A[0]+zx*u,y=A[1]+zy*u,w=w0+(w1-w0)*u;g.save();g.shadowColor="rgba(0,0,0,.7)";g.shadowBlur=4;g.font=`${Math.max(16,w*5).toFixed(1)}px sans-serif`;g.textAlign="center";g.textBaseline="middle";g.fillStyle="#fff";g.fillText(K.e,x,y);g.restore()}
   g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=Math.max(.6,w0*.45);g.beginPath();g.moveTo(A[0]+nx*w0*.35,A[1]+ny*w0*.35);g.lineTo(Z[0]+nx*w1*.35,Z[1]+ny*w1*.35);g.stroke()}
 let BLCD=null;
 function blTC(){const t=st&&st.game=='billiards'&&st.tcl;
@@ -2322,7 +2324,7 @@ function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!
     btns.push(vipNow()?`<button class="btn ghost sm" onclick="showVip()">👑 Входит в VIP до ${cbDate(CLUB.vip)}</button>`:`<button class="btn ghost sm" onclick="cuBuy()">Продлить на ${D} дней · ${P} ⭐</button>`)}
   const emo=`<label class="cbl">${k=='frame'?'Значок':k=='fleet'?'Флаг':k=='ball'?'Эмодзи на шаре':k=='cue'?'Эмодзи на кие':'Эмблема'}</label><div class="cbem">${CB_EM.map(x=>`<button class="${d.e==x?'on':''}" onclick="cuPick('e','${x}')">${x}</button>`).join('')}<button class="${d.e?'':'on'}" onclick="cuPick('e','')" title="Без значка">∅</button></div><input class="cbin cbe2" maxlength="16" placeholder="или свой эмодзи" value="${CB_EM.includes(d.e)?'':esc(d.e)}" oninput="cuEmo(this)">`;
   const sw=(P,f)=>`<div class="cbsws">${P.map((x,i)=>`<button class="cbsw ${d.c==i?'on':''}" style="background:${f(x)}" title="${x[x.length-1]}" aria-label="${x[x.length-1]}" onclick="cuPick('c',${i})"></button>`).join('')}</div>`;
-  const body=k=='cue'?`<label class="cbl">Цвета кия</label>${sw(CQ_PAL,x=>`linear-gradient(90deg,${x[2]} 0 40%,${x[3]} 40% 46%,${x[1]} 46% 88%,${x[0]} 88%)`)}<label class="cbl">Узор</label><div class="tabs cbpt">${CQ_PT.map((x,i)=>`<button class="${d.pt==i?'on':''}" onclick="cuPick('pt',${i})">${x}</button>`).join('')}</div>${emo}`
+  const body=k=='cue'?`<label class="cbl">Цвета кия</label>${sw(CQ_PAL,x=>`linear-gradient(90deg,#f6f3ea 0 10%,${x[1]} 10% 55%,${x[3]} 55% 62%,${x[0]} 62%)`)}<label class="cbl">Узор</label><div class="tabs cbpt">${CQ_PT.map((x,i)=>`<button class="${d.pt==i?'on':''}" onclick="cuPick('pt',${i})">${x}</button>`).join('')}</div>${emo}`
     :k=='ball'?`<label class="cbl">Цвета шара</label>${sw(BW_PAL,x=>`radial-gradient(circle at 35% 30%,${x[2]},${x[1]} 45%,${x[0]})`)}<label class="cbl">Узор</label><div class="tabs cbpt">${BW_PT.map((x,i)=>`<button class="${d.pt==i?'on':''}" onclick="cuPick('pt',${i})">${x}</button>`).join('')}</div>${emo}`
     :k=='fleet'?`<label class="cbl">Цвет кораблей</label>${sw(FL_PAL,x=>`linear-gradient(${x[1]} 0 45%,${x[0]} 45% 85%,${x[2]} 85%)`)}${emo}`
     :k=='tile'?`<label class="cbl">Фон и рамка</label>${sw(TL_PAL,x=>`radial-gradient(circle at 35% 30%,${x[0]},${x[1]} 60%,${x[2]} 62%)`)}${emo}`
@@ -2339,10 +2341,10 @@ function showCU(k){if(!CLUB)return clubNA();const r=CLUB.cu&&CLUB.cu[k],saved=!!
 function cuPick(f,v){CUD[f]=v;hap('light');showCU(CUK)}
 function cuText(el){let v=[...el.value];if(v.length>12){v=v.slice(0,12);el.value=v.join('')}CUD.t=el.value;const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1);const n=$('#cun');if(n)n.textContent=`${[...CUD.t].length}/12`}
 function cuEmo(el){const v=el.value.trim();if(!v)return;const seg=typeof Intl!='undefined'&&Intl.Segmenter?[...new Intl.Segmenter('ru',{granularity:'grapheme'}).segment(v)].map(x=>x.segment):[...v];CUD.e=seg[seg.length-1];el.value=CUD.e;document.querySelectorAll('.cbem button').forEach(b=>b.classList.remove('on'));const p=$('#cupv');if(p)p.innerHTML=cuPrev(CUK,CUD,1)}
-async function cuSave(){try{const r=await clubPost({a:'cu_set',k:CUK,cd:CUD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast(CUE[CUK]+' '+{frame:'Рамка обновлена',cloth:'Сукно обновлено',board:'Доска обновлена',ball:'Шар обновлён',fleet:'Флот обновлён',tile:'Карточки обновлены'}[CUK]);showCU(CUK)}catch(e){toast('Сервер не ответил')}}
+async function cuSave(){try{const r=await clubPost({a:'cu_set',k:CUK,cd:CUD});if(r.err)return toast(r.err);setClub(r.me);hap('heavy');snd('win');ctoast(CUE[CUK]+' '+{cue:'Кий обновлён',frame:'Рамка обновлена',cloth:'Сукно обновлено',board:'Доска обновлена',ball:'Шар обновлён',fleet:'Флот обновлён',tile:'Карточки обновлены'}[CUK]);showCU(CUK)}catch(e){toast('Сервер не ответил')}}
 async function cuBuy(){const k=CUK;let r;try{r=await clubPost({a:'cu_buy',k,cd:CUD})}catch(e){r={err:'Сервер не ответил'}}
   if(!r||r.err)return toast((r&&r.err)||'Не получилось открыть оплату');
-  if(r.free){if(r.me)setClub(r.me);hap('heavy');ctoast('👑 '+CUN[k]+' '+{frame:'выдана',cloth:'выдано',board:'выдана',ball:'выдан',fleet:'выдан',tile:'выданы'}[k]+' бесплатно');return showCU(k)}
+  if(r.free){if(r.me)setClub(r.me);hap('heavy');ctoast('👑 '+CUN[k]+' '+{cue:'выдан',frame:'выдана',cloth:'выдано',board:'выдана',ball:'выдан',fleet:'выдан',tile:'выданы'}[k]+' бесплатно');return showCU(k)}
   if(!(tg&&tg.openInvoice))return toast('Оплата доступна только в Telegram');
   const before=((CLUB.cu||{})[k]||{}).until||0;
   tg.openInvoice(r.link,s2=>{if(s2==='paid')cuWait(k,before);else if(s2==='failed')toast('Оплата не прошла, звёзды не списаны')})}
@@ -3198,10 +3200,11 @@ const CU_DEFS={frame:CF_DEF,cloth:CL_DEF,board:BD_DEF,ball:BW_DEF,fleet:FL_DEF,t
 const CQ_PAL=[['#0a0a0c','#2a2a33','#f1e2bf','#d9b24a','Чёрное золото'],['#2b0303','#b3121c','#f3e4c6','#f5f5f5','Рубин'],['#04163f','#1f5bff','#f0e6cf','#8fd0ff','Сапфир'],['#02251a','#0c9a6a','#efe3c4','#d9b24a','Изумруд'],['#1a0638','#7c3aed','#f1e6d6','#f5a8ff','Аметист'],['#3a1b06','#8a4a1c','#f0d9a8','#e8c06a','Орех'],['#05030f','#141428','#f6f0ff','#00f0ff','Неон'],['#120200','#ff4a00','#f7e3c2','#ffc400','Пламя'],['#6b4508','#f0c24a','#fff6da','#ffffff','Золото'],['#7a2950','#ff8fbf','#fff2f7','#ffffff','Сакура'],['#e8edf5','#ffffff','#f6f1e4','#1f5bff','Белый'],['#1b1b1b','#3bb2ff','#f2e7d0','#ff3b3b','Радуга']];
 const CQ_PT=['Классика','Кольца','Переход'],AN_CUE=['Нет','Сияние','Пульс','Переливы'];
 const cueCK=d=>{const P=CQ_PAL[d.c|0]||CQ_PAL[0],pt=d.pt|0,ab=d.ab|0,k='cq'+strHash(P.join()+'|'+pt+'|'+ab+'|'+(d.e||''));if(!CUES[k]){
-  const st=[[0,'#3a6fd0'],[.012,'#f6f3ea'],[.05,'#f6f3ea'],[.055,P[2]],[.5,P[2]],[.52,P[3]],[.54,P[0]],[.56,P[3]]];
-  if(pt==1){let on=0;for(let u=.6;u<.97;u+=.045){st.push([u,on?P[3]:P[1]],[u+.04,on?P[3]:P[1]]);on^=1}}
-  else if(pt==2)st.push([.6,P[1]],[.8,P[3]],[.97,P[1]]);
-  else st.push([.6,P[1]],[.86,P[1]],[.87,P[3]],[.89,P[3]],[.9,P[1]]);
+  // цвет по всей длине: в 3D видна только передняя часть кия
+  const st=[[0,'#3a6fd0'],[.012,'#f6f3ea'],[.04,'#f6f3ea'],[.045,P[3]],[.055,P[3]],[.06,P[1]]];
+  if(pt==1){let on=0;for(let u=.1;u<.95;u+=.06){st.push([u,on?P[3]:P[1]],[u+.055,on?P[3]:P[1]]);on^=1}}
+  else if(pt==2)st.push([.5,P[3]],[.97,P[0]]);
+  else st.push([.45,P[1]],[.48,P[3]],[.5,P[0]],[.52,P[3]],[.55,P[1]],[.9,P[0]]);
   st.push([.975,P[0]],[1,P[0]]);CUES[k]={st,glow:ab?P[3]:'',leg:ab==2,hue:ab==3,e:d.e||''}}return k};
 const opCue=p=>p&&p.cue==='cue_custom'&&p.cud&&p.cud.cue?cueCK(p.cud.cue):(p&&p.cue)||'cue_classic';
 /* свой шар: тёмный, основной и яркий цвет мрамора */
@@ -3262,7 +3265,7 @@ function cueSVG(id){const K=CUES[id]||CUES.cue_classic,T=[14,86],U=[88,12],g='cg
   const st=K.st.map(([o,c])=>`<stop offset="${o}" stop-color="${c}"/>`).join(''),n=[.707,.707];
   const poly=[[T[0]+n[0]*1.3,T[1]+n[1]*1.3],[U[0]+n[0]*3.6,U[1]+n[1]*3.6],[U[0]-n[0]*3.6,U[1]-n[1]*3.6],[T[0]-n[0]*1.3,T[1]-n[1]*1.3]].map(p=>p.join(',')).join(' ');
   const ex=K.sh=='scepter'?'<circle cx="91" cy="9" r="6.5" fill="#f0c24a"/><circle cx="91" cy="9" r="5" fill="#d10f3a"/>':K.sh=='dragon'?[.45,.55,.65,.75,.85].map(u=>{const x=T[0]+(U[0]-T[0])*u,y=T[1]+(U[1]-T[1])*u;return`<path d="M${x+2},${y+2}L${x+7},${y+7}L${x+5},${y-1}Z" fill="#5a0a0a" stroke="#ffd54a" stroke-width=".6"/>`}).join(''):'';
-  return`<svg viewBox="0 0 100 100"><defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${T[0]}" y1="${T[1]}" x2="${U[0]}" y2="${U[1]}">${st}</linearGradient></defs>${ex}<polygon points="${poly}" fill="url(#${g})" ${K.glow?`style="filter:drop-shadow(0 0 3px ${K.glow})"`:''} class="${K.hue?'cqhue':K.leg?'cqpu':''}"/>${K.e?`<text x="80" y="23" font-size="13" text-anchor="middle" dominant-baseline="middle">${esc(K.e)}</text>`:''}</svg>`}
+  return`<svg viewBox="0 0 100 100"><defs><linearGradient id="${g}" gradientUnits="userSpaceOnUse" x1="${T[0]}" y1="${T[1]}" x2="${U[0]}" y2="${U[1]}">${st}</linearGradient></defs>${ex}<polygon points="${poly}" fill="url(#${g})" ${K.glow?`style="filter:drop-shadow(0 0 3px ${K.glow})"`:''} class="${K.hue?'cqhue':K.leg?'cqpu':''}"/>${K.e?`<text x="38" y="62" font-size="13" text-anchor="middle" dominant-baseline="middle">${esc(K.e)}</text>`:''}</svg>`}
 function prevItem(it){const k=it.kind,lg=it.leg?' lgv lg-'+it.id:'';
   if(k=='back')return`<i class="pv pvb${lg}" style="background-image:url(&quot;data:image/svg+xml;charset=utf-8,${encodeURIComponent(backSVG(BACKS[it.id]||BACKS.back_red))}&quot;)"></i>`;
   if(k=='board'){const B=BOARDS[it.id]||BOARDS.board_ice;return`<i class="pv pvbd${lg}" style="--a:${B[0]};--b:${B[1]}"></i>`}
