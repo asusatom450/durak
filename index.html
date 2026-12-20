@@ -576,7 +576,7 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 @keyframes frs{to{filter:hue-rotate(28deg) brightness(1.25) drop-shadow(0 0 5px #ff6d00)}}
 @keyframes frsp{to{transform:rotate(1turn)}}
 /* в мафии фото квадратные: рамка не вращается (крутящийся квадрат выглядит криво), а мерцает */
-.mfc .av[class*=" fr-"]::before{animation:frpu 1.4s ease-in-out infinite alternate!important}@keyframes frorb{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn) translateY(-1.7em) rotate(-1turn)}}@keyframes frdrv{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em)}to{transform:translate(-50%,-50%) rotate(-1turn) translateY(-1.7em)}}
+.mfc .av[class*=" fr-"]::before{animation:frpu 1.4s ease-in-out infinite alternate!important}.av[class*=" fr-"]::before,.av[class*=" fr-"]::after{animation-delay:var(--ad,0s)!important}@keyframes frorb{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em) rotate(0turn)}to{transform:translate(-50%,-50%) rotate(1turn) translateY(-1.7em) rotate(-1turn)}}@keyframes frdrv{from{transform:translate(-50%,-50%) rotate(0turn) translateY(-1.7em)}to{transform:translate(-50%,-50%) rotate(-1turn) translateY(-1.7em)}}
 .cbc .pvb{width:44px;height:64px}.cbc small.cbs{font-size:10.5px;opacity:.75}.cbbt{display:flex;gap:4px}
 .cbpw{position:relative;display:block}
 .cuc{position:relative;display:grid!important;place-items:center;align-content:center;gap:0;overflow:hidden}.cuc b{font-size:20px;opacity:.6;line-height:1}.cuc small{font:800 8px Manrope,sans-serif;color:#fff;opacity:.6;max-width:90%;overflow:hidden;white-space:nowrap}
@@ -2392,7 +2392,9 @@ function deckHTML(){const n=st.deck,T=st.tc;
   return n?`<div class="deck" id="deckpile" title="Колода: ${n}">${face(T,'trc t')}${[...Array(Math.min(5,Math.ceil(n/6)))].map((_,i)=>`<i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:${i}"></i>`).join('')}<b class="dn">${n}</b></div>`
     :`<div class="deck emp" id="deckpile" title="Колода пуста"><span class="trs">${suitIcon(T.s,18)}<small>козырь</small></span><i class="card cback ${bkCls(st.deckBack,st.deckBd)}" style="--o:0"></i><b class="dn">0</b></div>`}
 /*ENDCARDS*/
-const av=p=>`<div class="av${frK(p.fr,p.fd)?' fr-'+esc(frK(p.fr,p.fd)):''}" style="background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
+// анимация рамки идёт по общим часам: когда стол перерисовывается после хода, значок продолжает полёт, а не начинает с начала
+const frAd=()=>-(Date.now()%240240000)+'ms';
+const av=p=>`<div class="av${frK(p.fr,p.fd)?' fr-'+esc(frK(p.fr,p.fd)):''}" style="${frK(p.fr,p.fd)?`--ad:${frAd()};`:''}background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
 const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n,p.back,p.bd)}${av(p)}<div><div class="nm">${esc(p.name)}${me?' (вы)':''}</div><div class="role">${p.left?'🚪 покинул игру':p.off?`📵 нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?'✅ без карт':j==st.att?'⚔️ ходит':j==st.def?'🛡 отбивается':p.bot?'🤖 бот':'&nbsp;'}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
 
 function entry(){
