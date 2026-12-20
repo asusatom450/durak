@@ -601,6 +601,17 @@ async function onUpdate(u) {
     if (r.d > 0) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `🎁 Клуб начислил вам <b>${r.d} фишек</b>. Теперь у вас ${r.chips} 🪙` }).catch(() => {});
     return msg(id, `${r.d >= 0 ? 'Начислено' : 'Списано'} ${Math.abs(r.d)} 🪙 игроку ${escH(r.name || mm[1])}. Баланс: <b>${r.chips}</b> 🪙`);
   }
+  if (c == 'vip' && ADMINS.includes(String(from))) {   // выдать или снять VIP: /vip номер дни
+    const mm = /^\/\S+\s+(?:tg)?(\d{3,15})\s+(\d{1,4})\s*$/i.exec(m.text);
+    if (!mm || +mm[2] > 3650) return msg(id, 'Напишите: <code>/vip номер дни</code>\nНапример <code>/vip 392781624 30</code> — выдать VIP на 30 дней (если VIP уже есть, дни прибавятся), <code>/vip 392781624 0</code> — снять VIP.\nНомер игрок узнает командой /id');
+    const r = await CL.vipGive('tg' + mm[1], +mm[2]);
+    if (r.err) return msg(id, escH(r.err));
+    await UR.setVip('tg' + mm[1], r.until);
+    console.log('admin vip:', from, '→', mm[1], mm[2]);
+    const dt = r.until ? new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }) : '';
+    if (r.until) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `👑 Клуб подарил вам <b>VIP</b> до ${dt} Откройте игру, всё уже работает.` }).catch(() => {});
+    return msg(id, r.until ? `👑 Игроку ${escH(r.name || mm[1])} выдан VIP до <b>${dt}</b>` : `VIP у игрока ${escH(r.name || mm[1])} снят`);
+  }
   if (c == 'refund' && ADMINS.includes(String(from))) {   // вернуть звёзды по коду платежа
     const ch = m.text.replace(/^\/\S+\s*/, '').trim(); if (!ch) return msg(id, 'Напишите: /refund код_платежа (он приходит вам в уведомлении об оплате)');
     const p = await db.dget('payments', ch); if (!p) return msg(id, 'Платёж не найден');

@@ -321,6 +321,14 @@ async function vipRefund(uid) {
   save(c); await vipList(uid, c.vip, false);
   return c.vip;
 }
+// админ: выдать VIP на days дней (прибавляется к сроку) или снять (days = 0)
+async function vipGive(uid, days) {
+  const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
+  if (days > 0) { const r = await vipPaid('', uid, {}, days); return { ok: true, name: c.name, until: r.until }; }
+  c.vip = 0; save(c); await vipList(uid, 0, false); stat('vip_take');
+  if (O.push) O.push(uid, { ev: 'club', me: view(c) });
+  return { ok: true, name: c.name, until: 0 };
+}
 async function vipUntil(uid) { const c = await get(uid); return (c && c.vip) || 0; }
 // кто с VIP: для напоминаний «за 3 дня» и «сегодня последний день» (только купленный VIP, не подарок админа)
 async function vipList(uid, until, bought) {
@@ -1293,7 +1301,7 @@ async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? d
 
 module.exports = {
   CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
-  VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipUntil, vipSweep,
+  VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipGive, vipUntil, vipSweep,
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
