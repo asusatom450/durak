@@ -601,9 +601,19 @@ async function onUpdate(u) {
     if (r.d > 0) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `🎁 Клуб начислил вам <b>${r.d} фишек</b>. Теперь у вас ${r.chips} 🪙` }).catch(() => {});
     return msg(id, `${r.d >= 0 ? 'Начислено' : 'Списано'} ${Math.abs(r.d)} 🪙 игроку ${escH(r.name || mm[1])}. Баланс: <b>${r.chips}</b> 🪙`);
   }
+  if (c == 'find' && ADMINS.includes(String(from))) {   // найти игрока по имени: /find имя
+    const q = m.text.replace(/^\/\S+\s*/, '').trim().slice(0, 40);
+    if (q.length < 2) return msg(id, 'Напишите: <code>/find имя</code>\nНапример <code>/find Дмитрий</code>. Можно часть имени или номер.');
+    let r; try { r = await CL.findPlayers(q); } catch (e) { console.error('find:', e.message); return msg(id, 'База сейчас не отвечает, попробуйте через минуту'); }
+    if (!r.total) return msg(id, `Игрок «${escH(q)}» не найден. Ищу среди тех, кто хотя бы раз открывал игру.`);
+    const dt = t => new Date(t).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' });
+    return msg(id, `Найдено: ${r.total}${r.total > r.list.length ? `, показаны первые ${r.list.length}. Уточните имя` : ''}\n\n` +
+      r.list.map(x => `<b>${escH(x.name || 'Без имени')}</b>${x.ban ? ' · 🚫 заблокирован' : ''}\n<code>${x.id}</code> · ${x.chips} 🪙 · ${x.vip ? '👑 VIP до ' + dt(x.vip) : 'без VIP'}`).join('\n\n') +
+      `\n\nВыдать VIP: <code>/vip ${r.list[0].id} 30</code>`);
+  }
   if (c == 'vip' && ADMINS.includes(String(from))) {   // выдать или снять VIP: /vip номер дни
     const mm = /^\/\S+\s+(?:tg)?(\d{3,15})\s+(\d{1,4})\s*$/i.exec(m.text);
-    if (!mm || +mm[2] > 3650) return msg(id, 'Напишите: <code>/vip номер дни</code>\nНапример <code>/vip 392781624 30</code> — выдать VIP на 30 дней (если VIP уже есть, дни прибавятся), <code>/vip 392781624 0</code> — снять VIP.\nНомер игрок узнает командой /id');
+    if (!mm || +mm[2] > 3650) return msg(id, 'Напишите: <code>/vip номер дни</code>\nНапример <code>/vip 392781624 30</code> — выдать VIP на 30 дней (если VIP уже есть, дни прибавятся), <code>/vip 392781624 0</code> — снять VIP.\nНомер игрока: <code>/find имя</code>, или он сам узнает его командой /id');
     const r = await CL.vipGive('tg' + mm[1], +mm[2]);
     if (r.err) return msg(id, escH(r.err));
     await UR.setVip('tg' + mm[1], r.until);
@@ -983,7 +993,7 @@ function drop(R, p) { R.mv++; if (R.game === 'chess') return chDrop(R, p);
   if (R.game === 'croc') return crDrop(R, p);
   const i = R.players.indexOf(p); if (i < 0 || p.left) return;
   p.left = true; p.off = false; p.hand = [];
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (!R.started || R.over) return;
   const alive = R.players.filter(q => q.hand.length);
   if (alive.length <= 1) { R.over = true; R.loser = i; settle(R); return; }
@@ -1033,17 +1043,17 @@ function afkTick(R) {
 // ================= ШАХМАТЫ =================
 const CH_TC = [3, 5, 10, 15], PV = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 0 };
 const chOther = c => (c == 'w' ? 'b' : 'w');
-// цвет фигур (шахматы, шашки, нарды): VIP выбирает первым, после него выбрать может и соперник без VIP
+// цвет фигур (шахматы, шашки, нарды): выбирает только VIP, у остальных обычные фигуры
 function pcolStart(R) {
-  R.players.forEach(p => { if (p.vip && p.pcp && !p.pcol) p.pcol = p.pcp; if (!p.vip && !R.players.some(o => o !== p && o.vip)) p.pcol = 0; });
+  R.players.forEach(p => { if (p.vip && p.pcp && !p.pcol) p.pcol = p.pcp; if (!p.vip) p.pcol = 0; });
   const [a, b] = R.players; if (a && b && a.pcol && a.pcol === b.pcol) (a.vip ? b : a).pcol = 0;
 }
 function pcolMsg(R, i, k) {
   const p = R.players[i], o = R.players[1 - i];
   if (!p || p.bot || !Number.isInteger(k) || k < 0 || k >= CL.PCOL_N) return;
-  if (!p.vip && !(o && o.vip && o.pcol)) return;   // без VIP — только после того, как выбрал соперник с VIP
+  if (!p.vip) return;
   if (k && o && o.pcol === k) return;              // одинаковые фигуры у обоих не различить
-  p.pcol = k; if (p.vip && p.uid) { p.pcp = k; CL.setPcol(p.uid, k); }
+  p.pcol = k; if (p.uid) { p.pcp = k; CL.setPcol(p.uid, k); }
 }
 function chStart(R, tc) {
   const again = R.over;
@@ -1088,7 +1098,7 @@ function chMove(R, i, m) {
 }
 function chDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (R.started && !R.over) chEnd(R, { winner: chOther(R.col[R.players.indexOf(p)]), reason: 'leave' });
 }
 function chTick(R) {
@@ -1319,7 +1329,7 @@ function mfDrop(R, p) {
   const i = R.players.indexOf(p); if (i < 0 || p.left) return;
   p.left = true; p.off = false;
   if (!R.started || R.over || !R.mf || !R.mf.alive[i]) return;
-  R.mf.alive[i] = false; R.mf.fate[i] = 'left'; mfSys(R, `🚪 ${p.name} покинул игру: ${MF_RN[R.mf.roles[i]]}`);
+  R.mf.alive[i] = false; R.mf.fate[i] = 'left'; mfSys(R, `🚪 ${p.name} покидает игру: ${MF_RN[R.mf.roles[i]]}`);
   mfWinCheck(R);
 }
 // Мафия: команда против команды по среднему рейтингу. Ушедший из игры проигрывает.
@@ -1440,7 +1450,7 @@ function blMsg(R, i, m) {
   if (m.t == 'shot') blShot(R, i, +m.a, +m.p);
   else if (m.t == 'place') {
     if (bl.turn === i && bl.hand && Date.now() >= (R.animUntil || 0) - 400 && BL.canPlace(bl, +m.x, +m.y)) { const c = bl.balls[0]; c.x = +m.x; c.y = +m.y; c.on = true; }
-  } else if (m.t == 'resign') { bl.winner = 1 - i; bl.reason = R.players[i].name + ' сдался'; blEnd(R); }
+  } else if (m.t == 'resign') { bl.winner = 1 - i; bl.reason = R.players[i].name + ' сдаётся'; blEnd(R); }
 }
 function blTick(R) {
   if (!R.started || R.over || !R.bl || R.daily) return;
@@ -1453,7 +1463,7 @@ function blTick(R) {
 }
 function blDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (R.started && !R.over && R.bl) { R.bl.winner = 1 - R.players.indexOf(p); R.bl.reason = 'соперник покинул игру'; blEnd(R); }
 }
 function blSchedule(R) {
@@ -1600,7 +1610,7 @@ function bwEnd(R) {
 }
 function bwDrop(R, p, why) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' ' + (why || 'покинул игру'));
+  sys(R, p.name + ' ' + (why || 'покидает игру'));
   if (!R.started || R.over || !R.bw) return;
   const bw = R.bw, i = R.players.indexOf(p), rest = R.players.filter(q => !q.left);
   if (!rest.some(q => !q.bot) || (R.players.length > 1 && rest.length < 2)) return bwEnd(R);
@@ -1620,7 +1630,7 @@ function bwMsg(R, i, m) {
   }
   if (R.over) { if (m.t == 'again' && !R.daily) bwStart(R); return; }
   if (m.t == 'roll') bwRoll(R, i, m);
-  else if (m.t == 'resign') bwDrop(R, p, R.players.length > 1 ? 'вышел из игры' : 'закончил тренировку');
+  else if (m.t == 'resign') bwDrop(R, p, R.players.length > 1 ? 'выходит из игры' : 'заканчивает тренировку');
 }
 function bwTick(R) {
   if (!R.started || R.over || !R.bw) return;
@@ -1719,7 +1729,7 @@ function eyEnd(R) {
 }
 function eyDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (!R.started || R.over || !R.ey) return;
   const rest = R.players.filter(q => !q.left);
   if (!rest.some(q => !q.bot) || rest.length < 2) eyEnd(R);
@@ -1865,7 +1875,7 @@ function rbEnd(R, w) {
 }
 function rbDrop(R, p, why) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' ' + (why || 'покинул игру'));
+  sys(R, p.name + ' ' + (why || 'покидает игру'));
   if (!R.started || R.over || !R.rb) return;
   const rb = R.rb, i = R.players.indexOf(p), rest = R.players.map((_, j) => j).filter(j => !R.players[j].left);
   rb.deck.unshift(...p.hand); p.hand = [];
@@ -1886,7 +1896,7 @@ function rbMsg(R, i, m) {
   else if (m.t == 'pass') rbPass(R, i);
   else if (m.t == 'last') rbSay(R, i);
   else if (m.t == 'catch') rbCatch(R, i);
-  else if (m.t == 'resign') rbDrop(R, R.players[i], 'вышел из игры');
+  else if (m.t == 'resign') rbDrop(R, R.players[i], 'выходит из игры');
 }
 // время хода вышло: берёт карту и пропускает ход, три раза подряд — выбывает. У отключившегося ход проходит сам.
 function rbTick(R) {
@@ -2072,7 +2082,7 @@ function ckEnd(R, winCol, reason) {
 }
 function ckDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (R.started && !R.over && R.ck) ckEnd(R, CK.other(R.col[R.players.indexOf(p)]), 'leave');
 }
 function ckMsg(R, i, m) {
@@ -2157,7 +2167,7 @@ function sbEnd(R, w, reason) {
 }
 function sbDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (R.started && !R.over && R.sb) sbEnd(R, 1 - R.players.indexOf(p), 'leave');
 }
 function sbMsg(R, i, m) {
@@ -2264,7 +2274,7 @@ function nrEnd(R, winCol, reason) {
 }
 function nrDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   if (R.started && !R.over && R.nr) nrEnd(R, NR.other(R.col[R.players.indexOf(p)]), 'leave');
 }
 function nrMsg(R, i, m) {
@@ -2458,7 +2468,7 @@ function crEnd(R) {
 }
 function crDrop(R, p) {
   if (p.left) return; p.left = true; p.off = false;
-  sys(R, p.name + ' покинул игру');
+  sys(R, p.name + ' покидает игру');
   const cr = R.cr; if (!R.started || R.over || !cr) return;
   if (R.players.filter(q => !q.left).length < 2) return crEnd(R);
   const j = R.players.indexOf(p);

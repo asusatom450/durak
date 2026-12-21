@@ -10,7 +10,7 @@
 <script src="/bowling.js"></script>
 <style>
 :root{--gold:#ecc96b;--paper:#fbf6e6;--red:#c23b32;--ink:#1a1712}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;scrollbar-width:thin;scrollbar-color:#ffffff45 transparent}
 html,body{height:100%;margin:0}
 body{font:500 15px Manrope,system-ui,sans-serif;color:#f6efd9;overflow:hidden;
 background:radial-gradient(ellipse 90% 55% at 50% 42%,#27a06f55,transparent 72%),radial-gradient(ellipse at 50% 115%,#000c,transparent 55%),
@@ -121,6 +121,11 @@ box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99,inset 0 0 0 10px 
 #toast[hidden]{display:none}
 .res{position:fixed;inset:0;background:#000b;display:grid;place-items:center;z-index:45;animation:fade .3s}
 .res .box{background:linear-gradient(#0f5a40,#073323);border:1px solid var(--gold);border-radius:28px;padding:26px 32px;text-align:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1)}
+.res .box{max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);overflow-y:auto}.still .res,.still .box,.res.still,.res.still :is(.box,.dossier,.stamp,.dl){animation:none!important}.res .box:has(>.inbox){overflow:visible}.res h2+p::first-letter{text-transform:uppercase}.box:has(.rmb2) .btn[onclick*="'again'"]{display:none}
+/* длинные имена в итогах обрезаются, на низких экранах окно плотнее */
+:is(.eyfin .r,.bwfin .r,.crrank div) span:not(.av){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-height:700px){.res .box{padding:14px 22px 16px}.res .big{font-size:46px!important;line-height:1.1}.res h2{margin:2px 0 10px!important}.res :is(.eyfin,.bwfin,.crrank){gap:4px;margin-bottom:8px}.res :is(.eyfin .r,.bwfin .r,.crrank div){padding:4px 10px;font-size:14px}.res .dl{font-size:28px!important;line-height:1.1}.res .dl+div{margin:2px 0 8px!important}.res .btn{padding:10px 14px}.res .ovx .btn{font-size:12px;padding:8px 9px;letter-spacing:0}.res .ovx{margin-top:6px;gap:6px}
+.dossier .stamp.ds{top:8px;font-size:14px;transform:rotate(7deg)}.dossier h2{margin-top:18px!important}.dossier{max-height:calc(100dvh - 16px)!important;padding:12px 14px!important}.dossier .dlist{max-height:calc(100dvh - 330px)!important;min-height:110px}.dossier .dlist .r{padding:2px 4px!important}.dossier .dl{margin-top:4px!important}}
 .res h2{font:900 26px 'Playfair Display',serif;margin:6px 0 16px}
 .big{font-size:76px;animation:bob .9s ease-in-out infinite alternate}
 .seat.gone{opacity:.7}.seat.gone .av,.seat.left .av{filter:grayscale(1)}.seat.left{opacity:.45}
@@ -159,11 +164,11 @@ box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99,inset 0 0 0 10px 
 @keyframes promo{0%{filter:drop-shadow(0 0 0 #ffd24d) brightness(2.2)}40%{filter:drop-shadow(0 0 3cqw #ffd24d) brightness(1.4)}100%{filter:drop-shadow(0 .7cqw .5cqw #000a)}}
 .sq.chk::before{animation:chk .9s ease-in-out infinite alternate}@keyframes chk{to{opacity:.5}}
 .cpi{width:17px;height:17px;margin-right:-5px;filter:drop-shadow(0 1px 1px #0009)}.pcp{width:46px;height:46px;display:block}.pch{width:100%;height:100%;display:block}
-.chess .board{position:relative}
+.chess .board{position:relative;flex:none}
 .chess .board::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;mix-blend-mode:overlay;opacity:.55;
 background:linear-gradient(155deg,#ffffff38,#fff0 32%,#fff0 70%,#0003),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .03' numOctaves='4' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E") center/cover}
 .chess .c3d{font:800 11px 'Unbounded',Manrope,sans-serif}.chess .c3d.on{background:#7cc4ff;color:#06223d;border-color:#7cc4ff}
-.board.d3{overflow:visible;transform:perspective(760px) rotateX(32deg) scale(.82);transform-style:preserve-3d;margin-top:-7%!important;margin-bottom:-9%!important}
+.board.d3{overflow:visible;transform:perspective(760px) rotateX(32deg) scale(.82);transform-style:preserve-3d;--w:min(100vw - 20px,100dvh - 340px,520px);margin-top:calc(var(--w)*-.07)!important;margin-bottom:calc(var(--w)*-.09)!important}
 .board.d3 .sq{transform-style:preserve-3d}.board.d3::after{opacity:.4}
 .board.d3 .pz{pointer-events:auto;transform-origin:50% 90%;transform:rotateX(-32deg) scale(1.18)}
 .board.d3 .pz.mv{animation-name:slide3}@keyframes slide3{from{transform:translate(var(--dx),var(--dy)) rotateX(-32deg) scale(1.18)}}
@@ -207,7 +212,7 @@ background:linear-gradient(155deg,#ffffff38,#fff0 32%,#fff0 70%,#0003),url("data
 .top10 .r{display:flex;align-items:center;gap:10px;background:#0004;border-radius:14px;padding:8px 10px;border:1px solid transparent;min-height:46px}.top10 .r span{flex:1;min-width:0;overflow-wrap:anywhere}.pos{width:20px;color:var(--gold)}
 .bg{position:absolute;left:-9px;top:-7px;line-height:0;filter:drop-shadow(0 2px 3px #000a)}
 .rt{font-size:10.5px;color:var(--gold);white-space:nowrap}
-.dl{font:900 36px 'Playfair Display',serif;animation:pop .6s .2s backwards}.dl.up{color:#8ff3a8}.dl.dn{color:#ff9a8b}
+.dl{font:900 36px 'Playfair Display',serif;font-variant-numeric:lining-nums;animation:pop .6s .2s backwards}.dl.up{color:#8ff3a8}.dl.dn{color:#ff9a8b}
 .badge-big{filter:drop-shadow(0 6px 14px #000a);line-height:0;animation:pop .5s}
 /* ===== тема шахмат: холодная графитово-синяя, без сукна и золота ===== */
 body.chess{--gold:#7cc4ff;color:#e8f1fb;background:radial-gradient(ellipse 80% 50% at 50% 30%,#2c4f8a55,transparent 70%),radial-gradient(ellipse at 50% 120%,#000d,transparent 55%),conic-gradient(#ffffff0a 25%,transparent 0 50%,#ffffff0a 0 75%,transparent 0) 0 0/76px 76px,linear-gradient(#141b29,#090c13)}
@@ -245,7 +250,7 @@ body.mafia{--gold:#ff5470;color:#f4eaec;background:#07060a}
 .mafia #app{z-index:1}
 #mfbg{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #mfbg i{position:absolute;inset:0;opacity:0;transition:opacity 1.4s}
-#mfbg .n{background:radial-gradient(circle at 82% 11%,#fff 0,#e8edff 2.2%,#9db0ff55 5%,#9db0ff00 22%),radial-gradient(2px 2px at 12% 18%,#fff 50%,#0000),radial-gradient(2px 2px at 30% 8%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 55% 22%,#fff 50%,#0000),radial-gradient(2px 2px at 66% 6%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 92% 34%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 8% 40%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 46% 44%,#fff 50%,#0000),linear-gradient(#101a4a,#070a1c 62%,#020308)}
+#mfbg .n{background:radial-gradient(circle at 82% 11%,#c3cdf2 0,#aebbe8 2%,#9db0ff3d 4.5%,#9db0ff00 20%),radial-gradient(2px 2px at 12% 18%,#fff 50%,#0000),radial-gradient(2px 2px at 30% 8%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 55% 22%,#fff 50%,#0000),radial-gradient(2px 2px at 66% 6%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 92% 34%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 8% 40%,#fff 50%,#0000),radial-gradient(1.5px 1.5px at 46% 44%,#fff 50%,#0000),linear-gradient(#101a4a,#070a1c 62%,#020308)}
 #mfbg .d{background:radial-gradient(circle at 18% 10%,#ffd98aaa 0,#ffd98a00 34%),linear-gradient(#7a4a32,#3a2220 55%,#160b0c)}
 #mfbg .v{background:radial-gradient(ellipse at 50% -10%,#ff3b5c77 0,#ff3b5c00 55%),linear-gradient(#2c0c15,#0d0509)}
 .mf-night #mfbg .n,.mf-day #mfbg .d,.mf-vote #mfbg .v{opacity:1}
@@ -272,14 +277,15 @@ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wid
 #mfbg .spot{position:absolute;left:50%;top:-6%;width:140vw;height:110vh;transform:translateX(-50%);opacity:0;transition:opacity 1.4s;background:conic-gradient(from 180deg at 50% 0%,#0000 0 158deg,#ff3b5c1c 168deg,#ff3b5c38 180deg,#ff3b5c1c 192deg,#0000 202deg)}
 .mf-vote #mfbg .spot{opacity:1}
 .mafia h1{font:700 40px/1.05 'Oswald','Manrope',sans-serif;text-transform:uppercase;letter-spacing:4px;color:#ffe9ee;text-shadow:0 0 30px #ff547099}
-.mafia .sub{opacity:.75}
+.mafia .sub{opacity:.95;text-shadow:0 1px 2px #000,0 0 8px #000,0 0 14px #000}
+#mfbg::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(#07060a00,#07060a8c 45%,#07060ab8)}
 .mafia .btn{border-radius:4px;background:linear-gradient(#ff6d86,#c4223f);color:#fff;box-shadow:0 3px 0 #7d1226,0 8px 18px #0008;text-transform:uppercase;letter-spacing:1px;font-family:'Oswald','Manrope',sans-serif;font-weight:600}
 .mafia .btn:active{box-shadow:0 1px 0 #7d1226}
-.mafia .btn.ghost{background:#ffffff12;color:#f4eaec;box-shadow:none;border:1px solid #ffffff2e}
-.mafia input{border-radius:4px;background:#000a}
-.mafia .chip,.mafia .ico,.mafia .seat{border-radius:6px;background:#0008}
+.mafia .btn.ghost{background:#1a1520f0;color:#fff4f6;box-shadow:none;border:1px solid #ffffff3d}
+.mafia input{border-radius:4px;background:#0c090feb}.mafia input::placeholder{color:#cfc3c8}
+.mafia .chip,.mafia .ico,.mafia .seat{border-radius:6px;background:#120d14e0}
 .mafia .chip b,.mafia .rt,.mafia .pos{color:#ff8da0}
-.mfgrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;align-content:center;padding:10px 4px 6px}
+.mfgrid{flex:1;min-height:0;overflow:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:16px 10px;align-content:start;align-content:safe center;padding:10px 4px 6px}
 /* карточка игрока: фото из дела с булавкой и подписью на бумажной полоске */
 .mfc{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:13px 6px 8px;border-radius:3px;background:linear-gradient(#231b1e,#120d10);border:1px solid #ffffff17;box-shadow:0 8px 18px #000a;transform:rotate(var(--r,0deg));transition:transform .25s,box-shadow .25s,border-color .25s}
 .mfc .pin{position:absolute;top:-6px;left:50%;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffb0bc,#c4223f 55%,#5a0a18);box-shadow:0 2px 3px #000a;z-index:4}
@@ -293,7 +299,7 @@ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wid
 .mfc.mate{border-color:#ff9aa8cc}
 .mfc.dead{background:linear-gradient(#141012,#0a0708)}.mfc.dead .av{filter:grayscale(1) brightness(.55)}.mfc.dead .lbl{opacity:.7;text-decoration:line-through}
 .dst{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-18deg);padding:1px 5px;border:2px solid #e02a47;color:#ff4a63;background:#000b;font:700 11px/1.2 'Oswald',sans-serif;letter-spacing:1.5px;text-transform:uppercase;white-space:nowrap;z-index:3;box-shadow:0 0 0 1px #0008}
-.mfr{font:600 10.5px Manrope,sans-serif;opacity:.88;min-height:15px;text-align:center;display:flex;align-items:center;gap:3px;justify-content:center;white-space:nowrap}
+.mfr{font:700 11px Manrope,sans-serif;color:#f6e9ec;min-height:15px;text-align:center;display:flex;align-items:center;gap:3px;justify-content:center;white-space:nowrap}
 .mfr .ra{width:13px;height:15px;flex:none}
 .vc{position:absolute;top:1px;right:1px;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#ff7d91,#a8152f 60%,#5a0a18);color:#ffe3e8;font:700 12px 'Oswald',sans-serif;box-shadow:0 2px 5px #000a,inset 0 0 0 2px #ffffff22;z-index:4;animation:pop .3s}
 .chk2{position:absolute;top:5px;left:1px;width:auto;height:auto;padding:1px 4px;border:1.5px solid;border-radius:2px;font:700 8.5px 'Oswald',sans-serif;letter-spacing:.6px;text-transform:uppercase;transform:rotate(-11deg);z-index:4;background:#000c;display:block}
@@ -325,12 +331,12 @@ background:radial-gradient(ellipse at 50% 40%,#f3ead3,#ddd0b0),#efe6cf}
 .dossier .dlist .r span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dossier .dlist .r.x span{text-decoration:line-through;opacity:.65}
 .dossier .dlist .r b{font:700 12px 'Oswald',sans-serif;text-transform:uppercase}.dossier .dlist .r.mf b{color:#a8152f}
 .dossier .dl.up{color:#1f7a3a}.dossier .dl.dn{color:#a8152f}.dossier .btn.ghost{color:#2a1d10;border-color:#2a1d1066;background:#2a1d1012}
-.mfrole{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:4px;background:#000a;border:1px solid #ffffff22;cursor:pointer}.mfrole .ra{width:22px;height:26px}
+.mfrole{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;padding:5px 10px;border-radius:4px;background:#120d14eb;border:1px solid #ffffff2e;cursor:pointer}.mfrole .ra{width:22px;height:26px}
 .mfph{font-family:'Oswald','Manrope',sans-serif;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;font-size:13px}
 .mft{font-family:'Courier Prime',ui-monospace,monospace;font-weight:700}
 .mfann{text-align:center;font:600 14px 'Courier Prime',ui-monospace,monospace;min-height:20px;color:#ffd9df}
 .mafia .msg{font-family:'Courier Prime',ui-monospace,monospace}
-.mafia .mfann,.mafia .msg{text-shadow:0 1px 2px #000,0 0 10px #000,0 0 18px #000c}
+.mafia .mfann,.mafia .msg{min-height:0;opacity:1;padding:5px 12px;border-radius:6px;background:#0f0a11eb;border:1px solid #ffffff1f;color:#fff1f4;line-height:1.35}.mafia .mfann:empty,.mafia .msg:empty{display:none}.mafia .mfann+.msg{margin-top:-4px}
 .mfsplash{position:fixed;inset:0;z-index:48;display:grid;place-items:center;text-align:center;background:#000c;animation:mfs 2s forwards;pointer-events:none}
 .mfsplash b{display:block;font-size:72px;line-height:1}
 .mfsplash h2{margin:8px 0 0;font:700 34px 'Oswald','Manrope',sans-serif;text-transform:uppercase;letter-spacing:5px}
@@ -431,6 +437,7 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 .bwg .h{font:800 9px/12px 'Exo 2',Manrope,sans-serif;color:#7fb0ff;text-align:center}
 .bwn{display:flex;align-items:center;min-width:0;height:31px;font:800 10.5px Manrope;padding:0 3px 0 5px;border-radius:5px;background:#ffffff0d;color:#e9f3ff;cursor:pointer;box-shadow:inset 3px 0 0 var(--c)}
 .bwn i{display:none}
+@media(max-width:480px){.bwg{grid-template-columns:minmax(74px,3.4fr) repeat(9,minmax(0,1fr)) minmax(0,1.45fr) minmax(0,1.3fr)!important}.bwn{font-size:10px!important}.bwn .av{width:16px!important;height:16px!important;font-size:8px!important;margin:0 3px 0 0!important}}
 .bwn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* аватарка с рамкой в табло боулинга: кольцо тоньше, чтобы влезло в строку */
 .bwn .av{flex:none;width:20px;height:20px;font-size:9px;border-width:1px;margin:0 5px 0 2px}.bwn .av[class*=" fr-"]::before{inset:-4px;padding:2px}
@@ -596,7 +603,9 @@ body.bowling{--gold:#3ee6ff;color:#eef0ff;background:radial-gradient(ellipse 80%
 .cbw{max-width:420px}.cbpv{display:flex;align-items:flex-end;justify-content:center;gap:22px;margin:10px 0 6px}.cbbig{width:92px;height:133px;border-radius:9px;background-size:cover;box-shadow:0 6px 18px #000a;display:block}
 .cbfan{transform:scale(1.5);transform-origin:50% 100%;margin-bottom:8px}.cbl{display:block;font-size:12.5px;font-weight:700;opacity:.85;margin:10px 0 5px;text-align:left}.cbl small{float:right;opacity:.6}
 .vipc{font-style:normal;margin-left:4px;font-size:.95em;filter:drop-shadow(0 0 4px #ffd54a99)}
-.vipb{background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#3a2400!important;font-weight:900!important;box-shadow:0 0 14px #ffd54a55}
+.vipb{background:linear-gradient(135deg,#ffd54a,#ff9f1a)!important;color:#3a2400!important;font-weight:900!important}
+.vipb,.cbgold{box-shadow:0 3px 0 #a8660a,0 6px 16px #ffb02e44!important;border:0!important;text-shadow:none!important}.vipb:active,.cbgold:active{box-shadow:0 1px 0 #a8660a!important}
+.clubm .dbig{text-align:center}
 .dvip{font-size:12px;color:#ffd54a;font-weight:800}
 .vipl{list-style:none;padding:0;margin:10px 0 12px;display:flex;flex-direction:column;gap:7px;text-align:left}
 .vipl li{display:flex;gap:10px;align-items:flex-start;background:#0000003a;border-radius:12px;padding:9px 11px;font-size:13px;line-height:1.3}
@@ -799,7 +808,7 @@ body.rainbow{--gold:#ffd166;color:#f4f1ff;background:radial-gradient(ellipse 90%
 .rbn{position:absolute;top:-6px;right:-4px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#fff;color:#1b1530;font:900 12px/22px Manrope,sans-serif;text-align:center;z-index:2}
 .rbs small{font-size:10.5px;max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rbs u{position:absolute;bottom:16px;left:-6px;text-decoration:none;background:#ff5a5f;color:#fff;font:900 10px/1 Manrope;padding:3px 5px;border-radius:8px;z-index:2;animation:pulse .6s infinite alternate}
-.rbt{position:absolute;top:-6px;left:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1b1530;font:900 11px/20px Manrope;text-align:center;font-style:normal;z-index:2}
+.rbt{position:absolute;top:18px;right:-3px;min-width:20px;height:20px;border-radius:10px;background:var(--gold);color:#1b1530;font:900 11px/20px Manrope;text-align:center;font-style:normal;z-index:2}
 .rbtable{flex:1;min-height:0;display:grid;place-items:center}
 .rbfelt{--cc:#ff5a5f;position:relative;width:min(100%,360px);aspect-ratio:1.55;border-radius:50%;background:radial-gradient(ellipse at 50% 40%,#342a5e,#1b1534 70%);box-shadow:0 0 0 3px #ffffff14,0 0 0 9px color-mix(in srgb,var(--cc) 28%,transparent),0 0 46px color-mix(in srgb,var(--cc) 40%,transparent),inset 0 8px 30px #0008;display:flex;align-items:center;justify-content:center;gap:28px;transition:box-shadow .4s;--rw:clamp(58px,17vw,78px)}
 .rbdir{position:absolute;inset:7%;border-radius:50%;border:2px dashed #ffffff22;animation:rbspin 14s linear infinite;pointer-events:none}.rbdir.ccw{animation-direction:reverse}
@@ -913,13 +922,13 @@ body.checkers{--gold:#f2c27b;color:#fbf0dd;background:radial-gradient(ellipse 80
 .ckhero span{position:absolute;width:58px;height:58px;left:calc(40px + var(--i)*56px);top:calc(18px + var(--i)*10px);transform:rotate(var(--r));animation:fan 1s calc(var(--i)*.1s) cubic-bezier(.2,1.2,.3,1) backwards;filter:drop-shadow(0 8px 8px #0009)}
 .ckhero span .ckp{position:static;width:100%;height:100%}
 .ckmid{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:12px}
-.ckwrap{display:grid;place-items:center;perspective:1100px}
+.ckwrap{display:grid;place-items:center;perspective:1100px;container-type:inline-size;flex:none}
 /* доска: ореховая рама с латунными заклёпками, инкрустация вокруг поля, координаты */
-.ckb{position:relative;width:min(100%,calc(100dvh - 290px),520px);aspect-ratio:1;border-radius:14px;
+.ckb{--w:min(100cqw,calc(100dvh - 240px),520px);position:relative;width:var(--w);aspect-ratio:1;border-radius:14px;
   background:radial-gradient(circle at 3.2% 3.2%,#ffe3a6 0 .9%,#9a6a2a 1.2%,#0000 1.6%),radial-gradient(circle at 96.8% 3.2%,#ffe3a6 0 .9%,#9a6a2a 1.2%,#0000 1.6%),radial-gradient(circle at 3.2% 96.8%,#ffe3a6 0 .9%,#9a6a2a 1.2%,#0000 1.6%),radial-gradient(circle at 96.8% 96.8%,#ffe3a6 0 .9%,#9a6a2a 1.2%,#0000 1.6%),
     radial-gradient(ellipse at 30% 15%,#ffffff18,#0000 60%),repeating-linear-gradient(97deg,#0000 0 7px,#2a120620 7px 9px,#0000 9px 15px,#ffd9a00e 15px 17px),linear-gradient(135deg,#94602f,#5b3411 38%,#80501f 62%,#4a2a0e);
   box-shadow:inset 0 0 0 2px #f2c27b66,inset 0 1px 0 3px #ffffff10,0 3px 0 #3a1f0a,0 6px 0 #1d0f04,0 26px 46px #000c;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-origin:50% 62%}
-.ckb.d3{transform:rotateX(26deg) scale(.95);margin:-12% 0 -3%}
+.ckb.d3{transform:rotateX(26deg) scale(.95);margin:calc(var(--w)*-.115) 0 calc(var(--w)*-.03)}
 .ckb::before{content:'';position:absolute;inset:6%;border-radius:3px;box-shadow:0 0 0 3px #2a1607,0 0 0 5px #d9a86a99,0 0 0 7px #2a1607,0 0 16px 6px #0007;pointer-events:none}
 .ckco{position:absolute;display:flex;font:700 clamp(8px,2.3vw,11px) 'JetBrains Mono',monospace;color:#f6d39ac0;text-shadow:0 1px 0 #2a1607;pointer-events:none}
 .ckco i{flex:1;display:grid;place-items:center;font-style:normal}
@@ -954,11 +963,12 @@ body.checkers{--gold:#f2c27b;color:#fbf0dd;background:radial-gradient(ellipse 80
 @keyframes ckcrown{from{transform:translateY(-140%) scale(1.7);opacity:0}}
 .ckpl{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:14px;background:#0000002e;border:1px solid transparent;cursor:pointer}
 .ckpl.on{border-color:var(--gold);background:#ffffff12;box-shadow:0 0 18px #f2c27b33}
-.ckpl .av{width:36px;height:36px;font-size:15px;flex:none}.ckpi{flex:1;min-width:0;display:flex;flex-direction:column}.ckpi small{font-size:11px;opacity:.7}
+.ckpl .av{width:36px;height:36px;font-size:15px;flex:none}.ckpi{flex:1;min-width:0;display:flex;flex-direction:column}.ckpi b,.ckpi small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ckpl{flex:none}.ckpi small{font-size:11px;opacity:.7}
 .ckcap{display:flex;align-items:center;gap:5px}.ckcap b{font-size:13px}
-.ckst{display:flex;padding-left:11px}.ckst .ckp{width:18px;height:18px;margin-left:-11px;box-shadow:inset 0 0 0 1px #0004,0 2px 0 #0009,0 3px 4px #0008}.ckst .ckp::before{display:none}
+.ckst{display:flex}.ckst .ckp{width:20px;height:20px;box-shadow:inset 0 0 0 1px #0004,0 2px 0 #0009,0 3px 4px #0008}.ckst .ckp::before{display:none}
 .cktm{font-style:normal;font:800 13px Manrope;background:var(--gold);color:#3a1f08;border-radius:10px;padding:3px 8px;min-width:30px;text-align:center}
 .ck3b{font:800 13px Manrope,sans-serif}
+@media(max-width:350px){.checkers .top .ico{width:33px;height:33px;font-size:15px}.checkers .top .ck3b{font-size:12px}}
 .ckmsg{min-height:22px;text-align:center;font-size:13.5px}.ckmsg b{color:var(--gold)}
 /* ===== тема морского боя: ночное море, морская карта, сонар ===== */
 body.sea{--gold:#5fe0d4;color:#e6f7fb;background:radial-gradient(ellipse 90% 45% at 50% -5%,#1f6f8b66,transparent 65%),linear-gradient(#ffffff06 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/22px 22px,linear-gradient(#062433,#020d14)}
@@ -1028,6 +1038,7 @@ body.sea{--gold:#5fe0d4;color:#e6f7fb;background:radial-gradient(ellipse 90% 45%
 .sbvs em{font-style:normal;font:700 13px 'JetBrains Mono',monospace;color:var(--gold)}
 .sbttl{text-align:center;font:700 12px Oswald,Manrope,sans-serif;letter-spacing:2px;text-transform:uppercase;opacity:.75;margin-top:2px}
 .sea #app>.sbg{align-self:center}
+@media(max-height:600px){.sbside{zoom:.8;gap:5px!important;padding-top:6px!important}.sbleg{margin-top:0!important;padding:7px 12px!important;gap:5px!important}}
 .sbmsg{min-height:22px;text-align:center;font-size:13.5px}.sbmsg b{color:var(--gold)}
 .sbbot{display:flex;gap:12px;align-items:flex-start;justify-content:center}
 .sbmy{display:flex;flex-direction:column;gap:3px}.sbmy .sbttl{font-size:10px;margin:0}
@@ -1062,9 +1073,9 @@ body.nardy{--gold:#e8c26a;color:#f3ead7;background:radial-gradient(ellipse 80% 4
 .nrd.used{opacity:.32;filter:grayscale(1)}
 .nrpl{display:flex;align-items:center;gap:10px;margin:0 4px;padding:7px 10px;border-radius:14px;background:#00000038;border:1px solid #ffffff14;position:relative}
 .nrpl.on{border-color:#e8c26aaa;box-shadow:0 0 0 1px #e8c26a55,0 0 18px #e8c26a33}
-.nrpl .av{width:36px;height:36px;font-size:15px}.nrpi{flex:1;min-width:0}.nrpi b{display:block;font:800 14px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nrpi small{opacity:.7;font-size:11.5px}
+.nrpl .av{width:36px;height:36px;font-size:15px}.nrpi{flex:1;min-width:0}.nrpi b{display:block;font:800 14px Manrope,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nrpi small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.7;font-size:11.5px}
 .nroff{display:flex;align-items:center;gap:4px;font:800 13px Manrope,sans-serif}.nrc.mini{position:relative;width:18px;height:18px}
-.nrtm{position:absolute;right:-6px;top:-8px;min-width:24px;height:24px;border-radius:12px;background:#e8c26a;color:#2b1a02;font:800 12px/24px Manrope,sans-serif;text-align:center;font-style:normal;padding:0 5px}
+.nrtm{flex:none;min-width:30px;height:24px;border-radius:12px;background:#e8c26a;color:#2b1a02;font:800 12px/24px Manrope,sans-serif;text-align:center;font-style:normal;padding:0 5px}
 .nardy #app{gap:6px}
 .nrwrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;container-type:size}
 .nrb{position:relative;width:min(100%,calc((100dvh - 240px)*.64));aspect-ratio:640/1000;user-select:none;-webkit-user-select:none;border-radius:4.7%/3%;box-shadow:0 18px 34px #000c,0 0 0 1px #00000080}
@@ -1089,6 +1100,7 @@ body.nardy{--gold:#e8c26a;color:#f3ead7;background:radial-gradient(ellipse 80% 4
 .nrbar{display:block;width:5.3%;height:76%;border-radius:3px;flex:none}.nrbar.nw{background:linear-gradient(90deg,#c4ad80,#fffbf0 45%,#d9c7a0)}.nrbar.nb{background:linear-gradient(90deg,#0d0806,#5b4a42 45%,#241915)}
 .nrdice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;gap:8px;pointer-events:none;z-index:4}
 .nrdice .nrd{width:42px;height:42px;border-radius:10px}.nrdice .nrd.sm{width:30px;height:30px;border-radius:8px}
+@supports(width:1cqh){.nrdice{gap:min(8px,1.8cqh)}.nrdice .nrd{width:min(42px,9.2cqh);height:min(42px,9.2cqh);border-radius:24%}.nrdice .nrd.sm{width:min(30px,6.6cqh);height:min(30px,6.6cqh);border-radius:26%}}
 .nrdice.rme .nrd{animation:nrrollme .75s cubic-bezier(.25,.8,.3,1) backwards}.nrdice.rop .nrd{animation:nrrollop .75s cubic-bezier(.25,.8,.3,1) backwards}
 .nrdice .nrd:nth-child(2){animation-delay:.07s}.nrdice .nrd:nth-child(3){animation-delay:.12s}.nrdice .nrd:nth-child(4){animation-delay:.16s}
 @keyframes nrrollme{0%{transform:translate(40px,190px) rotate(620deg) scale(.7);opacity:0}55%{transform:translate(-4px,-10px) rotate(-14deg) scale(1.08);opacity:1}75%{transform:translateY(3px) rotate(5deg)}100%{transform:none}}
@@ -1112,7 +1124,7 @@ body.croc{--gold:#ffd166;color:#f1f7ef;background:radial-gradient(ellipse 70% 40
 .crpl{display:flex;flex:none;gap:10px;overflow-x:auto;padding:10px 14px 8px;scrollbar-width:none}.crpl::-webkit-scrollbar{display:none}
 .crp{flex:none;display:flex;align-items:center;gap:6px;padding:4px 10px 4px 4px;border-radius:20px;background:#00000030;border:1px solid #ffffff1f;font-size:12.5px}
 .crpl.more{-webkit-mask-image:linear-gradient(90deg,#000 82%,#0000);mask-image:linear-gradient(90deg,#000 82%,#0000)}
-.crp .av{width:26px;height:26px;font-size:12px}.crp b{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.crp span{font:800 13px Manrope,sans-serif;color:var(--gold)}
+.crp .av{width:26px;height:26px;font-size:12px}.crp b{max-width:104px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}.crp span{font:800 13px Manrope,sans-serif;color:var(--gold)}
 .crp.dr{border-color:#ffd166;background:#ffd16622}.crp.ok{border-color:#7bd88f;background:#7bd88f22}.crp.gone{opacity:.45}
 .crword{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 8px;margin:6px 12px 2px;min-height:34px;font:700 20px Caveat,'Comic Sans MS',cursive;text-align:center}
 .crword b{font-size:28px;color:#fff3c4}.crword em{font:700 12px Manrope,sans-serif;font-style:normal;opacity:.75;padding:2px 8px;border-radius:10px;background:#ffffff18}
@@ -1120,15 +1132,15 @@ body.croc{--gold:#ffd166;color:#f1f7ef;background:radial-gradient(ellipse 70% 40
 .crmask{display:flex;gap:4px}.crmask i{width:16px;height:24px;border-bottom:3px solid #fff;font:700 24px/22px Caveat,cursive;font-style:normal;text-align:center;color:#fff3c4}.crmask i.sp{border:0;width:10px}
 .crtime{position:relative;height:6px;margin:4px 14px 6px;border-radius:3px;background:#ffffff1a}
 .crtime i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:#7bd88f;transition:width .2s linear}.crtime i.pick{background:#ffd166}.crtime i.show{background:#9ec5ff}.crtime i.low{background:#ff6b6b}
-.crtime b{position:absolute;right:0;top:8px;font:800 11px Manrope,sans-serif;opacity:.7}
-.crwrap{position:relative;display:flex;justify-content:center;margin:4px 12px}
+.crtime b{position:absolute;right:0;bottom:9px;font:800 11px Manrope,sans-serif;opacity:.7}
+.crwrap{position:relative;display:flex;flex:none;justify-content:center;margin:4px auto}.crsm .crbot{font-size:11.5px!important;padding:4px 8px!important}
 #crc{display:block;border-radius:6px;box-shadow:0 12px 30px #0008,0 0 0 1px #0002;touch-action:none;background:#fffdf7;cursor:crosshair}
 .crtape{position:absolute;top:-8px;width:70px;height:22px;background:#ffffff8c;box-shadow:0 1px 3px #0003;z-index:2;backdrop-filter:blur(1px)}.crtape.l{left:18%;transform:rotate(-6deg)}.crtape.r{right:18%;transform:rotate(5deg)}
 #crcov>div{position:absolute;inset:0;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;color:#24323a;pointer-events:none}
 .crpick{pointer-events:auto!important;background:#fffdf7ee;border-radius:6px;width:min(100%,460px);padding:14px}
 .crpick h3{font:700 30px Caveat,cursive;margin:0 0 4px}.crpick .btn{width:80%;display:flex;flex-direction:column;padding:10px}.crpick .btn small{font-size:11px;opacity:.7;font-weight:700}
 .crpick .btn.ghost{background:#24513f;color:#fff;border:0}
-.crwait,.crshow{font:700 26px Caveat,cursive}.crwait b,.crshow b{font-size:34px}.crshow b{color:#2a9d8f}.crshow small{font:700 12px Manrope,sans-serif;opacity:.6}.crshow span{font:600 14px Manrope,sans-serif;max-width:80%}
+.crsm .crpick{gap:5px;padding:6px}.crsm .crpick h3{font-size:22px;margin:0}.crsm .crpick .btn{padding:4px 8px;font-size:14px}.crwait,.crshow{font:700 26px Caveat,cursive}.crwait b,.crshow b{font-size:34px}.crshow b{color:#2a9d8f}.crshow small{font:700 12px Manrope,sans-serif;opacity:.6}.crshow span{font:600 14px Manrope,sans-serif;max-width:80%}
 .crwait,.crshow{background:#fffdf7d9}
 .crshow b{display:inline-block;animation:crstamp .55s cubic-bezier(.2,1.5,.4,1) both}.crshow span{animation:crin .4s .35s both}
 @keyframes crstamp{from{transform:scale(2.4) rotate(-12deg);opacity:0}}
@@ -1149,7 +1161,7 @@ body.croc{--gold:#ffd166;color:#f1f7ef;background:radial-gradient(ellipse 70% 40
 @keyframes crin{from{opacity:0;transform:translateY(4px)}}.crfeed div{animation:crin .3s}.crfeed b{color:var(--gold)}.crfeed .sys{opacity:.65;font-size:12.5px}.crfeed .sys.ok{opacity:1;color:#9ff0ae;font-weight:800}
 .crmsg{position:fixed;left:50%;top:96px;transform:translate(-50%,-20px);opacity:0;pointer-events:none;background:#fffdf7;color:#24323a;padding:10px 16px;border-radius:14px;font:700 14px Manrope,sans-serif;box-shadow:0 10px 30px #0007;transition:.25s;z-index:30;max-width:88%;text-align:center}
 .crmsg.on{opacity:1;transform:translate(-50%,0)}
-.crrank{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.crrank div{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#ffffff12}
+.crrank .av .bg{display:none}.crrank{display:flex;flex-direction:column;gap:6px;margin:0 0 12px}.crrank div{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:#ffffff12}
 .crrank div.me{background:#ffd16630;box-shadow:0 0 0 1px #ffd16688}.crrank b{width:18px;font:800 15px Manrope,sans-serif}.crrank .av{width:28px;height:28px;font-size:12px}.crrank span{flex:1;text-align:left;font-weight:700}.crrank em{font:800 16px Manrope,sans-serif;font-style:normal;color:var(--gold)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -1195,6 +1207,7 @@ let chGame=location.pathname.indexOf('/chess')==0?'chess':location.pathname.inde
 const GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'},VAL={p:1,n:3,b:3,r:5,q:9},INIT={p:8,n:2,b:2,r:2,q:1};
 const gl=t=>GL[t.toLowerCase()]+'\uFE0E',fmtT=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const clkNow=c=>st&&st.clk?Math.max(0,st.clk[c]-(st.clk.run&&st.clk.turn==c?Date.now()-chAt:0)):0;
+const chWhy=(r,win)=>({resign:win?'Соперник сдался':'Вы сдались',time:win?'У соперника вышло время':'Ваше время вышло',leave:win?'Соперник покинул игру':'Вы покинули игру'})[r]||RS[r]||'';
 const RS={mate:'Мат',resign:'Сдача',time:'Время вышло',stalemate:'Пат',agreed:'Ничья по согласию',repetition:'Троекратное повторение',insufficient:'Недостаточно материала',fifty:'Правило 50 ходов',leave:'Соперник покинул игру'};
 function fenRows(f){return f.split(' ')[0].split('/').map(r=>{const a=[];for(const c of r){if(c>='1'&&c<='8')for(let i=0;i<+c;i++)a.push('');else a.push(c)}return a})}
 function caps(f){const n={w:{p:0,n:0,b:0,r:0,q:0},b:{p:0,n:0,b:0,r:0,q:0}};
@@ -1225,7 +1238,7 @@ const PC_HL={p:'M40 70c2-7 4-12 7-17M43 27a8 8 0 0 1 6-4',r:'M36 71l2-27M32 34v-
 (function(){let css='';for(let k=1;k<PCOL.length;k++){const [,a,b,c,out]=PCOL[k],bg=`repeating-radial-gradient(circle,#0000 0 10%,#ffffff1c 10.5% 12%,#0000 12.5% 21%),radial-gradient(circle at 35% 30%,${a},${b} 55%,${c})`,sh=`inset 0 0 0 2px ${a}aa,inset 0 0 0 5px ${b},inset 0 0 0 6px ${c},inset 0 -3px 4px #0007,0 3px 0 ${c},0 5px 0 ${out}`;
   css+=`.nrc.nrk${k}{background:radial-gradient(circle,#0000 0 27%,${a}aa 28% 33%,#0000 34%),radial-gradient(circle at 36% 30%,${a},${b} 52%,${c})}.nrc.nrk${k}:not(.can):not(.sel){box-shadow:inset 0 0 0 2px ${a}bb,inset 0 0 0 4px ${b},inset 0 -3px 0 4px ${c},0 2px 0 ${out},0 5px 7px #000b}.nrc.nrk${k} b{color:#fff;text-shadow:0 1px 2px #000a}`;
   css+=`.ckp.ckk${k}.ckk${k}{background:${bg};box-shadow:${sh},0 7px 8px #0009}.ckb.d3 .ckp.ckk${k}.ckk${k}{box-shadow:${sh},0 6px 0 ${out},0 8px 0 ${out},0 13px 14px #000c}.ckk${k} svg{color:${a}}`}
-  css+='.pcpan{margin:8px auto 0;max-width:420px;padding:9px 12px;border-radius:14px;background:#00000040;border:1px solid #f2c27b55;text-align:center;font-size:13px;position:relative}.pcpan b{color:var(--gold)}.pcsw{display:flex;flex-wrap:wrap;justify-content:center;gap:7px;margin-top:7px}.pcsw button{width:34px;height:34px;border-radius:50%;border:2px solid #ffffff40;padding:0;cursor:pointer;position:relative}.pcsw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold),0 0 12px #f2c27b88}.pcsw button:disabled{opacity:.25;cursor:not-allowed}.pcsw small{display:block;font-size:10px;opacity:.75;margin-top:2px}.pcx{position:absolute;right:6px;top:4px;background:none;border:0;color:inherit;opacity:.6;font-size:16px;cursor:pointer}';
+  css+='.top{position:relative}.pcpan{position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;margin:0 auto;max-width:440px;padding:7px 10px 9px;border-radius:14px;background:#161b26f7;color:#f3ead8;border:1px solid #f2c27b88;box-shadow:0 10px 26px #000b;text-align:center;font-size:12px;line-height:1.25}.pcpan .pct{padding:0 20px}.pcbt{flex:none;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid #ffffff2e;background:#ffffff14;font-size:16px;line-height:1;cursor:pointer}.pcbt.on{border-color:var(--gold);background:#ffffff2a}.pcpan b{color:var(--gold)}.pcsw{display:flex;justify-content:center;gap:6px;margin-top:7px}.pcsw>div{flex:0 1 34px;min-width:0}.pcsw button{display:block;width:100%;aspect-ratio:1;border-radius:50%;border:2px solid #ffffff40;padding:0;cursor:pointer;position:relative}.pcsw button.on{border-color:#fff;box-shadow:0 0 0 2px var(--gold),0 0 12px #f2c27b88}.pcsw button:disabled{opacity:.25;cursor:not-allowed}.pcx{position:absolute;right:6px;top:4px;background:none;border:0;color:inherit;opacity:.6;font-size:16px;cursor:pointer}';
   document.head.insertAdjacentHTML('beforeend','<style>'+css+'</style>')})();
 const pcSVG=(c,t,cls)=>{const k=pcolOf(c);return'<svg class="'+(cls||'pcs')+'" viewBox="0 0 100 100"><use href="#'+(k?'pck'+k:'pc'+c)+t+'"/></svg>'};
 let ch3d=false,chFen0='',chCapt=null,chPromoFx=false,chOverAt=0;try{ch3d=localStorage.ch3d=='1'}catch(e){}
@@ -1245,20 +1258,25 @@ function boardHTML(){const rows=fenRows(st.fen),flip=st.col=='b',mv=st.moves||{}
     h+=`<div class="${cls}" onclick="chTap('${n}')">${gh}${p?`<span class="pz ${p==p.toUpperCase()?'w':'b'}${pc}"${sty}>${pcSVG(p==p.toUpperCase()?'w':'b',p.toLowerCase())}</span>`:''}${tg?`<i class="${p?'cap':'dot'}"></i>`:''}${ci==0?`<b class="co r">${8-r}</b>`:''}${ri==7?`<b class="co f">${'abcdefgh'[c]}</b>`:''}</div>`}
   return h}
 
-let pcolHide='';
-function pcolPanel(){if(!st||st.status!='play'||!st.players)return'';const me=st.players[st.you],op=st.players[1-st.you];if(!me||me.bot)return'';
-  const key=st.room+'|'+st.rnd;if(pcolHide==key)return'';const vip=!!me.vip,opv=op&&!op.bot&&op.vip&&op.pcol;if(!vip&&!opv)return'';
+// окошко цвета фигур у VIP: само открывается один раз, пока цвет ни разу не выбран, дальше — кнопкой 🎨 у своего имени
+let pcolOpen=false,pcolSeen=false;try{pcolSeen=localStorage.pcseen=='1'}catch(e){}
+function pcolShown(){pcolSeen=true;try{localStorage.pcseen='1'}catch(e){}}
+function pcolVis(me){return pcolOpen||(!pcolSeen&&!(me.pcol|0))}
+function pcolTgl(){const me=st&&st.players&&st.players[st.you];if(!me)return;pcolOpen=!pcolVis(me);pcolShown();draw()}
+const pcolBtn=j=>{const p=st&&st.players&&st.players[j];return p&&j==st.you&&st.status=='play'&&p.vip&&!p.bot?`<button class="pcbt${pcolVis(p)?' on':''}" onclick="event.stopPropagation();pcolTgl()" title="Цвет фигур" aria-label="Цвет фигур">🎨</button>`:''};
+function pcolPanel(){if(!st||st.status!='play'||!st.players){pcolOpen=false;return''}const me=st.players[st.you],op=st.players[1-st.you];if(!me||me.bot)return'';
+  if(!me.vip||!pcolVis(me))return'';
   const sw=PCOL.map((P,k)=>{const dis=k&&op&&op.pcol===k,bg=k?`radial-gradient(circle at 35% 30%,${P[1]},${P[2]} 55%,${P[3]})`:(me.col=='w'?'radial-gradient(circle at 35% 30%,#fff,#e8dfcc 55%,#a59e8c)':'radial-gradient(circle at 35% 30%,#6c788c,#2b3240 55%,#0a0d13)');
-    return`<div><button class="${(me.pcol|0)==k?'on':''}" style="background:${bg}" ${dis?'disabled':''} title="${P[0]}" onclick="pcolPick(${k})"></button><small>${P[0]}</small></div>`}).join('');
-  return`<div class="pcpan"><button class="pcx" onclick="pcolHide='${key}';draw()" aria-label="Закрыть">×</button>${vip?'<b>👑 Цвет ваших фигур</b> · выбор VIP, запомнится на следующие партии':'<b>🎨 Соперник с VIP выбрал цвет фигур.</b> Выберите и вы'}<div class="pcsw">${sw}</div></div>`}
-function pcolPick(k){send({t:'pcol',k});pcolHide=st.room+'|'+st.rnd}
+    return`<div><button class="${(me.pcol|0)==k?'on':''}" style="background:${bg}" ${dis?'disabled':''} title="${P[0]}" onclick="pcolPick(${k})" aria-label="${P[0]}"></button></div>`}).join('');
+  return`<div class="pcpan"><button class="pcx" onclick="pcolTgl()" aria-label="Закрыть">×</button><div class="pct"><b>👑 Цвет ваших фигур</b> · запомнится</div><div class="pcsw">${sw}</div></div>`}
+function pcolPick(k){send({t:'pcol',k});pcolOpen=false;pcolShown();draw()}
 function chTap(s){if(!st||st.status!='play')return;const mv=st.moves||{};
   if(chSel&&mv[chSel]&&mv[chSel].includes(s)){if((st.promo||[]).includes(chSel+s)){chPromo={from:chSel,to:s};draw();return}
     send({t:'move',from:chSel,to:s});chSel=null;return}
   const p=fenRows(st.fen)[8-+s[1]]['abcdefgh'.indexOf(s[0])];chSel=(p&&mv[s])?s:null;draw()}
 function chResign(){const f=()=>send({t:'resign'});tg&&tg.showConfirm?tg.showConfirm('Сдаться?',ok=>ok&&f()):confirm('Сдаться?')&&f()}
 function chBar(j){const p=st.players[j],c=p.col,cs=caps(st.fen),cp=cs[c],adv=(c=='w'?1:-1)*(cs.w.v-cs.b.v);
-  return `<div class="pb ${st.status=='play'&&st.turn==c?'turn':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="info"><div class="nm" style="max-width:none">${esc(p.name)}${p.bot?' 🤖':''}${p.left?' 🚪':p.off?' 📵':''}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}<div class="cp">${cp.s.map(t=>pcSVG(c=='w'?'b':'w',t,'cpi')).join('')}${adv>0?`<b>+${adv}</b>`:''}</div></div><div class="clk" data-s="${c}">${fmtT(clkNow(c))}</div></div>`}
+  return `<div class="pb ${st.status=='play'&&st.turn==c?'turn':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="info"><div class="nm" style="max-width:none">${esc(p.name)}${p.bot?' 🤖':''}${p.left?' 🚪':p.off?' 📵':''}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}<div class="cp">${cp.s.map(t=>pcSVG(c=='w'?'b':'w',t,'cpi')).join('')}${adv>0?`<b>+${adv}</b>`:''}</div></div>${pcolBtn(j)}<div class="clk" data-s="${c}">${fmtT(clkNow(c))}</div></div>`}
 function chLobby(a){a.innerHTML=`${sndBtn()}<h1 style="font-size:40px;margin-top:20px">Шахматы</h1><p class="sub">Комната <b style="color:var(--gold)">${esc(st.room)}</b>: ждем соперника</p>
   <div class="lob">${st.players.map((p,j)=>`<div class="seat" onclick="showProf(${j})" style="animation:pop .4s backwards">${av({...p,n:''})}<div class="nm">${esc(p.name)}</div>${p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:`<div class="role">${p.bot?'🤖 бот':'&nbsp;'}</div>`}</div>`).join('')}</div>
   <p class="sub" style="margin-top:14px">Время на партию каждому</p>
@@ -1281,10 +1299,10 @@ function drawChess(a){bdApply();
   const dr=st.draw!=null&&st.status=='play'?(st.draw==me?'🤝 Ничья предложена…':`🤝 Соперник предлагает ничью <button class="btn" style="padding:6px 12px" onclick="send({t:'accept'})">Принять</button> <button class="btn ghost" style="padding:6px 12px" onclick="send({t:'decline'})">Нет</button>`):'';
   const ml=[];for(let i=0;i<n;i+=2)ml.push(`<span><i>${i/2+1}.</i>${st.hist[i]} ${st.hist[i+1]||''}</span>`);
   const unread=chatOpen?0:st.logN-logSeen,rr=(st.rres||[]).find(x=>x.i==me);
-  const ov=st.over&&Date.now()>=chOverAt?`<div class="res"><div class="box"><div class="big">${st.win==me?'🏆':st.win<0?'🤝':'😔'}</div><h2>${st.win==me?'Победа':st.win<0?'Ничья':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${RS[st.result.reason]||''}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Шахматный рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:'';
+  const ov=st.over&&Date.now()>=chOverAt?`<div class="res${ovOld()}"><div class="box"><div class="big">${st.win==me?'🏆':st.win<0?'🤝':'😔'}</div><h2>${st.win==me?'Победа':st.win<0?'Ничья':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${chWhy(st.result.reason,st.win==me)}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Шахматный рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:(ovT=0,'');
   const pv=chPromo?`<div class="res" onclick="chPromo=null;draw()"><div class="box"><h2>Превращение пешки</h2><div class="row">${['q','r','b','n'].map(t=>`<button class="btn pcb" onclick="event.stopPropagation();send({t:'move',from:'${chPromo.from}',to:'${chPromo.to}',promo:'${t}'});chPromo=null;chSel=null">${pcSVG(st.col||'w',t,'pcp')}</button>`).join('')}</div></div></div>`:'';
-  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px;align-items:center"><button class="ico c3d ${ch3d?'on':''}" onclick="chToggle3d()" aria-label="Вид 3D">3D</button><div class="chip">♞ ${st.tc} мин</div></div></div>
-  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0">${chBar(opp)}<div class="board ${ch3d?'d3':''}" style="margin:0 auto">${boardHTML()}${bdMark()}</div>${chBar(me)}${pcolPanel()}</div>
+  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px;align-items:center"><button class="ico c3d ${ch3d?'on':''}" onclick="chToggle3d()" aria-label="Вид 3D">3D</button><div class="chip">♞ ${st.tc} мин</div></div>${pcolPanel()}</div>
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;min-height:0">${chBar(opp)}<div class="board ${ch3d?'d3':''}" style="margin:0 auto">${boardHTML()}${bdMark()}</div>${chBar(me)}</div>
   <div class="msg">${dr||msg}</div><div class="mlist" id="ml">${ml.join('')}</div>
   <div class="bar"><button class="ico" onclick="chResign()">🏳</button><button class="ico" onclick="send({t:'draw'})">🤝</button><div style="flex:1"></div><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div>${ov}${pv}`;
   const m=$('#ml');if(m)m.scrollLeft=m.scrollWidth;
@@ -1405,7 +1423,7 @@ function drawMafia(a){
   let act='';
   if(st.alive&&ph=='day')act=iReady?`<div class="mfann">Вы готовы к голосованию (${readyN}/${aliveN})</div>`:`<button class="btn" onclick="send({t:'ready'})">Готов к голосованию (${readyN}/${aliveN})</button>`;
   else if(st.alive&&ph=='vote')act=`<button class="btn ghost" onclick="send({t:'vote',target:null})">Воздержаться</button>`;
-  const ov=st.over?`<div class="res"><div class="dossier"><div class="tabl">Дело № ${esc(st.room)} · ${st.day} дн.</div><div class="stamp red ds">Закрыто</div><h2>${st.won=='mafia'?'Победила мафия':'Победили мирные'}</h2><p class="sub2">${st.won==side?'Ваша команда победила':'Ваша команда проиграла'}</p><div class="dlist">${P.map(p=>`<div class="r ${p.alive?'':'x'} ${p.role=='mafia'?'mf':''}"><span style="flex:none;width:22px;height:26px">${mfArt(p.role||'civ')}</span><span>${esc(p.name)}${p.left?' 🚪':''}</span><b>${p.role?MF_ROLE[p.role].n:''}</b></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}" style="margin-top:10px">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:2px 0 12px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:'<div style="height:12px"></div>'}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:'';
+  const ov=st.over?`<div class="res${ovOld()}"><div class="dossier"><div class="tabl">Дело № ${esc(st.room)} · ${st.day} дн.</div><div class="stamp red ds">Закрыто</div><h2>${st.won=='mafia'?'Победила мафия':'Победили мирные'}</h2><p class="sub2">${P[me].left?'Вы ушли до конца партии':st.won==side?'Ваша команда победила':'Ваша команда проиграла'}</p><div class="dlist">${P.map(p=>`<div class="r ${p.alive?'':'x'} ${p.role=='mafia'?'mf':''}"><span style="flex:none;width:22px;height:26px">${mfArt(p.role||'civ')}</span><span>${esc(p.name)}${p.left?' 🚪':''}</span><b>${p.role?MF_ROLE[p.role].n:''}</b></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}" style="margin-top:10px">${rr.d>0?'+':''}${rr.d}</div><div style="margin:2px 0 12px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:'<div style="height:12px"></div>'}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:(ovT=0,'');
   const phm=MF_PH[ph]||['',''];
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div>
     <div class="chip mfph">${phm[0]} ${phm[1]}${st.day?' '+st.day:''}${st.over?'':` · <span class="mft" data-e="${Date.now()+st.left}">${fmtT(st.left)}</span>`}</div></div>
@@ -1455,8 +1473,9 @@ function blHud(){const v=blView;if(!v||!$('#blopp'))return;const me=v.you;
   if(v.status!='over')blOverAt=0;else if(!blOverAt){blOverAt=Date.now()+(v.last&&v.last.end?1700:0);setTimeout(()=>{blOvKey='';blHud()},blOverAt-Date.now()+30)}
   const ovOn=v.status=='over'&&Date.now()>=blOverAt,rr=(v.rres||[]).find(x=>x.i==me),ok=v.status+':'+v.winner+':'+(v.rres?1:0)+':'+ovOn;
   if(ok!=blOvKey){blOvKey=ok;
-    $('#blov').innerHTML=ovOn?`<div class="res"><div class="box"><div class="big">${v.winner==me?'🏆':'😔'}</div><h2>${v.winner==me?'Победа':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(v.reason)}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:'';
+    $('#blov').innerHTML=ovOn?`<div class="res"><div class="box"><div class="big">${v.winner==me?'🏆':'😔'}</div><h2>${v.winner==me?'Победа':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(blWhy(v,me))}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:'';
     if(ovOn&&!blOverSnd){blOverSnd=true;snd(v.winner==me?'win':'lose',.4)}if(v.status!='over')blOverSnd=false}}
+const blWhy=(v,me)=>{const r=v.reason||'',n=v.players[me].name,m=/^восьмёрка забита(.*)$/.exec(r);if(m&&v.last)return (v.last.by==me?'Вы забили':'Соперник забил')+' восьмёрку'+m[1];return v.winner==me?r:r==n+' сдаётся'?'Вы сдались':r==n+' не ходит (вышло время)'?'Время на удар вышло':r};
 function blNudge(d){if(!blMine())return;blAim+=d*.0032;blDirty=1}
 function blNudgeStart(d){blNudge(d);clearInterval(blNudgeT);blNudgeT=setInterval(()=>blNudge(d),70)}
 function blNudgeStop(){clearInterval(blNudgeT)}
@@ -2042,7 +2061,7 @@ function bwHud(){const s=bwView;if(!s||!$('#bwmsg'))return;const me=s.you,P=s.pl
   if(ok!=bwOvKey){bwOvKey=ok;
     if(s.status=='over'&&!busy){const solo=P.length<2,win=(s.win||[]).includes(me),W=j=>(s.win||[]).includes(j)?1:0,ord=P.map((_,j)=>j).sort((x,y)=>(W(y)-W(x))||((P[x].left?1:0)-(P[y].left?1:0))||(s.tot[y]-s.tot[x]));
       const ti=solo?'Тренировка окончена':win?(s.win.length>1?'Ничья':'Победа!'):'Игра окончена';
-      const rt=rr?(solo?`<div style="margin:0 0 14px;opacity:.9">${rr.nb?'🎉 Новый рекорд: <b>'+rr.best+'</b>':'Ваш рекорд: '+rr.best}</div>`:`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}${rr.nb?'<br>🎉 Новый рекорд: '+rr.best:''}</div>`):(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>');
+      const rt=rr?(solo?`<div style="margin:0 0 14px;opacity:.9">${rr.nb?'🎉 Новый рекорд: <b>'+rr.best+'</b>':'Ваш рекорд: '+rr.best}</div>`:`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}${rr.nb?'<br>🎉 Новый рекорд: '+rr.best:''}</div>`):(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>');
       $('#bwov').innerHTML=`<div class="res"><div class="box"><div class="big">${win&&!solo?'🏆':'🎳'}</div><h2>${ti}</h2><div class="bwfin">${ord.map((j,k)=>`<div class="r ${j==me?'me':''}"><i>${solo?'':['🥇','🥈','🥉','4.'][k]}</i><span>${esc(P[j].name)}${P[j].left?' 🚪':''}</span><b>${s.tot[j]}</b></div>`).join('')}</div>${rt}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё игра</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
       if(!bwOverSnd){bwOverSnd=true;snd(win||solo?'win':'lose',.2,.8)}}
     else if(s.status=='play'&&P[me].left)$('#bwov').innerHTML=`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы вышли из игры</h2><div class="row"><button class="btn ghost" onclick="$('#bwov').innerHTML=''">Досмотреть</button><button class="btn" onclick="location.reload()">В меню</button></div></div></div>`;
@@ -2206,7 +2225,7 @@ async function showRating(tabs){const g=chGame;let l=[];try{l=await (await fetch
 function resHTML(me){const r=(st.result||[]).find(x=>x.i==me);
   if(!r)return st.players[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>';
   const a=rankIdx(r.before),b=rankIdx(r.after);
-  return `<div class="dl ${r.d>=0?'up':'dn'}">${r.d>=0?'+':''}${r.d}</div><div style="margin:4px 0 16px;opacity:.92">Рейтинг ${r.after} · ${RK_()[b].n}${b>a?'<br>🎉 Новый ранг!':b<a?'<br>Ранг понижен':''}</div>`}
+  return `<div class="dl ${r.d>=0?'up':'dn'}">${r.d>0?'+':''}${r.d}</div><div style="margin:4px 0 16px;opacity:.92">Рейтинг ${r.after} · ${RK_()[b].n}${b>a?'<br>🎉 Новый ранг!':b<a?'<br>Ранг понижен':''}</div>`}
 
 /*CARDS*/
 // Настоящая колода: масти нарисованы фигурами (символы шрифта на телефонах превращаются в эмодзи),
@@ -2495,7 +2514,7 @@ function draw(){
   if(!st.over&&me==st.def&&hasOpen)b.push(`<button class="btn" onclick="send({t:'take'})">Взять</button>`);
   if(!st.over&&me!=st.def&&st.table.length&&!hasOpen)b.push(`<button class="btn" onclick="send({t:'done'})">Бито</button>`);
   const unread=chatOpen?0:st.logN-logSeen;
-  const win=st.loser!=me,txt=st.loser<0?'Ничья':st.loser==me?'Вы остались дураком':'Дурак: '+esc(st.players[st.loser].name);
+  const out=!!st.players[me].left,win=st.loser!=me&&!out,txt=out?'Вы выбыли из партии':st.loser<0?'Ничья':st.loser==me?'Вы остались дураком':'Дурак: '+esc(st.players[st.loser].name);
   const F0=flipSnap();
   a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div>${deckHTML()}</div>
   <div class="seats${st.players.length>4?' many':''}">${st.players.map((p,j)=>j==me?'':seat(p,j)).join('')}</div>
@@ -2503,7 +2522,7 @@ function draw(){
   <div class="msg">${msg}</div>
   <div class="bar">${seat(st.players[me],me,1)}<div class="btns">${b.join('')}</div><div class="tools"><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
   <div class="hand" style="--n:${Math.max(st.hand.length,2)}">${st.hand.map((c,k)=>card(c,'h'+(can(c)?'':' dim'),'h'+key(c),`style="--i:${k}" onclick="play(${k})"`)).join('')}</div>
-  ${st.players[me].left?`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы больше не в партии</h2><button class="btn" onclick="location.reload()">В меню</button></div></div>`:''}${st.over?`<div class="res"><div class="box"><div class="stamp inbox ${st.loser<0?'':win?'gold':'red'}">${st.loser<0?'Ничья':win?'Победа':'Дурак'}</div><div class="big">${win?'🏆':'🤡'}</div><h2>${txt}</h2>${resHTML(me)}<button class="btn" onclick="send({t:'again'})">Сыграть ещё раз</button>${ovX()}</div></div>`:''}`;
+  ${out&&!st.over?`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы больше не в партии</h2><button class="btn" onclick="location.reload()">В меню</button></div></div>`:''}${st.over?`<div class="res${ovOld()}"><div class="box"><div class="stamp inbox ${out?'red':st.loser<0?'':win?'gold':'red'}">${out?'Вне игры':st.loser<0?'Ничья':win?'Победа':'Дурак'}</div><div class="big">${out?'🚪':st.loser<0?'🤝':win?'🏆':'🤡'}</div><h2>${txt}</h2>${resHTML(me)}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:(ovT=0,'')}`;
   fitFelt();flipRun(F0,prevSt);sfx(seen,next,me,win);seen=next;prevSt=st;
   if(st.over)try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}
 }
@@ -2595,7 +2614,7 @@ function rbApply(a,s){const prev=rbV,me=s.you,P=s.players,mine=s.status=='play'&
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0)+':'+!!P[me].left;
   if(ok!==rbOvKey){rbOvKey=ok;const ov=$('#rbov');
     if(s.status=='over'){const win=s.winner==me,ord2=P.map((_,j)=>j).sort((x,y)=>((P[x].left?1:0)-(P[y].left?1:0))||(P[x].n-P[y].n));
-      ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'🌈'}</div><h2>${win?'Победа!':s.winner>=0?esc(P[s.winner].name)+' побеждает':'Игра окончена'}</h2><div class="eyfin">${ord2.map((j,k)=>`<div class="r ${j==me?'me':''}"><i style="font-style:normal">${['🥇','🥈','🥉'][k]||(k+1)+'.'}</i><span>${esc(P[j].name)}${P[j].left?' 🚪':''}</span><small>${P[j].n?P[j].n+' '+plur(P[j].n,'карта','карты','карт'):'без карт'}</small></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>')}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
+      ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'🌈'}</div><h2>${win?'Победа!':s.winner>=0?esc(P[s.winner].name)+' побеждает':'Игра окончена'}</h2><div class="eyfin">${ord2.map((j,k)=>`<div class="r ${j==me?'me':''}"><i style="font-style:normal">${['🥇','🥈','🥉'][k]||(k+1)+'.'}</i><span>${esc(P[j].name)}${P[j].left?' 🚪':''}</span><small>${P[j].n?P[j].n+' '+plur(P[j].n,'карта','карты','карт'):'без карт'}</small></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>')}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
       snd(win?'win':'lose',.2,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}}
     else if(P[me].left)ov.innerHTML=`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы вышли из игры</h2><div class="row"><button class="btn ghost" onclick="$('#rbov').innerHTML=''">Досмотреть</button><button class="btn" onclick="location.reload()">В меню</button></div></div></div>`;
     else ov.innerHTML=''}}
@@ -2643,25 +2662,33 @@ function ckLobby(a){const P=st.players,me=st.you;ckV=null;ckPrev=null;ckOvKey=''
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻</button><button class="btn ghost" onclick="send({t:'bot'})" ${P.length>=2?'disabled':''}>+ Компьютер</button><button class="btn" onclick="send({t:'start'})" ${P.length<2?'disabled':''}>Начать</button></div>`}
 function drawCheckers(a){if(st.status=='lobby'){ckLobby(a);return}ckPrev=ckV;ckV=st;ckV.at=Date.now();if(!ckPrev||ckPrev.seq!==st.seq)ckSel=null;ckRender(true)}
 function ckPanel(j,s){const p=s.players[j];if(!p)return'';const on=s.status=='play'&&s.turn==p.col,mine=j==s.you,cap=s.caps?s.caps[p.col]||0:0;
-  return`<div class="ckpl ${on?'on':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="ckpi"><b>${esc(p.name)}${mine?' (вы)':''}</b><small>${p.col=='w'?'белые':'чёрные'}${p.prof?' · '+rankOf(p.prof.rating).n+' '+p.prof.rating:p.bot?' · компьютер':''}</small></div><span class="ckcap">${cap?`<span class="ckst">${[...Array(Math.min(cap,12))].map(()=>ckPiece(p.col=='w'?'b':'w')).join('')}</span><b>${cap}</b>`:''}</span>${on?'<em class="cktm"></em>':''}</div>`}
+  return`<div class="ckpl ${on?'on':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="ckpi"><b>${esc(p.name)}${mine?' (вы)':''}</b><small>${p.col=='w'?'белые':'чёрные'}${p.prof?' · '+rankOf(p.prof.rating).n+' '+p.prof.rating:p.bot?' · компьютер':''}</small></div>${pcolBtn(j)}<span class="ckcap" title="Съедено шашек">${cap?`<span class="ckst">${ckPiece(p.col=='w'?'b':'w')}</span><b>×${cap}</b>`:''}</span>${on?'<em class="cktm"></em>':''}</div>`}
 function ckRender(fresh){bdApply();const a=$('#app'),s=ckV;if(!s)return;const me=s.you,opp=1-me,flip=s.col=='b',myTurn=s.status=='play'&&s.turn==s.col&&!s.players[me].left;
   const mv=myTurn?s.moves:[],from=new Set(mv.map(m=>m.p[0])),capMode=mv.some(m=>m.c.length),dests=ckSel!=null?mv.filter(m=>m.p[0]==ckSel).map(m=>m.p[m.p.length-1]):[],L=s.last;
   let sq='';for(let y=0;y<8;y++)for(let x=0;x<8;x++){const r=flip?7-y:y,c=flip?7-x:x,i=r*8+c,dark=(r+c)%2==1;
     sq+=`<div class="cks ${dark?'d':'l'}${L&&L.path.includes(i)?' cklm':''}${ckSel==i?' cksel':''}${dests.includes(i)?' ckto':''}${myTurn&&capMode&&from.has(i)?' ckmust':''}" ${dark?`onclick="ckTap(${i})"`:''}></div>`}
   let pcs='';s.b.forEach((p,i)=>{if(!p)return;const [x,y]=ckXY(i,flip);pcs+=`<div class="ckpw${myTurn&&from.has(i)?' can':''}" data-sq="${i}" style="left:${x*12.5}%;top:${y*12.5}%">${ckPiece(p)}</div>`});
   const unread=chatOpen?0:s.logN-logSeen;
-  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico ck3b" onclick="ckToggle3d()" aria-label="Вид доски">${ck3d?'2D':'3D'}</button><button class="ico" onclick="ckQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
-  <div class="ckmid">${ckPanel(opp,s)}<div class="ckwrap"><div class="ckb${ck3d?' d3':''}" id="ckb"><div class="ckco f">${[...Array(8)].map((_,x)=>`<i>${'abcdefgh'[flip?7-x:x]}</i>`).join('')}</div><div class="ckco r">${[...Array(8)].map((_,y)=>`<i>${flip?y+1:8-y}</i>`).join('')}</div><div class="ckg">${sq}${bdMark()}</div><div class="ckl" id="ckl">${pcs}</div></div></div>${pcolPanel()}${ckPanel(me,s)}
+  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico ck3b" onclick="ckToggle3d()" aria-label="Вид доски">${ck3d?'2D':'3D'}</button><button class="ico" onclick="ckQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div>${pcolPanel()}</div>
+  <div class="ckmid">${ckPanel(opp,s)}<div class="ckwrap"><div class="ckb${ck3d?' d3':''}" id="ckb"><div class="ckco f">${[...Array(8)].map((_,x)=>`<i>${'abcdefgh'[flip?7-x:x]}</i>`).join('')}</div><div class="ckco r">${[...Array(8)].map((_,y)=>`<i>${flip?y+1:8-y}</i>`).join('')}</div><div class="ckg">${sq}${bdMark()}</div><div class="ckl" id="ckl">${pcs}</div></div></div>${ckPanel(me,s)}
   <div class="ckmsg" id="ckmsg"></div></div><div id="ckov"></div>`;
   if(fresh&&L&&ckPrev&&ckPrev.seq!==s.seq&&flipOK())ckAnim(L,flip);
   ckLoop();if(!ckIv)ckIv=setInterval(ckLoop,250);
   // итоги
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0)+':'+s.seq;
-  if(s.status=='over'&&ok!==ckOvKey){ckOvKey=ok;const W=s.winner,win=W==me,draw=W<0,RS2={all:'все шашки соперника сбиты',blocked:'соперник заперт, ходов нет',quiet:'30 ходов без взятий',rep:'позиция повторилась трижды',resign:'соперник сдался',time:'соперник не успевал ходить',leave:'соперник покинул игру'};
+  if(s.status=='over'){const W=s.winner,win=W==me,draw=W<0,RS2={all:'все шашки соперника сбиты',blocked:'соперник заперт, ходов нет',quiet:'30 ходов без взятий',rep:'позиция повторилась трижды',resign:'соперник сдался',time:'соперник не успевал ходить',leave:'соперник покинул игру'};
     const why=win?RS2[s.reason]:draw?RS2[s.reason]:({all:'все ваши шашки сбиты',blocked:'ваши шашки заперты',resign:'вы сдались',time:'время на ход вышло',leave:'вы покинули игру'})[s.reason]||'';
-    setTimeout(()=>{const ov=$('#ckov');if(!ov||ckV!==s)return;ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':draw?'🤝':'⛀'}</div><h2>${win?'Победа':draw?'Ничья':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why)}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
-      snd(win?'win':draw?'pop':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}},900)}
-  else if(s.status!='over')ckOvKey=''}
+    ovShow('ckov',900,`<div class="res"><div class="box"><div class="big">${win?'🏆':draw?'🤝':'⛀'}</div><h2>${win?'Победа':draw?'Ничья':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why)}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`,()=>{
+      snd(win?'win':draw?'pop':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}})}
+  else ovReset('ckov')}
+// окно итога партии: появляется с задержкой и не пропадает, если в это время пришло сообщение или экран перерисовался
+const OVS={};
+let ovT=0;const ovOld=()=>{if(!ovT)ovT=Date.now();return Date.now()-ovT>900?" still":""};
+function ovShow(id,ms,html,first){const o=OVS[id]||(OVS[id]={at:Date.now()+ms});o.h=html;clearTimeout(o.t);
+  const put=()=>{const e=document.getElementById(id);if(!e||OVS[id]!==o||o.hid||(o.p===o.h&&e.firstElementChild))return;e.innerHTML=o.p=o.h;if(o.done)e.classList.add('still');else{e.classList.remove('still');o.done=true;first()}};
+  const d=o.at-Date.now();if(d<=0)put();else o.t=setTimeout(put,d)}
+function ovReset(id){const o=OVS[id];if(o){clearTimeout(o.t);delete OVS[id]}}
+function ovHide(id){if(OVS[id])OVS[id].hid=true;const e=document.getElementById(id);if(e)e.innerHTML=''}
 // ход шашки по пути, сбитые шашки исчезают по очереди
 function ckAnim(L,flip){const el=document.querySelector(`.ckpw[data-sq="${L.path[L.path.length-1]}"]`);if(!el)return;
   const pts=L.path.map(s=>ckXY(s,flip)),[fx,fy]=pts[pts.length-1],dur=Math.max(280,(pts.length-1)*260);
@@ -2744,10 +2771,10 @@ function sbRender(){const a=$('#app'),s=sbV;if(!s)return;const me=s.you,opp=1-me
   if(sbPrev&&sbPrev.phase=='setup'&&s.phase=='play'){snd('turn');sbFlash('🎯 К бою!',1200)}
   sbLoop();if(!sbIv)sbIv=setInterval(sbLoop,250);
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0);
-  if(s.status=='over'&&ok!==sbOvKey){sbOvKey=ok;const win=s.winner==me,why=win?({fleet:'весь флот соперника потоплен',resign:'соперник сдался',time:'соперник не стрелял',leave:'соперник покинул игру'})[s.reason]:({fleet:'ваш флот потоплен',resign:'вы сдались',time:'время на выстрел вышло',leave:'вы покинули игру'})[s.reason];
-    setTimeout(()=>{const ov=$('#sbov');if(!ov||sbV!==s)return;ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'⚓'}</div><h2>${win?'Победа':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why||'')}</p><p style="margin:-4px 0 12px;font-size:13px;opacity:.75">Выстрелов ${s.count[me]}, попаданий ${s.hitc[me]} (${s.count[me]?Math.round(s.hitc[me]/s.count[me]*100):0}%)</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="$('#sbov').innerHTML=''">Поле</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
-      snd(win?'win':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}},1400)}
-  else if(s.status!='over')sbOvKey=''}
+  if(s.status=='over'){const win=s.winner==me,why=win?({fleet:'весь флот соперника потоплен',resign:'соперник сдался',time:'соперник не стрелял',leave:'соперник покинул игру'})[s.reason]:({fleet:'ваш флот потоплен',resign:'вы сдались',time:'время на выстрел вышло',leave:'вы покинули игру'})[s.reason];
+    ovShow('sbov',1400,`<div class="res"><div class="box"><div class="big">${win?'🏆':'⚓'}</div><h2>${win?'Победа':'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why||'')}</p><p style="margin:-4px 0 12px;font-size:13px;opacity:.75">Выстрелов ${s.count[me]}, попаданий ${s.hitc[me]} (${s.count[me]?Math.round(s.hitc[me]/s.count[me]*100):0}%)</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="ovHide('sbov')">Поле</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`,()=>{
+      snd(win?'win':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}})}
+  else ovReset('sbov')}
 let sbMsgT=0;
 function sbFlash(t,ms){sbMsgT=Date.now()+ms;const el=$('#sbmsg');if(el)el.innerHTML=t}
 function sbLoop(){const s=sbV,el=$('#sbmsg');if(!s||!el){if(!el&&sbIv){clearInterval(sbIv);sbIv=0}return}
@@ -2801,7 +2828,7 @@ function nrLobby(a){const P=st.players;nrV=null;nrPrev=null;nrOvKey='';
   <div class="row"><button class="btn ghost" onclick="share()">Пригласить</button><button class="btn ghost" onclick="toggleRadio()">📻</button><button class="btn ghost" onclick="send({t:'bot'})" ${P.length>=2?'disabled':''}>+ Компьютер</button><button class="btn" onclick="send({t:'start'})" ${P.length<2?'disabled':''}>Начать</button></div>`}
 function drawNardy(a){if(st.status=='lobby'){nrLobby(a);return}nrPrev=nrV;nrV=st;nrV.at=Date.now();if(!nrPrev||nrPrev.seq!==st.seq)nrSel=null;nrRender(true)}
 function nrPanel(j,s){const p=s.players[j];if(!p)return'';const on=s.status=='play'&&s.turn==p.col,mine=j==s.you,off=s.off?s.off[p.col]||0:0;
-  return`<div class="nrpl ${on?'on':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="nrpi"><b>${esc(p.name)}${mine?' (вы)':''}</b><small>${p.col=='w'?'белые':'чёрные'} · пипсов ${s.pip?s.pip[p.col]:'?'}${p.prof?' · '+rankOf(p.prof.rating).n:p.bot?' · компьютер':''}</small></div><span class="nroff"><i class="nrc ${p.col=='w'?'nw':'nb'} mini${p.pcol?' nrk'+p.pcol:''}"></i><b>${off}/15</b></span>${on?'<em class="nrtm"></em>':''}</div>`}
+  return`<div class="nrpl ${on?'on':''}" id="seat-${j}" onclick="showProf(${j})">${av({...p,n:''})}<div class="nrpi"><b>${esc(p.name)}${mine?' (вы)':''}</b><small>${p.col=='w'?'белые':'чёрные'} · пипсов ${s.pip?s.pip[p.col]:'?'}${p.prof?' · '+rankOf(p.prof.rating).n:p.bot?' · компьютер':''}</small></div>${pcolBtn(j)}<span class="nroff"><i class="nrc ${p.col=='w'?'nw':'nb'} mini${p.pcol?' nrk'+p.pcol:''}"></i><b>${off}/15</b></span>${on?'<em class="nrtm"></em>':''}</div>`}
 // последние ходы: на своём ходу видны ходы соперника, на чужом — что он делает сейчас
 function nrLast(s){const L=[];const add=(c,path)=>(path||[]).forEach(m=>{L.push(nrMine(s,c,m.p));if(m.q<24)L.push(nrMine(s,c,m.q))});
   if(s.turn==s.col){if(s.prev&&s.prev.c!=s.col)add(s.prev.c,s.prev.path)}else add(s.turn,s.cur);return new Set(L)}
@@ -2818,18 +2845,18 @@ function nrRender(fresh){bdApply();const a=$('#app'),s=nrV;if(!s)return;const me
   const roll=s.roll||[],dbl=roll[0]&&roll[0]==roll[1],have=(s.dice||[]).slice(),all=dbl?[roll[0],roll[0],roll[0],roll[0]]:roll.slice();
   const dice=all.map(d=>{const k=have.indexOf(d);if(k>=0){have.splice(k,1);return nrDie(d,dbl?'sm':'')}return nrDie(d,'used'+(dbl?' sm':''))}).join('');
   const unread=chatOpen?0:s.logN-logSeen;
-  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico" onclick="nrQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div></div>
+  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(s.room)}</b></div><button class="ico snd" onclick="toggleSound()">${muted?'🔇':'🔊'}</button><button class="ico rbtn ${s.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">📻</button></div><div style="display:flex;gap:6px"><button class="ico" onclick="nrQuit()" aria-label="Сдаться">🏳</button><button class="ico" onclick="toggleReact()">😊</button><button class="ico" onclick="toggleChat()">💬${unread>0?`<i>${unread}</i>`:''}</button></div>${pcolPanel()}</div>
   ${nrPanel(opp,s)}<div class="nrwrap"><div class="nrb ${s.turn==s.col?'my':'op'}" id="nrb"><svg viewBox="0 0 640 1000" preserveAspectRatio="none">${NR_DEFS}${NR_BOARD}${bdNr()}${svg}</svg>
-    ${tray(offOp,s.col=='w'?'b':'w','op')}${tray(offMe,s.col,'me')}<div class="nrl" id="nrl">${pcs}${marks}</div>${hits}<div class="nrdice${s.pass?' pass':''}" id="nrdice">${dice}</div></div></div>${nrPanel(me,s)}${pcolPanel()}
+    ${tray(offOp,s.col=='w'?'b':'w','op')}${tray(offMe,s.col,'me')}<div class="nrl" id="nrl">${pcs}${marks}</div>${hits}<div class="nrdice${s.pass?' pass':''}" id="nrdice">${dice}</div></div></div>${nrPanel(me,s)}
   <div class="nrmsg" id="nrmsg"></div><div id="nrov"></div>`;
   if(fresh&&nrPrev&&nrPrev.status=='play'){const rolled=nrPrev.roll&&s.roll&&(nrPrev.turn!==s.turn||nrPrev.roll.join()!==s.roll.join());if(rolled){const d=$('#nrdice');if(d){d.classList.add(s.turn==s.col?'rme':'rop');snd('nrdice',0,.8)}}nrAnim(s)}
   nrLoop();if(!nrIv)nrIv=setInterval(nrLoop,250);
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0)+':'+s.seq;
-  if(s.status=='over'&&ok!==nrOvKey){nrOvKey=ok;const win=s.winner==me;
+  if(s.status=='over'){const win=s.winner==me;
     const why=win?({off:s.mars?'марс! соперник не выбросил ни одной шашки':'все шашки выброшены первым',resign:'соперник сдался',time:'соперник не успевал ходить',leave:'соперник покинул игру'})[s.reason]:({off:s.mars?'марс: вы не выбросили ни одной шашки':'соперник выбросил все шашки первым',resign:'вы сдались',time:'время на ход вышло',leave:'вы покинули игру'})[s.reason];
-    setTimeout(()=>{const ov=$('#nrov');if(!ov||nrV!==s)return;ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'🎲'}</div><h2>${win?(s.mars?'Марс!':'Победа'):'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why||'')}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
-      snd(win?'win':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}},900)}
-  else if(s.status!='over')nrOvKey=''}
+    ovShow('nrov',900,`<div class="res"><div class="box"><div class="big">${win?'🏆':'🎲'}</div><h2>${win?(s.mars?'Марс!':'Победа'):'Поражение'}</h2><p style="margin:-6px 0 12px;opacity:.85">${esc(why||'')}</p>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Реванш</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`,()=>{
+      snd(win?'win':'lose',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}})}
+  else ovReset('nrov')}
 // перелёт шашки на новое место
 function nrAnim(s){if(!flipOK()||!nrPrev)return;const P=nrPrev;let st0=null,c=null;
   if(s.turn===P.turn&&s.cur.length>P.cur.length){st0=s.cur[s.cur.length-1];c=s.turn}
@@ -2879,7 +2906,8 @@ function crBuild(a){crMode='play';const unread=0;
   if(!window.crRsz){window.crRsz=1;addEventListener('resize',()=>{if($('#crc'))crFit()})}
   try{tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
   crIv&&clearInterval(crIv);crIv=setInterval(crLoop,200)}
-function crFit(){const cv=$('#crc'),w=$('#crwrap');if(!cv||!w)return;const css=Math.min(w.clientWidth,460),dpr=Math.min(2,devicePixelRatio||1);cv.style.width=cv.style.height=css+'px';crPx=Math.round(css*dpr);cv.width=cv.height=crPx;crPaint()}
+let crFitW=0; // лист ужимается по высоте окна, чтобы поле ответа и кисти были видны; при открытой клавиатуре размер не трогаем
+function crFit(){const cv=$('#crc'),w=$('#crwrap');if(!cv||!w)return;if(document.activeElement===$('#crin')&&cv.style.width&&innerWidth===crFitW)return;crFitW=innerWidth;const css=Math.min(w.parentElement.clientWidth-44,460,Math.max(220,innerHeight-330)),dpr=Math.min(2,devicePixelRatio||1);cv.style.width=cv.style.height=css+'px';w.style.width=css+'px';w.classList.toggle('crsm',css<330);crPx=Math.round(css*dpr);cv.width=cv.height=crPx;crPaint()}
 function crXY(e){const r=$('#crc').getBoundingClientRect();return[Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)/r.width*1000))),Math.max(0,Math.min(1000,Math.round((e.clientY-r.top)/r.height*1000)))]}
 function crCtx(){const cv=$('#crc');if(!cv)return null;const g=cv.getContext('2d');g.lineCap='round';g.lineJoin='round';return g}
 function crDot(s){const g=crCtx();if(!g)return;const K=crPx/1000;g.fillStyle=CR_PAL[s.c];g.beginPath();g.arc(s.p[0]*K,s.p[1]*K,CR_WD[s.w]*K/2,0,7);g.fill()}
@@ -2947,12 +2975,12 @@ function crRender(){const s=crV,me=s.you,P=s.players,drawer=s.drawer,iDraw=drawe
   crLoop();
   // итоги
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0);
-  if(s.status=='over'&&ok!==crOvKey){crOvKey=ok;const rank=P.map((p,j)=>j).sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0)),win=(s.win||[]).includes(me);
-    setTimeout(()=>{const ov=$('#crov');if(!ov||crV!==s)return;ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'🐊'}</div><h2>${win?'Победа!':'Игра окончена'}</h2>
+  if(s.status=='over'){const rank=P.map((p,j)=>j).sort((a,b)=>(s.sc[b]||0)-(s.sc[a]||0)),win=(s.win||[]).includes(me);
+    ovShow('crov',700,`<div class="res"><div class="box"><div class="big">${win?'🏆':'🐊'}</div><h2>${win?'Победа!':'Игра окончена'}</h2>
       <div class="crrank">${rank.map((j,k)=>`<div class="${j==me?'me':''}"><b>${k+1}</b>${av({...P[j],n:''})}<span>${esc(P[j].name)}</span><em>${s.sc[j]||0}</em></div>`).join('')}</div>
-      ${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
-      snd(win?'win':'pop',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'warning')}catch(e){}},700)}
-  else if(s.status!='over'){crOvKey='';$('#crov').innerHTML=''}}
+      ${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:''}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`,()=>{
+      snd(win?'win':'pop',0,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'warning')}catch(e){}})}
+  else{ovReset('crov');$('#crov').innerHTML=''}}
 function crTools(){$('#crtools').innerHTML=`<div class="crpal">${CR_PAL.map((c,k)=>`<i class="sw${k==crTool.c?' on':''}${k?'':' er'}" style="--c:${c}" onclick="crSet('c',${k})">${k?'':'⌫'}</i>`).join('')}</div>
   <div class="crrow"><div class="crw">${CR_WD.map((w,k)=>`<i class="${k==crTool.w?'on':''}" onclick="crSet('w',${k})"><b style="width:${4+k*5}px;height:${4+k*5}px"></b></i>`).join('')}</div><button class="ico" onclick="crUndo()" aria-label="Отменить">↶</button><button class="ico" onclick="crClear()" aria-label="Очистить">🗑</button><button class="btn ghost crskip" onclick="crSkip()">Сдаюсь</button></div>`}
 function crSet(k,v){crTool[k]=v;if(k=='c'&&v==0&&crTool.w<2)crTool.w=2;hap('light');crTools()}
@@ -3018,7 +3046,7 @@ function eyApply(a,s){const prev=eyV;eyV=s;const me=s.you,P=s.players,now=Date.n
   const rr=(s.rres||[]).find(x=>x.i==me),ok=s.status+':'+(s.rres?1:0)+':'+!!P[me].left;
   if(ok!==eyOvKey){eyOvKey=ok;const ov=$('#eyov');
     if(s.status=='over'){const W=s.win||[],win=W.includes(me),ord=P.map((_,j)=>j).sort((x,y)=>((P[x].left?1:0)-(P[y].left?1:0))||(s.cnt[y]-s.cnt[x])),sec=ms=>ms?(ms/1000).toFixed(1).replace('.',',')+' с':'';
-      ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'👀'}</div><h2>${win?(W.length>1?'Ничья':'Победа!'):'Игра окончена'}</h2><div class="eyfin">${ord.map((j,k)=>`<div class="r ${j==me?'me':''}"><i style="font-style:normal">${['🥇','🥈','🥉'][k]||(k+1)+'.'}</i><span>${esc(P[j].name)}${P[j].left?' 🚪':''}</span><small>${s.fast[j]?'⚡ '+sec(s.fast[j]):''}</small><b>${s.cnt[j]}</b></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>=0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>')}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
+      ov.innerHTML=`<div class="res"><div class="box"><div class="big">${win?'🏆':'👀'}</div><h2>${win?(W.length>1?'Ничья':'Победа!'):'Игра окончена'}</h2><div class="eyfin">${ord.map((j,k)=>`<div class="r ${j==me?'me':''}"><i style="font-style:normal">${['🥇','🥈','🥉'][k]||(k+1)+'.'}</i><span>${esc(P[j].name)}${P[j].left?' 🚪':''}</span><small>${s.fast[j]?'⚡ '+sec(s.fast[j]):''}</small><b>${s.cnt[j]}</b></div>`).join('')}</div>${rr?`<div class="dl ${rr.d>=0?'up':'dn'}">${rr.d>0?'+':''}${rr.d}</div><div style="margin:4px 0 14px;opacity:.9">Рейтинг ${rr.after} · ${rankOf(rr.after).n}</div>`:(P[me].prof?'':'<p style="opacity:.7;font-size:13px;margin:0 0 14px">Рейтинг ведется для игроков из Telegram</p>')}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`;
       snd(win?'win':'lose',.15,.8);try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}}
     else if(P[me].left)ov.innerHTML=`<div class="res"><div class="box"><div class="big">🚪</div><h2>Вы вышли из игры</h2><div class="row"><button class="btn ghost" onclick="$('#eyov').innerHTML=''">Досмотреть</button><button class="btn" onclick="location.reload()">В меню</button></div></div></div>`;
     else ov.innerHTML=''}}
@@ -3364,7 +3392,7 @@ function share(){const R=(CLUB&&CLUB.recent)||[];if(!R.length)return shareLink()
 function callF(u){if(!/^[\w]+$/.test(u))return;send({t:'call',to:u});const b=$('#cl-'+u);if(b){b.disabled=true;b.textContent='…'}}
 // ---- после партии: поделиться результатом, новый соперник ----
 // «Вызвать на реванш» нужна, только когда соперник уже ушёл из-за стола: ему придёт приглашение в Telegram. Пока он за столом, хватает обычной кнопки «Реванш»
-const ovX=()=>`${st&&st.players&&st.players.some((p,j)=>j!==st.you&&!p.bot&&(p.off||p.left))?'<button class="btn rmb" id="rmb" onclick="rematch()">⚔️ Позвать на реванш</button>':''}<div class="row ovx"><button class="btn ghost" onclick="shareCard()">📤 Поделиться</button><button class="btn ghost" onclick="quickAgain()">⚡ Новый соперник</button></div>`;
+const ovX=()=>`${st&&st.players&&st.players.some((p,j)=>j!==st.you&&!p.bot&&(p.off||p.left))?'<button class="btn rmb'+(st.players.length==2?' rmb2':'')+'" id="rmb" onclick="rematch()">⚔️ Позвать на реванш</button>':''}<div class="row ovx"><button class="btn ghost" onclick="shareCard()">📤 Поделиться</button><button class="btn ghost" onclick="quickAgain()">⚡ Новый соперник</button></div>`;
 // реванш: сервер создаёт новую комнату и через бота зовёт туда соперников, мы переходим за новый стол
 function rematch(){const b=$('#rmb');if(b){b.disabled=true;b.textContent='Отправляем вызов…'}send({t:'rematch'});hap('light')}
 function rematchRes(m){const b=$('#rmb');if(m.err){if(b){b.disabled=false;b.textContent='⚔️ Вызвать на реванш'}return toast(m.err)}
@@ -3373,10 +3401,11 @@ function rematchRes(m){const b=$('#rmb');if(m.err){if(b){b.disabled=false;b.text
 function bwStrikes(fr){let n=0;(fr||[]).forEach((r,f)=>{if(f<9){if(r[0]==10)n++;return}let fresh=true;for(const x of r){if(fresh&&x==10)n++;else fresh=!fresh}});return n}
 const WINR={resign:'Соперник сдался',time:'У соперника упал флаг',leave:'Соперник покинул партию',agreed:'По согласию'};
 function cardData(){const g=st.game,me=st.you,P=st.players,p=P[me]||{},prof=p.prof,rr=(g=='durak'?st.result:st.rres)||[],r=rr.find(x=>x.i==me);let big='',sub='',tone='win';
-  if(g=='durak'){if(st.loser<0){big='Ничья';sub='Карты закончились у всех разом';tone='draw'}else if(st.loser!=me){big='Я не дурак!';sub=`За столом ${P.length} ${plur(P.length,'игрок','игрока','игроков')}, дурак сегодня ${P[st.loser].name}`}else{big='Сегодня я дурак';sub='Требую реванша!';tone='loss'}}
+  if(p.left){big='Не доиграно';sub='Партия закончилась без меня';tone='draw'}
+  else if(g=='durak'){if(st.loser<0){big='Ничья';sub='Карты закончились у всех разом';tone='draw'}else if(st.loser!=me){big='Я не дурак!';sub=`За столом ${P.length} ${plur(P.length,'игрок','игрока','игроков')}, дурак сегодня ${P[st.loser].name}`}else{big='Сегодня я дурак';sub='Требую реванша!';tone='loss'}}
   else if(g=='chess'){const w=st.win,res=st.result||{},mv=Math.ceil((st.hist||[]).length/2),mvs=mv+' '+plur(mv,'ход','хода','ходов');
     if(w<0){big='Ничья';sub=RS[res.reason]||'';tone='draw'}else if(w==me){big=res.reason=='mate'?'Мат!':'Победа!';sub=res.reason=='mate'?'Мат в '+mvs:(WINR[res.reason]||RS[res.reason]||'')+' · '+mvs}else{big='Поражение';sub='Отыграюсь в следующей партии';tone='loss'}}
-  else if(g=='billiards'){if(st.winner==me){big='Победа!';sub=st.reason||'Восьмёрка в лузе'}else{big='Поражение';sub=st.reason||'';tone='loss'}}
+  else if(g=='billiards'){if(st.winner==me){big='Победа!';sub=blWhy(st,me)||'Восьмёрка в лузе'}else{big='Поражение';sub=blWhy(st,me);tone='loss'}}
   else if(g=='bowling'){const tot=st.tot?st.tot[me]:BWL.total((st.fr||[])[me]||[]),sk=bwStrikes((st.fr||[])[me]),solo=P.length<2,win=(st.win||[]).includes(me);big=tot+' '+plur(tot,'очко','очка','очков');sub=(sk?`Страйков: ${sk}`:'Без страйков, но с душой')+(solo?' · тренировка':win?' · победа!':'');tone=solo||win?'win':'loss'}
   else if(g=='nardy'){if(st.winner==me){big=st.mars?'Марс!':'Победа!';sub='Нарды · '+(st.mars?'соперник не выбросил ни одной шашки':'все шашки выброшены первым')}else{big='Поражение';sub='Нарды · требую реванша';tone='loss'}}
   else if(g=='croc'){const sc=st.sc||[],my=sc[me]||0,place=1+sc.filter(v=>v>my).length;sub=`Крокодил · ${my} ${plur(my,'очко','очка','очков')}`;if((st.win||[]).includes(me))big='Победа!';else{big=place+' место';tone='draw'}}
