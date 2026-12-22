@@ -362,8 +362,8 @@ const banMsg = c => 'Ваш аккаунт заблокирован админи
 const BAN_DUR = { м: 6e4, m: 6e4, ч: 36e5, h: 36e5, д: 864e5, d: 864e5 };
 const RULES_BY = { durak: RULES, chess: RULES_C, mafia: RULES_M, billiards: RULES_B, bowling: RULES_W, eye: RULES_E, rainbow: RULES_R, checkers: RULES_K, sea: RULES_S, nardy: RULES_N, croc: RULES_Z };
 // Меню на /start: широкая картинка, короткий текст с именем и несколько кнопок. «Все игры» и «Правила» открываются в этом же сообщении.
-const MENU_G = [['durak', '🃏', 'Дурак', 'в дурака'], ['chess', '♞', 'Шахматы', 'в шахматы'], ['mafia', '🔪', 'Мафия', 'в мафию'], ['billiards', '🎱', 'Бильярд', 'в бильярд'], ['bowling', '🎳', 'Боулинг', 'в боулинг'], ['eye', '👀', 'Зоркий глаз', 'в «Зоркий глаз»'],
-  ['rainbow', '🌈', 'Радуга', 'в «Радугу»'], ['checkers', '⛀', 'Шашки', 'в шашки'], ['sea', '⚓', 'Морской бой', 'в морской бой'], ['nardy', '🎲', 'Нарды', 'в нарды'], ['croc', '🐊', 'Крокодил', 'в «Крокодила»']];
+const MENU_G = [['durak', '🃏', 'Дурак'], ['chess', '♞', 'Шахматы'], ['mafia', '🔪', 'Мафия'], ['billiards', '🎱', 'Бильярд'], ['bowling', '🎳', 'Боулинг'], ['eye', '👀', 'Зоркий глаз'],
+  ['rainbow', '🌈', 'Радуга'], ['checkers', '⛀', 'Шашки'], ['sea', '⚓', 'Морской бой'], ['nardy', '🎲', 'Нарды'], ['croc', '🐊', 'Крокодил']];
 const gameUrl = g => APP_URL + (g === 'durak' ? '' : '/' + g);
 const byTwo = L => L.reduce((r, x, i) => (i % 2 ? r[r.length - 1].push(x) : r.push([x]), r), []);
 const MENU_BACK = [{ text: '⬅️ Назад', callback_data: 'menu_home' }], ONL_MIN = 10;   // сколько людей показываем в приветствии: если меньше, строки нет
@@ -381,8 +381,8 @@ async function menuPage(page, from) {
   const n = online().all; if (n >= ONL_MIN) t += '\n\n🟢 Сейчас в клубе: <b>' + n + '</b>';
   const inv = 'https://t.me/share/url?url=' + encodeURIComponent(appLink(last ? last[0] : 'durak', from ? '-u' + from.id : '')) + '&text=' + encodeURIComponent('Заходи в Kwazar Games: 11 игр с друзьями прямо в Telegram. Сыграем?');
   const kb = APP_URL && { inline_keyboard: [
-    ...(last ? [[{ text: last[1] + ' Играть ' + last[3], web_app: { url: gameUrl(last[0]) } }]] : []),
-    [{ text: last ? '🎮 Открыть клуб' : '🎮 Играть', web_app: { url: APP_URL + '/club' } }],
+    [{ text: old ? '🎮 Открыть клуб' : '🎮 Играть', web_app: { url: APP_URL + '/club' } }],
+    ...(last ? [[{ text: '🔁 Ещё раз: ' + last[2], web_app: { url: gameUrl(last[0]) } }]] : []),   // последняя игра этого игрока
     [{ text: '👥 Позвать друзей', url: inv }, { text: '➕ В группу', url: 'https://t.me/' + BOT + '?startgroup=play' }],
     [{ text: '🎲 Все игры', callback_data: 'menu_games' }, { text: '📖 Правила', callback_data: 'menu_rules' }]] };
   return { text: t, kb };
