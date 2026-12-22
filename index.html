@@ -1353,7 +1353,7 @@ body.hub{--np:#121834d9;--nl:#ffffff24;--nb:#151b38;--nsh:#090b14;--nhs:31px;--n
 .qz.go .qzc{animation:qzg .8s ease-out}@keyframes qzg{40%{transform:scale(2.1)}}.qz.go>i{animation-duration:2.6s}
 .hbt{display:grid;gap:12px}.hbt>*{min-width:0}.hub .dbn{margin:0;max-width:none}
 .hub .bnr{background:var(--np);border-color:var(--nl);border-radius:var(--nrp);padding:9px 12px}.hub .bnr.dly{background:linear-gradient(90deg,#6d5dfc4d,var(--np))}.hub .bnr.arn.live{background:linear-gradient(90deg,#ff4d4d55,var(--np))}
-.hub .bnr em{white-space:normal;line-height:1.25}.bnr>b .ni{width:26px;height:26px;color:var(--gold)}
+.bnr em{white-space:normal;line-height:1.25}.bnr>b .ni{width:26px;height:26px;color:var(--gold)}
 .hbf{display:flex;flex-direction:column;gap:9px}.hbf h2,.hbh{margin:2px 2px 0;font:800 15px Manrope,sans-serif}.hbh{margin-top:4px}
 .hbf .hcard{animation:none;border-radius:20px;box-shadow:0 0 0 1px var(--nl),0 10px 26px #0009}
 .htg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -2791,7 +2791,9 @@ function deckHTML(){const n=st.deck,T=st.tc;
 /*ENDCARDS*/
 // анимация рамки идёт по общим часам: когда стол перерисовывается после хода, значок продолжает полёт, а не начинает с начала
 const frAd=()=>-(Date.now()%240240000)+'ms';
-const av=p=>`<div class="av${frK(p.fr,p.fd)?' fr-'+esc(frK(p.fr,p.fd)):''}" style="${frK(p.fr,p.fd)?`--ad:${frAd()};`:''}background-color:hsl(${hue(p.name)} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...p.name][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
+// у VIP перед именем стоит корона: для буквы и цвета кружка она не нужна
+const avNm=n=>String(n||'').replace(/^👑 ?/,'');
+const av=p=>`<div class="av${frK(p.fr,p.fd)?' fr-'+esc(frK(p.fr,p.fd)):''}" style="${frK(p.fr,p.fd)?`--ad:${frAd()};`:''}background-color:hsl(${hue(avNm(p.name))} 45% 36%);${p.photo?`background-image:url('${esc(p.photo)}')`:''}">${p.photo?'':esc([...avNm(p.name)][0]||'?').toUpperCase()}${p.n===''?'':`<span class="cnt">${p.n}</span>`}${p.prof?`<span class="bg">${badge(p.prof.rating,22)}</span>`:''}</div>`;
 const seat=(p,j,me)=>`<div class="seat ${me?'me':''} ${st.pair?dkSide(j,st.you):''} ${p.left?'left':p.off?'gone':''} ${j==st.att?'att':''} ${j==st.def?'def':''}" id="seat-${j}" onclick="showProf(${j})">${me?'':fanH(p.n,p.back,p.bd)}${av(p)}<div><div class="nm">${esc(p.name)}${me?YOU():''}</div><div class="role">${p.auto&&p.n?ni('bot','il')+' доигрывает бот':p.left?ni('door','il')+' покинул игру':p.off?`${ni('nolink','il')} нет связи <span class="offt" data-e="${Date.now()+p.offIn}">${Math.ceil(p.offIn/1000)}</span> с`:p.n==0&&!st.deck?ni('ok','il')+' без карт':j==st.att?ni('sword','il')+' ходит':j==st.def?ni('shield','il')+' отбивается':p.bot?ni('bot','il')+' бот':'&nbsp;'}</div>${st.pair?(st.spec?`<span class="dkt">пара ${j%2+1}</span>`:me?'':`<span class="dkt ${dkSide(j,st.you)}">${j%2==st.you%2?'напарник':'соперник'}</span>`):p.prof?`<div class="rt">${rankOf(p.prof.rating).n} · ${p.prof.rating}</div>`:''}</div></div>`;
 
 // ---- стартовый экран игры ----
@@ -4125,8 +4127,8 @@ async function mkCard(){const S=1080,c=document.createElement('canvas');c.width=
   g.fillStyle=T.fg;g.globalAlpha=.85;fitText(g,D.sub,S/2,768,S-140,600,40,T.f2);g.globalAlpha=1;
   // игрок: аватар с буквой, имя, ранг, изменение рейтинга
   const y=830,h=120;rrect(g,140,y,S-280,h,28);g.fillStyle='rgba(0,0,0,.42)';g.fill();g.strokeStyle=T.ac;g.globalAlpha=.5;g.lineWidth=2;g.stroke();g.globalAlpha=1;
-  g.fillStyle=`hsl(${hue(D.name)} 45% 36%)`;g.beginPath();g.arc(210,y+h/2,40,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=3;g.stroke();
-  g.fillStyle='#fff';g.font="900 40px 'Playfair Display',serif";g.textAlign='center';g.textBaseline='middle';g.fillText(([...D.name][0]||'?').toUpperCase(),210,y+h/2+2);
+  g.fillStyle=`hsl(${hue(avNm(D.name))} 45% 36%)`;g.beginPath();g.arc(210,y+h/2,40,0,7);g.fill();g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=3;g.stroke();
+  g.fillStyle='#fff';g.font="900 40px 'Playfair Display',serif";g.textAlign='center';g.textBaseline='middle';g.fillText(([...avNm(D.name)][0]||'?').toUpperCase(),210,y+h/2+2);
   g.textAlign='left';g.font=`800 38px ${T.f2}`;g.fillText(D.name,272,y+42);
   if(D.rating!=null){g.globalAlpha=.75;g.font=`600 28px ${T.f2}`;g.fillText(`${rankOf(D.r?D.r.after:D.rating).n} · рейтинг ${D.r?D.r.after:D.rating}`,272,y+86);g.globalAlpha=1}
   if(D.r&&D.r.d){g.textAlign='right';g.fillStyle=D.r.d>0?'#8ff3a8':'#ff9a8b';g.font=`900 58px ${T.f2}`;g.fillText((D.r.d>0?'+':'')+D.r.d,S-180,y+h/2+4)}
@@ -4440,7 +4442,7 @@ async function giftVip(){let r;try{r=await clubPost({a:'vipg_buy',to:GF.u})}catc
 let gfBusy=false;
 function giftPop(){const g=CLUB&&CLUB.gnew&&CLUB.gnew[0];if(!g||gfBusy||!bootAt||Date.now()-bootAt<1200||!$('#pm').hidden||document.hidden||st||cur)return;const it=CAT.find(x=>x.id==g.id),n=CLUB.gnew.length;gfBusy=true;
   hap('heavy');snd('win');wnPut(wHd('gift',g.id=='vip'?'Вам подарили VIP!':'Вам подарок!','От игрока <b>'+esc(g.n)+'</b>','#ffd54a')+(it?'<div class="gfp">'+prevItem(it)+'<b>'+esc(it.n)+'</b></div>':g.id=='vip'?'<div class="gfp">'+ni('crown','i-crown big')+'<b>30 дней VIP</b></div>':'')
-   +(n>1?'<div class="wnn">И ещё '+(n-1)+' '+plur(n-1,'подарок','подарка','подарков')+' в коллекции</div>':'')+'<div class="rsb">'+(it?'<button class="btn" onclick="cEquip(\''+it.id+'\');$(\'#pm\').hidden=true">Надеть</button>':'<button class="btn" onclick="showVip()">Открыть VIP</button>')+'<button class="btn ghost" onclick="$(\'#pm\').hidden=true">Спасибо!</button></div>','rsw');
+   +(n>1?'<div class="wnn">И ещё '+(n-1)+' '+plur(n-1,'подарок','подарка','подарков')+' в коллекции</div>':'')+'<div class="rsb">'+(it?'<button class="btn" onclick="wearQ(\''+it.id+'\');$(\'#pm\').hidden=true">Надеть</button>':'<button class="btn" onclick="showVip()">Открыть VIP</button>')+'<button class="btn ghost" onclick="$(\'#pm\').hidden=true">Спасибо!</button></div>','rsw');
   CLUB.gnew=[];clubPost({a:'gift_seen'}).then(r=>{if(r&&r.me)setClub(r.me)}).catch(()=>{}).then(()=>gfBusy=false)}
 setInterval(giftPop,1500);
 // ---- друзья ----

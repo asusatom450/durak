@@ -2760,6 +2760,7 @@ function stateFor0(R, i) {
   };
 }
 function send(R) {
+  for (const p of R.players) if (!p.vip && p.uid && !p.bot && CL.vipOn(CL.cached(p.uid))) p.vip = true;   // VIP куплен уже за столом: корона появляется сразу
   if (!R.started) R.gAt = 0; else if (R.over) R.gEnd = true; else if (!R.gAt || R.gEnd) { R.gAt = Date.now(); R.gEnd = false; }   // когда началась партия (для «комнаты недели»)
   if (R.game === 'rainbow') R.players.forEach(p => p.hand.sort((a, b) => a.c - b.c || rbVal(a) - rbVal(b)));   // рука по цветам
   else if (R.game === 'durak') R.players.forEach(p => p.hand.sort((a, b) => w(R, a) - w(R, b) || a.s - b.s));
@@ -3102,7 +3103,7 @@ async function onMessage(ws, raw) {
       return send(R);
     }
     if (m.t == 'react' && m.v) return vipReact(R, ws, R.players[i].uid, m.v, i, R.players[i].name);
-    if (m.t == 'react') { if (EMO.includes(m.e)) bcast(R, { ev: 'react', from: i, e: m.e }); return; }
+    if (m.t == 'react') { const now = Date.now(); if (!EMO.includes(m.e) || now - (ws.rcAt || 0) < 500) return; ws.rcAt = now; bcast(R, { ev: 'react', from: i, e: m.e }); return; }
     if ((R.game === 'chess' || R.game === 'checkers' || R.game === 'nardy') && m.t == 'pcol') { pcolMsg(R, i, +m.k); return send(R); }
     if (R.game === 'chess') { chMsg(R, i, m); return send(R); }
     if (R.game === 'mafia') { mfMsg(R, i, m); return send(R); }
