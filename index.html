@@ -1395,6 +1395,29 @@ body.hub{--np:#121834d9;--nl:#ffffff24;--nb:#151b38;--nsh:#090b14;--nhs:31px;--n
 @media(max-height:800px){.nh,.nmain{gap:9px}.nhero{height:calc(var(--nhh)*.75);--cw:54px}.nhz{zoom:.75}.nttl h1{font-size:min(calc(var(--nhs)*.8),12vw)}.nttl p{display:none}.nh .ngo{height:56px}.nfr{padding:11px;gap:8px}}
 @media(max-width:350px){.nh .nfr2 button{font-size:12px;gap:5px}.nqs>span{display:none}}
 @media(prefers-reduced-motion:reduce){.nh *,.nh *::before,.nh *::after,.nbg::before{animation:none!important;transition:none!important}.nbg i{display:none}}
+/* ===== вид на компьютере ===== */
+@media(min-width:580px){
+body{--aw:560px}#app.ent,body.hub #app.ent{max-width:none}
+#exitb{left:calc(50vw - var(--aw)/2 + 8px)}body:has(#lb) #exitb{left:calc(50vw - 210px)}
+.crpl{justify-content:center;justify-content:safe center}
+}
+.crword,.crtime,.croc .top{flex:none}.crfeed{flex:0 1 auto;min-height:0;overflow:hidden;justify-content:flex-end}.crfeed>div{flex:none}
+@media(min-width:900px){
+body.mafia{--aw:820px}body.croc{--aw:720px}
+#app{max-width:var(--aw)}
+.mfgrid:has(>:nth-child(7)){grid-template-columns:repeat(4,1fr)}.mfgrid:has(>:nth-child(9)){grid-template-columns:repeat(5,1fr)}
+}
+@media(min-width:900px) and (max-height:799px){.crfeed{position:absolute;left:6px;bottom:14px;width:176px;max-height:calc(100dvh - 190px);margin:0;overflow:hidden;justify-content:flex-end;overflow-wrap:anywhere}.chess .mlist{margin:0 108px;justify-content:safe center}.chess .bar{margin-top:-40px;pointer-events:none}.chess .bar button{pointer-events:auto}.chess .board{width:min(100%,calc(100dvh - 308px),520px)}.chess .board.d3{--w:min(540px,(100dvh - 308px)*1.18);width:var(--w)}}
+@media(min-width:900px) and (min-height:800px){
+body{--aw:clamp(560px,76dvh,860px)}body.mafia{--aw:clamp(820px,80dvh,900px)}body.croc{--aw:clamp(720px,76dvh,860px)}
+.board{width:min(100%,calc(100dvh - 340px),800px)}.board.d3{--w:min(var(--aw) - 20px,(100dvh - 340px)*1.16,820px);width:var(--w);transform:perspective(calc(var(--w)*1.46)) rotateX(32deg) scale(.82)}
+.ckb{--w:min(100cqw,calc(100dvh - 240px),770px)}.ckwrap{perspective:calc(var(--aw)*2)}
+.sbg.sbbig{--cs:min(56px,calc((100dvh - 215px)*.058))}.sbg:not(.sbbig){--cs:min(27px,calc((100dvh - 215px)*.028))}
+.hand{--cw:106px}.felt{--cw:88px}.felt.t5{--cw:76px}
+.rbfelt{width:min(100%,50dvh);--rw:min(100px,9.5dvh)}.crpick{width:100%}.crpick .btn{width:min(80%,440px)}.rbhand{--rw:84px}
+}
+@media(min-width:900px) and (min-height:950px){.nh:not(.nhub){zoom:1.2}body:has(#lb) #exitb{left:calc(50vw - 252px)}}
+@media(hover:hover) and (pointer:fine){.bwrack{scrollbar-width:thin}}
 </style>
 </head>
 <body>
@@ -1936,7 +1959,7 @@ function blEmblem(g,B){const d=BLCD;if(!d||(!d.e&&!d.t))return;const W=BW,L=BLL,
   g.restore()}
 function blDraw(cv){blTC();const Ly=blLay,g=cv.getContext('2d'),B=blBasis(blCam),now=performance.now(),W=BW,L=BLL,RW=BL_RW,RZ=BL_RZ;blRT(g);
   // зал: тёплый свет лампы, тёмные углы
-  let gr=g.createRadialGradient(Ly.w/2,Ly.h*.45,10,Ly.w/2,Ly.h*.5,Math.max(Ly.w,Ly.h)*.85);gr.addColorStop(0,'#3a2412');gr.addColorStop(.55,'#1e1109');gr.addColorStop(1,'#0a0603');g.fillStyle=gr;g.fillRect(0,0,Ly.w,Ly.h);
+  let gr=g.createRadialGradient(Ly.w/2,Ly.h*.45,10,Ly.w/2,Ly.h*.5,Math.max(Ly.w,Ly.h)*.85);gr.addColorStop(0,'#3a2412');gr.addColorStop(.55,'#1e1109');gr.addColorStop(1,'#0a0603');const wide=innerWidth>=700;if(wide)g.clearRect(0,0,Ly.w,Ly.h);else{g.fillStyle=gr;g.fillRect(0,0,Ly.w,Ly.h)}
   // корпус стола: видимые боковины
   for(const [x1,y1,x2,y2,nx,ny] of [[-RW,-RW,W+RW,-RW,0,-1],[W+RW,L+RW,-RW,L+RW,0,1],[-RW,L+RW,-RW,-RW,-1,0],[W+RW,-RW,W+RW,L+RW,1,0]]){
     if((B.cx-x1)*nx+(B.cy-y1)*ny<=0)continue;
@@ -1981,7 +2004,7 @@ function blDraw(cv){blTC();const Ly=blLay,g=cv.getContext('2d'),B=blBasis(blCam)
     let pull=8+blPow*.8;if(blStrike){const k=(now-blStrike)/160;if(k>=1)blStrike=0;else pull*=1-k}
     blStick(g,B,c,blAim,pull)}}
   else if(blView&&blOp&&blView.status=='play'&&blOp.by===blView.turn&&blView.turn!==blView.you&&!blAnim&&performance.now()-blOp.at<4000){const c=blCue(),op=blView.players[blOp.by]||{};if(c)blStick(g,B,c,blOp.a,8+blOp.p*80,opCue(op))}
-  gr=g.createRadialGradient(Ly.w/2,Ly.h/2,Math.min(Ly.w,Ly.h)*.35,Ly.w/2,Ly.h/2,Math.max(Ly.w,Ly.h)*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');g.fillStyle=gr;g.fillRect(0,0,Ly.w,Ly.h)}
+  gr=g.createRadialGradient(Ly.w/2,Ly.h/2,Math.min(Ly.w,Ly.h)*.35,Ly.w/2,Ly.h/2,Math.max(Ly.w,Ly.h)*.75);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.45)');if(!wide){g.fillStyle=gr;g.fillRect(0,0,Ly.w,Ly.h)}}
 function blLoop(){const cv=$('#blc');if(!cv||!document.body.contains(cv)){blRaf=0;return}blRaf=requestAnimationFrame(blLoop);
   if(blMine()&&!blWait&&blView&&!blView.daily&&blView.players.some((p,j)=>j!==blView.you&&!p.bot)){const k=blAim.toFixed(3)+'|'+blPow,tn=performance.now();if(k!==blAimK&&tn-blAimTx>140){blAimK=k;blAimTx=tn;send({t:'aim',a:blAim,p:blPow/100})}}
   const now=performance.now(),dt=Math.min(.05,(now-(blT0||now))/1000);blT0=now;
@@ -3223,7 +3246,7 @@ function crBuild(a){crMode='play';const unread=0;
   try{tg.disableVerticalSwipes&&tg.disableVerticalSwipes()}catch(e){}
   crIv&&clearInterval(crIv);crIv=setInterval(crLoop,200)}
 let crFitW=0; // лист ужимается по высоте окна, чтобы поле ответа и кисти были видны; при открытой клавиатуре размер не трогаем
-function crFit(){const cv=$('#crc'),w=$('#crwrap');if(!cv||!w)return;if(document.activeElement===$('#crin')&&cv.style.width&&innerWidth===crFitW)return;crFitW=innerWidth;const css=Math.min(w.parentElement.clientWidth-44,460,Math.max(220,innerHeight-330)),dpr=Math.min(2,devicePixelRatio||1);cv.style.width=cv.style.height=css+'px';w.style.width=css+'px';w.classList.toggle('crsm',css<330);crPx=Math.round(css*dpr);cv.width=cv.height=crPx;crPaint()}
+function crFit(){const cv=$('#crc'),w=$('#crwrap');if(!cv||!w)return;if(document.activeElement===$('#crin')&&cv.style.width&&innerWidth===crFitW)return;crFitW=innerWidth;const css=Math.min(w.parentElement.clientWidth-44,innerWidth>=900&&innerHeight>=800?720:460,Math.max(220,innerHeight-(innerWidth<580?330:innerWidth>=900&&innerHeight<800?340:400))),dpr=Math.min(2,devicePixelRatio||1);cv.style.width=cv.style.height=css+'px';w.style.width=css+'px';w.classList.toggle('crsm',css<330);crPx=Math.round(css*dpr);cv.width=cv.height=crPx;crPaint()}
 function crXY(e){const r=$('#crc').getBoundingClientRect();return[Math.max(0,Math.min(1000,Math.round((e.clientX-r.left)/r.width*1000))),Math.max(0,Math.min(1000,Math.round((e.clientY-r.top)/r.height*1000)))]}
 function crCtx(){const cv=$('#crc');if(!cv)return null;const g=cv.getContext('2d');g.lineCap='round';g.lineJoin='round';return g}
 function crDot(s){const g=crCtx();if(!g)return;const K=crPx/1000;g.fillStyle=CR_PAL[s.c];g.beginPath();g.arc(s.p[0]*K,s.p[1]*K,CR_WD[s.w]*K/2,0,7);g.fill()}
@@ -3669,6 +3692,7 @@ function collStage(){const e=CLUB.eq[collK],own=CLUB.own,cus=e&&(e==CBID||e==CUI
     :it.price?(few>0?'<button class="btn ghost" onclick="showQuests()">Заработать фишки</button><span class="cslk">Цена '+mdNum(it.price)+' '+CHIP+', не хватает '+mdNum(few)+'</span>':'<button class="btn" onclick="cBuy(\''+it.id+'\')">Купить за '+mdNum(it.price)+' '+CHIP+'</button>')
     :'<span class="cslk">'+ni('lock')+'Нужно: '+reqText(it)+'</span>')+'</div>'}
 function collPick(id){collV=id;hap('light');snd('pop',0,.4);const s=$('#cstg'),it=CAT.find(x=>x.id==id);if(!s||!it)return;s.innerHTML=collStage();s.classList.toggle('leg',!!it.leg);document.querySelectorAll('.wn .ci[data-i]').forEach(b=>b.classList.toggle('sel',b.dataset.i==id))}
+document.addEventListener('wheel',e=>{const w=e.target.closest&&e.target.closest('.crpl,.mlist,.bwrack,.vth,.quick');if(!w||!e.deltaY||w.scrollWidth<=w.clientWidth+2)return;e.preventDefault();w.scrollLeft+=e.deltaY},{passive:false});
 // лента кнопок: выбранная всегда на виду, колесо мыши листает вбок
 let wstX={};
 function wstFix(){document.querySelectorAll('#pm .wst').forEach(w=>{const k=w.dataset.s,o=w.querySelector('.on');w.scrollLeft=wstX[k]||0;w.onscroll=()=>{wstX[k]=w.scrollLeft};if(o)w.scrollTo({left:o.offsetLeft-(w.clientWidth-o.offsetWidth)/2,behavior:'smooth'});
