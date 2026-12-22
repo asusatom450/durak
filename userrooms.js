@@ -131,20 +131,39 @@ async function remove(code, uid, admin) {
   return { ok: true, name: r.name, game: r.game };
 }
 // что видит игрок в списке; live(code) → { n: игроков за столом, on: идёт партия }
-function pub(r, uid, live) {
-  const L = live(r.code) || {};
+// live(code, uid) → { n: людей за столом, on: идёт партия, over: смотрят итог, sz: занято мест, max, here: я за этим столом, seats }
+function pub(r, uid, live, best) {
+  const L = live(r.code, uid) || {}, k = kingOf(r);
+  if (best === undefined) best = roomOfWeek(r.game);
   const p = isPaid(r);
-  return { code: r.code, name: r.name, oname: r.oname, lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? starAt(r) : r.last + TTL, paid: p, vip: (r.vip || 0) > Date.now(), bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
+  return { code: r.code, g: r.game, name: r.name, oname: r.oname, ic: r.ic || '', col: r.col || '', wg: wkGames(r), best: best === r, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null, sz: L.sz || 0, max: L.max || 0, over: !!L.over, here: !!L.here, wait: !!L.n && !L.on && !L.over && L.sz < L.max,
+    seats: r.pw && r.owner !== uid ? [] : L.seats || [],   // кто сидит за паролем, посторонним не показываем
+    lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? starAt(r) : r.last + TTL, paid: p, vip: (r.vip || 0) > Date.now(), bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию
 // adm: владелец клуба видит все комнаты игры, в том числе пустые, чтобы управлять ими
 async function list(g, uid, q, live, adm) {
   await load();
   const k = nameKey(q || '');
-  let L = [...S.values()].filter(r => r.game === g).map(r => pub(r, uid, live));
+  const best = roomOfWeek(g);
+  let L = [...S.values()].filter(r => r.game === g).map(r => pub(r, uid, live, best));
   L = k ? L.filter(x => nameKey(x.name).includes(k)) : adm ? L : L.filter(x => x.n > 0 || x.mine || x.paid);
-  L.sort((a, b) => b.mine - a.mine || b.paid - a.paid || b.n - a.n || a.name.localeCompare(b.name, 'ru'));
+  L.sort((a, b) => b.mine - a.mine || b.paid - a.paid || b.n - a.n || b.wg - a.wg || a.name.localeCompare(b.name, 'ru'));
   return { list: L.slice(0, LIST_MAX), mine: mineIn(uid, g) ? pub(mineIn(uid, g), uid, live) : null, ttl: TTL, price: PRICE, days: PAID_DAYS };
+}
+// столы других игр, где сейчас кто-то есть: сначала те, где ждут игроков
+async function others(g, uid, live) {
+  await load();
+  const best = {};   // лучшую комнату каждой игры ищем один раз на список
+  return [...S.values()].filter(r => r.game !== g).map(r => pub(r, uid, live, r.game in best ? best[r.game] : (best[r.game] = roomOfWeek(r.game)))).filter(x => x.n > 0)
+    .sort((a, b) => (b.wait && !b.lock) - (a.wait && !a.lock) || b.wait - a.wait || b.paid - a.paid || b.n - a.n || b.wg - a.wg || a.name.localeCompare(b.name, 'ru')).slice(0, 8);
+}
+// «Сесть к игрокам»: открытая комната, где ждут; сначала та, где до полного стола не хватает меньше всего
+async function seat(g, uid, live) {
+  await load();
+  const L = [...S.values()].filter(r => r.game === g && !r.pw).map(r => pub(r, uid, live)).filter(x => x.wait && !x.here);
+  L.sort((a, b) => (a.max - a.sz) - (b.max - b.sz) || b.n - a.n || Math.random() - .5);
+  return L.length ? { room: { code: L[0].code, name: L[0].name } } : { none: true };
 }
 const get = code => S.get(code) || null;
 // вход за стол: { ok } или { need, bad, err } — нужен пароль, пароль неверный или слишком много попыток
@@ -194,6 +213,48 @@ async function grant(code, days) {
   days = Math.max(0, Math.min(3650, Math.round(+days || 0)));
   if (days) { r.paid = Math.max(Date.now(), r.paid || 0) + days * 864e5; r.gift = true; } else { r.paid = 0; r.last = Date.now(); }
   await save(r); return { ok: true, until: r.paid || 0, name: r.name };
+}
+
+// ---------- вид комнаты и король недели ----------
+const ICONS = ['🃏', '👑', '🎯', '🎲', '🎱', '🎳', '⚓', '🔥', '⚡', '🌙', '🌈', '🍀', '🚀', '🎸', '🏆', '💎', '🦊', '🐯', '🐻', '🐺', '🦁', '🐉', '🍕'];
+const COLS = ['green', 'blue', 'violet', 'red', 'orange', 'teal', 'pink', 'gray'];
+async function look(uid, code, ic, col) {
+  await load();
+  const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
+  if (r.owner !== uid) return { err: 'Менять вид комнаты может только её создатель' };
+  if ((ic && !ICONS.includes(ic)) || (col && !COLS.includes(col))) return { err: 'Такого значка или цвета нет' };
+  r.ic = ic || ''; r.col = col || ''; await save(r); return { ok: true };
+}
+let weekId = () => '';
+const setWeek = f => { weekId = f; };
+// больше всех побед за неделю; при равенстве — кто набрал их раньше
+function kingOf(r) {
+  if (!r.wk || r.wk.id !== weekId()) return null;
+  let k = null;
+  for (const [uid, e] of Object.entries(r.wk.t)) if (e.w > 0 && (!k || e.w > k.w || (e.w === k.w && e.at < k.at))) k = { uid, ...e };
+  return k;
+}
+
+// ---------- комната недели ----------
+// Партия идёт в счёт, если её доиграли хотя бы двое людей и она не закончилась сразу.
+// Одна и та же компания даёт не больше WK_CAP партий в день, чтобы счёт нельзя было накрутить вдвоём.
+const WK_CAP = 5, WK_MIN = 3, WK_SHORT = +process.env.UR_SHORT_MS || 40000;
+let dayId = () => new Date().toISOString().slice(0, 10);
+const setDay = f => { dayId = f; };
+const wkGames = r => (r.wk && r.wk.id === weekId() && r.wk.g) || 0;
+// самая активная комната игры: без пароля и хотя бы WK_MIN партий; при равенстве та, что набрала раньше
+function roomOfWeek(g) {
+  let b = null, bn = 0;
+  for (const r of S.values()) { if (r.game !== g || r.pw) continue; const n = wkGames(r); if (n >= WK_MIN && (n > bn || (n === bn && r.wk.ga < b.wk.ga))) { b = r; bn = n; } }
+  return b;
+}
+function countWeek(r, uids, ms) {
+  if (uids.length < 2 || !(ms >= WK_SHORT)) return false;
+  const d = dayId(), k = crypto.createHash('sha1').update([...uids].sort().join()).digest('hex').slice(0, 12);
+  if (!r.wk.c || r.wk.c.d !== d) r.wk.c = { d, m: {} };
+  if ((r.wk.c.m[k] || 0) >= WK_CAP) return false;
+  r.wk.c.m[k] = (r.wk.c.m[k] || 0) + 1; r.wk.g = (r.wk.g || 0) + 1; r.wk.ga = Date.now();
+  return true;
 }
 
 // ---------- платная комната ----------
@@ -250,18 +311,34 @@ async function refunded(charge) {
   const r = S.get(p.code); if (r && r.paid) { r.paid = Math.max(Date.now(), r.paid - PAID_DAYS * 864e5); if (r.paid <= Date.now()) r.paid = 0; await save(r); }
   return p;
 }
-// рейтинг комнаты (только у оплаченной): победы и партии игроков за её столом
-function record(code, list) {
-  const r = S.get(code); if (!isPaid(r)) return;
+// партия за столом комнаты: победы недели (король) и общий рейтинг (только у оплаченной)
+// real: за столом было хотя бы двое людей — победы над одними ботами короля не делают; ms: сколько длилась партия
+// Возвращает { king: новый король, если сменился; best: комната только что стала комнатой недели }
+function record(code, list, real, ms) {
+  const r = S.get(code); if (!r) return {};
+  let king = null, best = false;
+  if (real) {
+    const was = kingOf(r), id = weekId(), now = Date.now();
+    if (!r.wk || r.wk.id !== id) r.wk = { id, t: {} };
+    for (const x of list) if (x.res === 'win') { const e = r.wk.t[x.uid] = r.wk.t[x.uid] || { n: x.name, w: 0, at: 0 }; e.n = x.name; e.w++; e.at = now; }
+    const ks = Object.keys(r.wk.t); if (ks.length > 60) ks.sort((a, b) => r.wk.t[a].w - r.wk.t[b].w).slice(0, ks.length - 60).forEach(k => delete r.wk.t[k]);
+    const k = kingOf(r); if (k && (!was || was.uid !== k.uid)) king = k;
+    const b0 = roomOfWeek(r.game); if (countWeek(r, list.map(x => x.uid), ms)) best = b0 !== r && roomOfWeek(r.game) === r;
+  }
+  if (isPaid(r)) recTop(r, list);
+  if (real || isPaid(r)) save(r);
+  return { king, best };
+}
+function recTop(r, list) {
   r.top = r.top || {};
   for (const x of list) { const e = r.top[x.uid] = r.top[x.uid] || { n: x.name, w: 0, g: 0 }; e.n = x.name; e.g++; if (x.res === 'win') e.w++; }
   const keys = Object.keys(r.top); if (keys.length > 200) keys.sort((a, b) => r.top[a].g - r.top[b].g).slice(0, keys.length - 200).forEach(k => delete r.top[k]);
-  save(r);
 }
 function topOf(code, uid) {
   const r = S.get(code); if (!r) return { err: 'Комната не найдена' };
   const rows = Object.entries(r.top || {}).map(([u, e]) => ({ n: e.n, w: e.w, g: e.g, me: u === uid })).sort((a, b) => b.w - a.w || b.g - a.g).slice(0, 30);
-  return { name: r.name, paid: isPaid(r), rows };
+  const k = kingOf(r);
+  return { name: r.name, paid: isPaid(r), rows, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null };
 }
 
-module.exports = { badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { setDay, others, seat, look, setWeek, ICONS, COLS, badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };

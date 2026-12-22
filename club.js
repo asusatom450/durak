@@ -538,7 +538,9 @@ async function visit(uid, info, ref) {
   active.set(uid, Date.now());
   if (c.refs) { const o = []; achSet(c, 'refs_10', c.refs, 'max', o); achSet(c, 'refs_25', c.refs, 'max', o); if (o.length) O.push(uid, { ev: 'club', toasts: o, me: view(c) }); }
   let memOut = null;
-  if (Date.now() < MEM_FOUNDER_END) { const o = []; achSet(c, 'mem_founder', 1, 'add', o); if (o.length) memOut = o; }
+  // новичок: ещё ни разу не открывал клуб и не играл. В первый день вместо «Награды дня» он видит приветствие, а памятную медаль получает после первой партии
+  const first = !c.last && !c.gp && !(await db.played(uid)); if (first) { c.nw = d; save(c); }
+  if (Date.now() < MEM_FOUNDER_END && !(c.nw === d && !c.gp)) { const o = []; achSet(c, 'mem_founder', 1, 'add', o); if (o.length) memOut = o; }
   if (c.seen !== d) { c.seen = d; stat('dau'); save(c); }
   if (c.last !== d) {
     c.streak = c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
@@ -554,6 +556,7 @@ async function visit(uid, info, ref) {
     if (inv && !(await db.played(uid))) { c.ref = ref; c.chips += REF_WELCOME; save(c); daily = { ...(daily || {}), welcome: REF_WELCOME, by: inv.name }; stat('refnew'); }
   }
   if (memOut) { if (daily) daily.ach = [...(daily.ach || []), ...memOut]; else daily = { ach: memOut, only: true }; }
+  if (first) daily = { ...(daily || {}), first: true, gift: START_CHIPS + ((daily && daily.r) || 0) + ((daily && daily.welcome) || 0), med: Date.now() < MEM_FOUNDER_END ? ACH.find(a => a.id === 'mem_founder').r : 0 };
   if (!c.rk) await rankScan(c);   // один раз: украшения за ранг тем, кто заслужил их до появления клуба
   return { c, daily };
 }
@@ -658,7 +661,7 @@ async function ev(uid, g, add) {
 // партия закончилась. r: { res: 'win' | 'loss' | 'draw', extra: { score }, rating }, others: люди за столом [{ uid, name }]
 async function game(uid, g, r, others) {
   const c = cached(uid) || await get(uid); if (!c) return;
-  roll(c); c.gp++; stat('pg');
+  roll(c); c.gp++; c.gl = g; stat('pg');   // gl: последняя игра, её предлагает бот по /start
   const out = [], pts = PTS[r.res] || 1;
   progress(c, g, { play: 1, win: r.res === 'win' ? 1 : 0, ...(r.extra || {}) }, out);
   addWeek(c, pts);
@@ -674,6 +677,7 @@ async function game(uid, g, r, others) {
   if (hh === 0 && mm < 15) achSet(c, 'sec_midnight', 1, 'add', out);
   if (hh === 5) achSet(c, 'sec_dawn', 1, 'add', out);
   const td = dayOf(); c.gd = c.gd && c.gd.d === td ? c.gd : { d: td, n: 0 }; c.gd.n++; achSet(c, 'sec_marathon', c.gd.n, 'max', out);
+  if (now < MEM_FOUNDER_END) { const o = []; achSet(c, 'mem_founder', 1, 'add', o); for (const x of o) out.push({ ...x, t: '🏛 Вы среди первых игроков клуба! Медаль «Основатель клуба»' }); }   // новичку — после первой партии
   // памятная: Новый год
   if (now >= MEM_NY_FROM && now < MEM_NY_TO) achSet(c, 'mem_ny2027', 1, 'add', out);
   if (!c.gs.includes(g)) c.gs.push(g); achSet(c, 'all_games', c.gs.length, 'max', out);
@@ -1346,6 +1350,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  weekOf,
   CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
   VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipGive, vipUntil, vipSweep,
   supLeft, supMark, supReset,

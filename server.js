@@ -361,44 +361,54 @@ const banTill = ts => new Date(ts).toLocaleString('ru-RU', { day: 'numeric', mon
 const banMsg = c => 'Ваш аккаунт заблокирован администрацией за нарушение правил клуба' + (c && c.ban && c.ban.until ? ' до ' + banTill(c.ban.until) : '') + '. Если это ошибка, напишите в «💬 Поддержку»';
 const BAN_DUR = { м: 6e4, m: 6e4, ч: 36e5, h: 36e5, д: 864e5, d: 864e5 };
 const RULES_BY = { durak: RULES, chess: RULES_C, mafia: RULES_M, billiards: RULES_B, bowling: RULES_W, eye: RULES_E, rainbow: RULES_R, checkers: RULES_K, sea: RULES_S, nardy: RULES_N, croc: RULES_Z };
-// Меню игр на /start: одна картинка с панелью на каждую игру + кнопки. Правила показываются всплывающим окошком (как подсказка).
-const menuCap = () => `✨ <b>KWAZAR GAMES</b>
-<i>Игры в телеге с друзьями</i>
-Нажмите <b>🎮 Открыть клуб</b>: все игры карточками, правила, задания и турнир недели на одном экране. Или сразу выберите игру кнопкой ниже, 📖 коротко покажет правила.
-
-⚡ В клубе: быстрый подбор соперника, задача дня, лиги недели, турнир выходных по субботам, друзья, медали и задания с фишками.
-🤝 Зовите друзей: напишите @${BOT} в любом чате или добавьте бота в группу.`;
-const MENU_KB = APP_URL ? { inline_keyboard: [
-  [{ text: '🎮 Открыть клуб', web_app: { url: APP_URL + '/club' } }],
-  [{ text: '🃏 Дурак', web_app: { url: APP_URL } }, { text: '📖 Правила', callback_data: 'tip_durak' }],
-  [{ text: '♞ Шахматы', web_app: { url: APP_URL + '/chess' } }, { text: '📖 Правила', callback_data: 'tip_chess' }],
-  [{ text: '🔪 Мафия', web_app: { url: APP_URL + '/mafia' } }, { text: '📖 Правила', callback_data: 'tip_mafia' }],
-  [{ text: '🎱 Бильярд', web_app: { url: APP_URL + '/billiards' } }, { text: '📖 Правила', callback_data: 'tip_billiards' }],
-  [{ text: '🎳 Боулинг', web_app: { url: APP_URL + '/bowling' } }, { text: '📖 Правила', callback_data: 'tip_bowling' }],
-  [{ text: '👀 Зоркий глаз', web_app: { url: APP_URL + '/eye' } }, { text: '📖 Правила', callback_data: 'tip_eye' }],
-  [{ text: '🌈 Радуга', web_app: { url: APP_URL + '/rainbow' } }, { text: '📖 Правила', callback_data: 'tip_rainbow' }],
-  [{ text: '⛀ Шашки', web_app: { url: APP_URL + '/checkers' } }, { text: '📖 Правила', callback_data: 'tip_checkers' }],
-  [{ text: '⚓ Морской бой', web_app: { url: APP_URL + '/sea' } }, { text: '📖 Правила', callback_data: 'tip_sea' }],
-  [{ text: '🎲 Нарды', web_app: { url: APP_URL + '/nardy' } }, { text: '📖 Правила', callback_data: 'tip_nardy' }],
-  [{ text: '🐊 Крокодил', web_app: { url: APP_URL + '/croc' } }, { text: '📖 Правила', callback_data: 'tip_croc' }]] } : undefined;
+// Меню на /start: широкая картинка, короткий текст с именем и несколько кнопок. «Все игры» и «Правила» открываются в этом же сообщении.
+const MENU_G = [['durak', '🃏', 'Дурак', 'в дурака'], ['chess', '♞', 'Шахматы', 'в шахматы'], ['mafia', '🔪', 'Мафия', 'в мафию'], ['billiards', '🎱', 'Бильярд', 'в бильярд'], ['bowling', '🎳', 'Боулинг', 'в боулинг'], ['eye', '👀', 'Зоркий глаз', 'в «Зоркий глаз»'],
+  ['rainbow', '🌈', 'Радуга', 'в «Радугу»'], ['checkers', '⛀', 'Шашки', 'в шашки'], ['sea', '⚓', 'Морской бой', 'в морской бой'], ['nardy', '🎲', 'Нарды', 'в нарды'], ['croc', '🐊', 'Крокодил', 'в «Крокодила»']];
+const gameUrl = g => APP_URL + (g === 'durak' ? '' : '/' + g);
+const byTwo = L => L.reduce((r, x, i) => (i % 2 ? r[r.length - 1].push(x) : r.push([x]), r), []);
+const MENU_BACK = [{ text: '⬅️ Назад', callback_data: 'menu_home' }], ONL_MIN = 10;   // сколько людей показываем в приветствии: если меньше, строки нет
+const daysN = n => n + ' ' + (n % 100 > 10 && n % 100 < 20 ? 'дней' : n % 10 === 1 ? 'день' : n % 10 > 1 && n % 10 < 5 ? 'дня' : 'дней');
+// страница меню: home — приветствие, games — все игры, rules — правила
+async function menuPage(page, from) {
+  if (page === 'games') return { text: '🎲 <b>Все игры</b>\nВыберите, во что сыграем:', kb: APP_URL && { inline_keyboard: [...byTwo(MENU_G.map(([g, i, n]) => ({ text: i + ' ' + n, web_app: { url: gameUrl(g) } }))), MENU_BACK] } };
+  if (page === 'rules') return { text: '📖 <b>Правила</b>\nНажмите на игру, и правила появятся в окошке:', kb: { inline_keyboard: [...byTwo(MENU_G.map(([g, i, n]) => ({ text: i + ' ' + n, callback_data: 'tip_' + g }))), MENU_BACK] } };
+  const name = escH(String((from && from.first_name) || '').slice(0, 24)), c = from ? await CL.get('tg' + from.id).catch(() => null) : null;
+  const old = !!(c && (c.gp || c.last)), v = old ? CL.view(c) : null, last = old && MENU_G.find(x => x[0] === (c.gl || (c.recent && c.recent[0] && c.recent[0].g)));
+  let t = (old ? '<b>С возвращением' : '<b>Привет') + (name ? ', ' + name : '') + '!</b>\n';
+  if (!old) t += '11 игр с друзьями прямо в Telegram. Соперник найдётся сам, а если никого нет, сядет бот. Начните с дурака, это просто.';
+  else if (c.last !== v.today) t += (v.streak > 1 ? '🔥 Серия: ' + daysN(v.streak) + ' подряд. ' : '') + 'Подарок дня ждёт в клубе: <b>+' + v.streakR[v.streak % 7] * (CL.vipOn(c) ? 2 : 1) + ' 🪙</b>';
+  else { const q = v.q.list, k = q.filter(x => x.done).length; t += (v.streak > 1 ? '🔥 Серия: ' + daysN(v.streak) + ' подряд. ' : '') + (k === q.length ? 'Все задания дня выполнены!' : 'Заданий дня выполнено: ' + k + ' из ' + q.length); }
+  const n = online().all; if (n >= ONL_MIN) t += '\n\n🟢 Сейчас в клубе: <b>' + n + '</b>';
+  const inv = 'https://t.me/share/url?url=' + encodeURIComponent(appLink(last ? last[0] : 'durak', from ? '-u' + from.id : '')) + '&text=' + encodeURIComponent('Заходи в Kwazar Games: 11 игр с друзьями прямо в Telegram. Сыграем?');
+  const kb = APP_URL && { inline_keyboard: [
+    ...(last ? [[{ text: last[1] + ' Играть ' + last[3], web_app: { url: gameUrl(last[0]) } }]] : []),
+    [{ text: last ? '🎮 Открыть клуб' : '🎮 Играть', web_app: { url: APP_URL + '/club' } }],
+    [{ text: '👥 Позвать друзей', url: inv }, { text: '➕ В группу', url: 'https://t.me/' + BOT + '?startgroup=play' }],
+    [{ text: '🎲 Все игры', callback_data: 'menu_games' }, { text: '📖 Правила', callback_data: 'menu_rules' }]] };
+  return { text: t, kb };
+}
 let MENU_ID = null;   // file_id картинки: после первой отправки Telegram хранит ее у себя
-async function sendMenu(chat) {
+async function sendMenu(chat, from) {
+  const p = await menuPage('home', from);
   try {
-    if (!MENU_ID) {
-      const fd = new FormData();
-      fd.append('chat_id', String(chat)); fd.append('caption', menuCap()); fd.append('parse_mode', 'HTML');
-      if (MENU_KB) fd.append('reply_markup', JSON.stringify(MENU_KB));
-      fd.append('photo', new Blob([fs.readFileSync(path.join(__dirname, 'menu.jpg'))], { type: 'image/jpeg' }), 'menu.jpg');
-      const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, { method: 'POST', body: fd })).json();
-      if (!r.ok) throw new Error(r.description);
-      MENU_ID = r.result.photo[r.result.photo.length - 1].file_id;
-      return;
-    }
-    await tg('sendPhoto', { chat_id: chat, photo: MENU_ID, caption: menuCap(), parse_mode: 'HTML', reply_markup: MENU_KB });
+    if (MENU_ID) { const r = await tgJ('sendPhoto', { chat_id: chat, photo: MENU_ID, caption: p.text, parse_mode: 'HTML', reply_markup: p.kb || undefined }); if (r.ok) return; MENU_ID = null; if (r.error_code === 403) return; }
+    const fd = new FormData(), f = ['start.jpg', 'menu.jpg'].find(x => fs.existsSync(path.join(__dirname, x)));   // нет новой картинки — отправим прежнюю
+    fd.append('chat_id', String(chat)); fd.append('caption', p.text); fd.append('parse_mode', 'HTML');
+    if (p.kb) fd.append('reply_markup', JSON.stringify(p.kb));
+    fd.append('photo', new Blob([fs.readFileSync(path.join(__dirname, f))], { type: 'image/jpeg' }), f);
+    const r = await (await fetch(`https://api.telegram.org/bot${TOKEN}/sendPhoto`, { method: 'POST', body: fd })).json();
+    if (!r.ok) throw new Error(r.description);
+    MENU_ID = r.result.photo[r.result.photo.length - 1].file_id;
   } catch (e) {   // нет картинки или Telegram отказал: показываем то же меню текстом
     console.error('menu:', e.message);
-    await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: menuCap(), reply_markup: MENU_KB });
+    await tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: p.text, reply_markup: p.kb || undefined });
   }
+}
+// кнопки «Все игры», «Правила» и «Назад»: меняем подпись и кнопки в том же сообщении
+async function menuTurn(cb) {
+  const m = cb.message, p = await menuPage(cb.data.slice(5), cb.from), k = { chat_id: m.chat.id, message_id: m.message_id, parse_mode: 'HTML', reply_markup: p.kb || undefined };
+  const r = await (m.photo ? tgJ('editMessageCaption', { ...k, caption: p.text }) : tgJ('editMessageText', { ...k, text: p.text }));
+  if (!r.ok && !/not modified/i.test(r.description || '')) console.error('menu edit:', r.description);
 }
 // ---------- приглашения: инлайн-режим (@бот в любом чате) и игра в группах ----------
 const INL = {
@@ -431,7 +441,9 @@ function inlineAnswer(q) {
 // -c и номер группы без минуса: кто откроет игру по такой ссылке, попадает в рейтинг этого чата
 const chatSuf = chat => (/^-\d{5,20}$/.test(String(chat)) ? '-c' + String(chat).slice(1) : '');
 const groupInvite = (chat, g, from) => { const code = rcode(); return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: INL[g].text(code), reply_markup: { inline_keyboard: [[{ text: INL[g].btn, url: appLink(g, code + (from ? '-u' + from : '') + chatSuf(chat)) }]] } }); };
+const gmAt = new Map();   // бота добавили кнопкой «В группу»: Telegram присылает и событие, и /start, а меню нужно одно
 function groupMenu(chat, from) {
+  const now = Date.now(); if (now - (gmAt.get(String(chat)) || 0) < 5000) return; if (gmAt.size > 500) gmAt.clear(); gmAt.set(String(chat), now);
   const b = g => ({ text: INL[g].title.split(' ')[0] + ' ' + ({ durak: 'Дурак', chess: 'Шахматы', mafia: 'Мафия', billiards: 'Бильярд', bowling: 'Боулинг', eye: 'Зоркий глаз', rainbow: 'Радуга', checkers: 'Шашки', sea: 'Морской бой', nardy: 'Нарды', croc: 'Крокодил' })[g], url: appLink(g, rcode() + (from ? '-u' + from : '') + chatSuf(chat)) });
   return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML',
     text: '🎲 <b>Kwazar Games в вашем чате</b>\nВыберите игру: каждая кнопка открывает отдельный стол, и все, кто нажмёт её, играют вместе.\n\nКоманды: /durak /chess /mafia /billiards /bowling /eye /rainbow /checkers /seabattle /nardy /croc',
@@ -471,6 +483,7 @@ async function onUpdate(u) {
     }
     tg('answerCallbackQuery', TIPS[cb.data] ? { callback_query_id: cb.id, text: TIPS[cb.data], show_alert: true } : { callback_query_id: cb.id });
     const ch = cb.message && cb.message.chat.id; if (!ch) return;
+    if (/^menu_(home|games|rules)$/.test(cb.data)) return cb.message.chat.type === 'private' ? menuTurn(cb) : null;
     if (cb.data == 'chat_top') { CL.chatJoin('tg' + cb.from.id, ch, cb.message.chat.title).catch(() => {}); return msg(ch, await CL.chatTopText(ch)); }   // кнопка «Рейтинг чата»
     if (cb.data == 'rules_chess') msg(ch, RULES_C, KB_C);
     else if (cb.data == 'rules_mafia') msg(ch, RULES_M, KB_M);
@@ -548,7 +561,7 @@ async function onUpdate(u) {
     if (c == 'rules' || c == 'help') return msg(id, RULES).then(() => msg(id, RULES_C)).then(() => msg(id, RULES_M)).then(() => msg(id, RULES_B)).then(() => msg(id, RULES_W)).then(() => msg(id, RULES_E)).then(() => msg(id, RULES_R)).then(() => msg(id, RULES_K)).then(() => msg(id, RULES_S)).then(() => msg(id, RULES_N)).then(() => msg(id, RULES_Z)).then(() => msg(id, CLUB_RULES));
     return;
   }
-  if (c == 'start' || c == 'menu' || c == 'play') { if (from) CL.markPM('tg' + from, true, { name: String(m.from.first_name || 'Игрок').slice(0, 24) }).catch(() => {}); return sendMenu(id); }
+  if (c == 'start' || c == 'menu' || c == 'play') { if (from) CL.markPM('tg' + from, true, { name: String(m.from.first_name || 'Игрок').slice(0, 24) }).catch(() => {}); return sendMenu(id, m.from); }
   if (c == 'durak') return msg(id, CARD_D, KB_D);
   if (c == 'chess') return msg(id, CARD_C, KB_C);
   if (c == 'mafia') return msg(id, CARD_M, KB_M);
@@ -692,7 +705,16 @@ function webUser(b) {
 const CARDS = new Map();   // картинки результатов для «Поделиться»: Telegram забирает их по ссылке, храним час
 // свои комнаты: какая игра и сколько людей сейчас за столом
 const urGame = g => (GAMES.includes(g) ? g : 'durak');
-const urLive = code => { const R = rooms[code]; return R ? { n: R.players.filter(p => !p.bot && !p.left).length, on: !!(R.started && !R.over) } : null; };
+// сколько человек помещается за столом
+const seatMax = g => ({ mafia: 12, bowling: BW_MAX, eye: EY_MAX, rainbow: RB_MAX, croc: CR_MAX, durak: 6 })[g] || 2;
+// что происходит за столом: сколько людей, идёт ли партия, кто сидит (фото — только если игрок разрешил показывать его в рейтингах)
+function urLive(code, uid) {
+  const R = rooms[code]; if (!R) return null;
+  const on = !!(R.started && !R.over), P = R.players.filter(p => on ? !p.left : p.bot || p.ws), H = P.filter(p => !p.bot);
+  return { n: H.length, on, over: !!R.over, sz: P.length, max: seatMax(R.game), here: !!uid && H.some(p => p.uid === uid),
+    seats: P.slice(0, 6).map(p => p.bot ? { b: 1 } : { n: p.name, ph: CL.picOf(CL.cached(p.uid)), fr: p.fr || '', fd: p.fd || null }) };
+}
+UR.setWeek(() => CL.weekOf()); UR.setDay(() => CL.dayOf());
 // открыли игру по ссылке из группы: проверяем через Telegram, что человек правда состоит в этом чате
 async function chatJoinCheck(me, chatId) {
   if (!TOKEN || CL.chatHas(me.uid, chatId)) return;
@@ -720,10 +742,12 @@ async function clubApi(b) {
   else if (a == 'support') res = await support(me, b);   // кнопка «Поддержка» в игре
   else if (a == 'me') res = {};   // только свежий профиль (ждём подтверждения оплаты)
   else if (a == 'chats') return { chats: await CL.chatsOf(me.uid) };   // рейтинги чатов игрока
-  else if (a == 'ur_list') { const adm = isAdm(me); return { ...(await UR.list(urGame(b.g), me.uid, String(b.q || '').slice(0, 40), urLive, adm)), adm }; }   // свои комнаты игроков
+  else if (a == 'ur_list') { const adm = isAdm(me); const g = urGame(b.g); return { ...(await UR.list(g, me.uid, String(b.q || '').slice(0, 40), urLive, adm)), oth: await UR.others(g, me.uid, urLive), ics: UR.ICONS, cols: UR.COLS, adm }; }   // свои комнаты игроков
   else if (a == 'ur_new') { const adm = isAdm(me); return await UR.create({ uid: me.uid, name: me.name }, urGame(b.g), String(b.title || '').slice(0, 60), String(b.pw || '').slice(0, 64), c => !!rooms[c], { admin: adm, days: adm ? b.days : 0, vip: await CL.vipUntil(me.uid) }); }
   else if (a == 'ur_del') { const adm = isAdm(me), r = await UR.remove(String(b.code || ''), me.uid, adm); if (r.ok && adm) console.log('admin room delete:', me.uid, b.code, r.name); return r; }
   else if (a == 'ur_star') { if (!isAdm(me)) return { err: 'Только для владельца клуба' }; return await UR.grant(String(b.code || ''), b.days); }   // звезда без оплаты
+  else if (a == 'ur_seat') return await UR.seat(urGame(b.g), me.uid, urLive);   // «Сесть к игрокам»
+  else if (a == 'ur_look') return await UR.look(me.uid, String(b.code || ''), String(b.ic || '').slice(0, 16), String(b.col || '').slice(0, 12));   // значок и цвет карточки
   else if (a == 'ur_ren') return await UR.rename(me.uid, String(b.code || ''), String(b.title || '').slice(0, 120), (await CL.vipUntil(me.uid)) > Date.now());
   else if (a == 'ur_top') return UR.topOf(String(b.code || ''), me.uid);
   else if (a == 'ur_buy') {   // счёт на оплату звёздами, открывается в приложении через openInvoice
@@ -916,7 +940,10 @@ function clubEnd(R, list) {
   try {
     if (list.some(x => x.p.prof && !x.p.bot && !gone(x.p))) CL.stat('g_' + R.game);   // партия, которую кто-то доиграл
     const hum = R.players.filter(p => p.prof && !p.bot).map(p => ({ uid: p.uid, name: p.prof.name || p.name }));
-    if (UR.isPaid(UR.get(R.code))) UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !gone(x.p)).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })));
+    const ms = R.gAt ? Date.now() - R.gAt : 0; R.gAt = 0;   // сколько шла партия: сданные сразу в «комнату недели» не идут
+    const { king, best } = UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !gone(x.p)).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })), hum.length > 1, ms);
+    if (king) sys(R, `👑 Новый король комнаты: ${king.n}`);
+    if (best) sys(R, '🔥 Теперь это комната недели: здесь играют больше всех');
     for (const x of list) {
       const p = x.p; if (!p.prof || p.bot || gone(p)) continue;
       CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins }, hum).catch(e => console.error('club game:', e.message));
@@ -2617,6 +2644,7 @@ function stateFor0(R, i) {
   };
 }
 function send(R) {
+  if (!R.started) R.gAt = 0; else if (R.over) R.gEnd = true; else if (!R.gAt || R.gEnd) { R.gAt = Date.now(); R.gEnd = false; }   // когда началась партия (для «комнаты недели»)
   if (R.game === 'rainbow') R.players.forEach(p => p.hand.sort((a, b) => a.c - b.c || rbVal(a) - rbVal(b)));   // рука по цветам
   else if (R.game === 'durak') R.players.forEach(p => p.hand.sort((a, b) => w(R, a) - w(R, b) || a.s - b.s));
   R.players.forEach((p, i) => { if (p.ws && p.ws.readyState == 1) p.ws.send(JSON.stringify(stateFor(R, i))); });
@@ -2782,14 +2810,15 @@ function mmLaunch(g, grp, size) {
 setInterval(() => { try { mmTick(); } catch (e) { console.error('mm:', e && e.stack || e); } }, 1000);
 // сколько людей в клубе: за столами, в поиске и с открытым приложением за последние 5 минут
 function online() {
-  const seen = new Set(CL.activeNow()), at = new Set(), g = {}; let queue = 0, nr = 0;
+  const seen = new Set(CL.activeNow()), at = new Set(), g = {}, w = {}; let queue = 0, nr = 0;   // w: сколько открытых комнат каждой игры ждут игроков
   for (const R of Object.values(rooms)) {
     let any = false;
     for (const p of R.players) if (!p.bot && p.ws && p.ws.readyState === 1) { seen.add(p.uid); at.add(p.uid); g[R.game] = (g[R.game] || 0) + 1; any = true; }
     if (any) nr++;
+    const ur = any && !R.started && UR.get(R.code); if (ur && !ur.pw && R.players.length < seatMax(R.game)) w[R.game] = (w[R.game] || 0) + 1;
   }
   for (const [k, Q] of Object.entries(MMQ)) for (const e of Q) if (e.ws.readyState === 1) { seen.add(e.uid); g[k] = (g[k] || 0) + 1; queue++; }
-  return { all: seen.size, g, play: at.size, queue, rooms: nr };
+  return { all: seen.size, g, w, play: at.size, queue, rooms: nr };
 }
 // сообщение всем открытым окнам игрока (задание выполнено, фишки и т. п.)
 const RL_CAP = 80, RL_RATE = 40;   // ограничение частоты сообщений от одного соединения (см. wss.on('connection'))
@@ -2864,7 +2893,7 @@ async function onMessage(ws, raw) {
       }
       if (R.started && R.over) toLobby(R);
       if (R.started) return err(ws, 'Игра уже идет');
-      if (R.players.length >= (R.game == 'chess' || R.game == 'billiards' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : R.game == 'checkers' || R.game == 'sea' || R.game == 'nardy' ? 2 : R.game == 'croc' ? CR_MAX : 6)) return err(ws, 'Комната заполнена');
+      if (R.players.length >= seatMax(R.game)) return err(ws, 'Комната заполнена');
       if (ws.q) mmLeave(ws);
       if (ws.R && ws.R !== R) onClose(ws);   // это окно уже сидело за другим столом
       addPlayer(ws, A, m.name, R);
