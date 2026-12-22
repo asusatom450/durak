@@ -871,7 +871,16 @@ const STATIONS = [
 // Бездействие в свой ход: предупреждение, штраф рейтинга, исключение
 const AFK_WARN = +process.env.AFK_WARN_MS || 50000, AFK_FINE = +process.env.AFK_FINE_MS || 80000,
   AFK_KICK = +process.env.AFK_KICK_MS || 180000, AFK_PEN = 10;
+const HB_MS = +process.env.HB_MS || 15000, HB_DEAD = HB_MS * 3;
 const GRACE = +process.env.GRACE_MS || 60000;
+// сообщение игрока в общий журнал. Кто написал, помним самим игроком (pl), а не номером: номера меняются, когда кто-то уходит
+function logSay(R, i, text) {
+  R.log.push(logBy({ n: i, name: R.players[i].name, text }, R.players[i])); R.log = R.log.slice(-30); R.logN++;
+}
+const logBy = (e, p) => (p ? Object.defineProperty(e, 'pl', { value: p }) : e);   // pl не перечисляется: игрокам не уходит
+const byWhom = (e, p) => !!(e.pl && p && (e.pl === p || (p.uid && e.pl.uid === p.uid)));
+// журнал для показа: номер автора пересчитан на сегодняшний; 99 — автора за столом уже нет
+const logV = (R, L = R.log) => L.slice(-30).map(e => { if (!e.pl) return e; const k = R.players.findIndex(p => byWhom(e, p)); return { ...e, n: k < 0 ? 99 : k }; });
 function sys(R, text) { R.log.push({ n: -1, name: '', text }); R.log = R.log.slice(-30); R.logN++; }
 const PHOTO = /^https:\/\/[\w.\/-]+$/;
 // Кто это: проверенный аккаунт Telegram (рейтинг ведется), иначе гость (без рейтинга)
@@ -901,13 +910,15 @@ function rate(pr, d, res) {
 }
 // Конец партии для клуба: задания дня, очки недели, последние соперники. Кто ушёл из партии, ничего не получает.
 // list: [{ p, res: 'win' | 'loss' | 'draw', extra }]
+// ушёл из партии и за это отвечает; p.fin: ушёл, когда своё уже доиграл (вышел из карт, убит в мафии), результат обычный
+const gone = p => !!p.left && !p.fin;
 function clubEnd(R, list) {
   try {
-    if (list.some(x => x.p.prof && !x.p.bot && !x.p.left)) CL.stat('g_' + R.game);   // партия, которую кто-то доиграл
+    if (list.some(x => x.p.prof && !x.p.bot && !gone(x.p))) CL.stat('g_' + R.game);   // партия, которую кто-то доиграл
     const hum = R.players.filter(p => p.prof && !p.bot).map(p => ({ uid: p.uid, name: p.prof.name || p.name }));
-    if (UR.isPaid(UR.get(R.code))) UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !x.p.left).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })));
+    if (UR.isPaid(UR.get(R.code))) UR.record(R.code, list.filter(x => x.p.prof && !x.p.bot && !gone(x.p)).map(x => ({ uid: x.p.uid, name: x.p.prof.name || x.p.name, res: x.res })));
     for (const x of list) {
-      const p = x.p; if (!p.prof || p.bot || p.left) continue;
+      const p = x.p; if (!p.prof || p.bot || gone(p)) continue;
       CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins }, hum).catch(e => console.error('club game:', e.message));
     }
   } catch (e) { console.error('club end:', e && e.stack || e); }
@@ -920,7 +931,7 @@ function settle(R) {
   const rr = R.players.map(p => rOf(p, 'durak'));
   R.players.forEach((p, i) => {
     if (!p.prof || p.bot) return;
-    const lost = i == R.loser || !!p.left;
+    const lost = i == R.loser || gone(p);
     R.result.push({ i, ...rate(p.prof, RT.delta(p.prof.games, lost ? 0 : 1, RT.durakE(rr, i)), lost ? 'loss' : 'win') });
   });
   clubEnd(R, hum.map(p => ({ p, res: R.players.indexOf(p) == R.loser ? 'loss' : 'win' })));
@@ -976,7 +987,8 @@ function endRound(R, took) { R.mv++;
   const a = took ? nxt(R, R.def) : (d.hand.length ? R.def : nxt(R, R.def));
   R.att = a; R.def = nxt(R, a);
 }
-const fin = R => { if (!open(R) && !R.players[R.def].hand.length) endRound(R, false); };
+// всё побито: круг кончается сам, если у защитника нет карт или атакующий уже ушёл и нажать «Бито» некому
+const fin = R => { if (!open(R) && (!R.players[R.def].hand.length || R.players[R.att].left)) endRound(R, false); };
 function attack(R, i, k) { R.mv++; const c = R.players[i].hand.splice(k, 1)[0]; R.table.push({ a: c }); fin(R); }
 function defend(R, i, k, oi) { R.mv++; const c = R.players[i].hand.splice(k, 1)[0]; R.table[oi].d = c; fin(R); }
 const take = (R, i) => endRound(R, true);
@@ -992,9 +1004,17 @@ function drop(R, p) { R.mv++; if (R.game === 'chess') return chDrop(R, p);
   if (R.game === 'nardy') return nrDrop(R, p);
   if (R.game === 'croc') return crDrop(R, p);
   const i = R.players.indexOf(p); if (i < 0 || p.left) return;
-  p.left = true; p.off = false; p.hand = [];
+  const done = R.started && !R.over && !p.hand.length && !R.deck.length;   // уже вышел из карт: не дурак, поражения нет
+  p.left = true; p.off = false; p.fin = done; p.hand = [];
   sys(R, p.name + ' покидает игру');
   if (!R.started || R.over) return;
+  if (done) {
+    if (i != R.att) return;
+    if (R.table.length && !open(R)) return endRound(R, false);
+    const n = R.players.length;   // подкидывать дальше может следующий, у кого есть карты
+    for (let k = 1; k < n; k++) { const j = (i + k) % n; if (j != R.def && R.players[j].hand.length) { R.att = j; return; } }
+    return;   // карты только у защитника: он отбивается, и круг закончится сам
+  }
   const alive = R.players.filter(q => q.hand.length);
   if (alive.length <= 1) { R.over = true; R.loser = i; settle(R); return; }
   if (i == R.def || (i == R.att && R.table.length)) endRound(R, false);   // карты со стола уходят в отбой
@@ -1008,7 +1028,11 @@ const notify = (p, o) => { if (p.ws && p.ws.readyState == 1) p.ws.send(JSON.stri
 function chatOk(R, i, tx) {
   const p = R.players[i]; if (!p || !tx) return null;
   const f = UR.chatFilter(tx, !!p.vip);
-  if (f.err) { notify(p, { ev: 'chatno', text: f.err }); return null; }
+  if (f.err) { notify(p, { ev: 'chatno', text: f.err, back: 1 }); return null; }   // back: вернуть текст в поле ввода
+  // не чаще: 5 сообщений сразу, дальше одно в 2 секунды; в «Крокодиле» чат — это ответы, там можно быстрее
+  const [cap, gap] = R.game === 'croc' ? [10, 700] : [5, 2000], now = Date.now();
+  p.cht = Math.max(p.cht || 0, now - cap * gap) + gap;
+  if (p.cht > now) { const s = Math.ceil((p.cht - now) / 1000); p.cht -= gap; notify(p, { ev: 'chatno', text: `Не так быстро: подождите ${s} с`, back: 1 }); return null; }
   return f.text || null;
 }
 function afkTick(R) {
@@ -1027,6 +1051,7 @@ function afkTick(R) {
   if (R.idleKey !== key) { R.idleKey = key; R.idleSince = Date.now(); R.warned = R.fined = false; return; }
   if (!p || p.bot || p.left || p.off) return;   // боты ходят сами, у отключившегося свои правила
   const el = Date.now() - R.idleSince;
+  if (!p.hand.length) { if (el >= 10000 && R.table.length && !open(R)) { endRound(R, false); send(R); } return; }   // карт уже нет: за «Бито» не штрафуем, круг закрывается сам
   if (el >= AFK_KICK) {
     sys(R, `🚪 ${p.name} исключен за бездействие`); notify(p, { ev: 'afk', stage: 'kick' }); drop(R, p); send(R);
   } else if (el >= AFK_FINE && !R.fined) {
@@ -1062,7 +1087,7 @@ function chStart(R, tc) {
   if (R.players.length < 2) { R.started = false; R.over = false; return; }
   R.col = again && R.col ? [R.col[1], R.col[0]] : (Math.random() < .5 ? ['w', 'b'] : ['b', 'w']);
   const ms = (CH_TC.includes(tc) ? tc : 10) * 60000;
-  R.ch = new Chess(); R.started = true; R.over = false; R.result = null; R.rres = null; R.draw = null; R.last = null;
+  R.ch = new Chess(); R.started = true; R.over = false; R.result = null; R.rres = null; R.draw = null; R.drAt = [-9, -9]; R.last = null;
   R.tc = ms / 60000; R.cl = { w: ms, b: ms, since: Date.now() }; R.mv++; pcolStart(R);
 }
 // Шахматы: обычное Эло, партия с компьютером тоже идёт в зачёт. Партии короче 4 полуходов не считаются.
@@ -1114,8 +1139,11 @@ function chMsg(R, i, m) {
   else if (m.t == 'move') { if (playing) chMove(R, i, m); }
   else if (m.t == 'resign') { if (playing) chEnd(R, { winner: chOther(c), reason: 'resign' }); }
   else if (m.t == 'draw') {
-    if (!playing) return;
-    R.draw = i;
+    if (!playing || R.draw === i) return;
+    if (R.draw != null) return chEnd(R, { winner: null, reason: 'agreed' });   // соперник уже предложил: оба за ничью
+    const at = R.drAt || (R.drAt = [-9, -9]), hl = R.ch.history().length;
+    if (hl - at[i] < 6) return notify(R.players[i], { ev: 'chatno', text: 'Предложить ничью снова можно через 3 хода' });
+    at[i] = hl; R.draw = i;
     const oi = 1 - i, op = R.players[oi];
     if (op.bot) {   // компьютер соглашается, если не выигрывает
       if (chEval(R.ch, R.col[oi]) <= 0) chEnd(R, { winner: null, reason: 'agreed' });
@@ -1180,10 +1208,10 @@ function chState(R, i) {
     clk: R.cl ? { w: R.cl.w - (playing && turn == 'w' ? now - R.cl.since : 0), b: R.cl.b - (playing && turn == 'b' ? now - R.cl.since : 0), turn, run: playing } : null,
     result: R.result || null, win: R.result ? (R.result.winner ? R.col.indexOf(R.result.winner) : -1) : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -1201,13 +1229,14 @@ function mfVis(R, e, j) {
   return true;
 }
 function mfPush(R, e) {
+  if (e.n >= 0) logBy(e, R.players[e.n]);
   R.log.push(e); R.log = R.log.slice(-40);
   R.players.forEach((p, j) => { if (mfVis(R, e, j)) p.lc = (p.lc || 0) + 1; });
 }
 const mfSys = (R, text) => mfPush(R, { n: -1, text, ch: 'all' });
 function mfStart(R) {
   R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
-  R.players.forEach(p => { p.off = false; p.left = false; clearTimeout(p.tm); p.lc = 0; });
+  R.players.forEach(p => { p.off = false; p.left = false; p.fin = false; clearTimeout(p.tm); p.lc = 0; });
   const n = R.players.length;
   if (n < 5) { R.started = false; R.over = false; R.mf = null; return; }
   const mc = n >= 12 ? 4 : n >= 9 ? 3 : n >= 6 ? 2 : 1, roles = [];
@@ -1328,6 +1357,7 @@ function mfTick(R) {
 function mfDrop(R, p) {
   const i = R.players.indexOf(p); if (i < 0 || p.left) return;
   p.left = true; p.off = false;
+  if (R.started && !R.over && R.mf && !R.mf.alive[i]) p.fin = true;   // уже убит или изгнан: ждать конца не обязан, результат как у команды
   if (!R.started || R.over || !R.mf || !R.mf.alive[i]) return;
   R.mf.alive[i] = false; R.mf.fate[i] = 'left'; mfSys(R, `🚪 ${p.name} покидает игру: ${MF_RN[R.mf.roles[i]]}`);
   mfWinCheck(R);
@@ -1338,7 +1368,7 @@ function mfSettle(R) {
   const team = t => P.map((p, i) => (side(i) == t ? rOf(p, 'mafia') : null)).filter(x => x != null), rm = team('mafia'), rt = team('town');
   P.forEach((p, i) => {
     if (!p.prof || p.bot) return;
-    const win = !p.left && side(i) == mf.won, E = side(i) == 'mafia' ? RT.teamE(rm, rt) : RT.teamE(rt, rm);
+    const win = !gone(p) && side(i) == mf.won, E = side(i) == 'mafia' ? RT.teamE(rm, rt) : RT.teamE(rt, rm);
     R.rres.push({ i, ...rate(p.prof, RT.delta(p.prof.games, win ? 1 : 0, E), win ? 'win' : 'loss') });
   });
   clubEnd(R, P.map((p, i) => ({ p, res: side(i) == mf.won ? 'win' : 'loss', extra: { role: mf.roles[i] } })));
@@ -1383,7 +1413,7 @@ function mfState(R, i) {
     phase: mf ? mf.phase : 'lobby', day: mf ? mf.day : 0, left: mf ? Math.max(0, mf.end - now) : 0, dur: mf ? mf.dur : 0,
     myRole: my, alive: aliveMe, won: mf ? mf.won : null, need: 5,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, mfx: p.mfx || '', lw: p.lw || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, mfx: p.mfx || '', lw: p.lw || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       alive: mf ? mf.alive[j] : true, fate: mf && mf.fate ? mf.fate[j] || null : null,
       role: mf && (ghost || j === i || (mafiaMe && mf.roles[j] == 'mafia') || !mf.alive[j]) ? mf.roles[j] : null,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null
@@ -1391,7 +1421,7 @@ function mfState(R, i) {
     mv: mf && mafiaMe && mf.phase == 'night' ? mf.nv : null, heal: mf && my == 'doctor' ? mf.heal : null, lastHeal: mf && my == 'doctor' ? mf.lastHeal : -1,
     check: mf && my == 'sheriff' ? mf.check : null, checks: mf && my == 'sheriff' ? mf.checks : null,
     votes: mf && mf.phase == 'vote' ? mf.votes : null, ready: mf ? Object.keys(mf.ready).map(Number) : [],
-    log: R.log.filter(e => mfVis(R, e, i)).slice(-30), logN: R.players[i].lc || 0, rres: R.rres || null, radio: R.radio || null, now
+    log: logV(R, R.log.filter(e => mfVis(R, e, i))), logN: R.players[i].lc || 0, rres: R.rres || null, radio: R.radio || null, now
   };
 }
 
@@ -1516,10 +1546,10 @@ function blState(R, i) {
     msg: bl ? bl.msg : '', seq: bl ? bl.seq : 0, last: bl ? bl.last || null : null, left: bl ? Math.max(0, bl.end - now) : 0, shotMs: BL_MS,
     winner: bl && bl.over ? bl.winner : null, reason: bl && bl.over ? bl.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, cue: p.cue || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, cue: p.cue || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -1658,10 +1688,10 @@ function bwState(R, i) {
     pins: bw ? bw.pins.map(q => [q.id, q.x, q.y]) : [], seq: bw ? bw.seq : 0, left: bw && playing ? Math.max(0, bw.end - now) : 0, rollMs: BW_MS,
     last: bw ? bw.last : null, win: bw && bw.over ? bw.win : null, tot: bw && bw.over ? bw.tot : null, rres: R.rres || null, max: BW_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, best: p.prof.best || 0 } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -1769,10 +1799,10 @@ function eyState(R, i) {
     ready: ey && playing ? Math.max(0, ey.readyAt - now) : 0, frz: ey && playing ? Math.max(0, ey.frz[i] - now) : 0, last: ey ? ey.last : null,
     win: ey && ey.over ? ey.win : null, fast: ey ? ey.fast : [], miss: ey ? ey.miss : [], rres: R.rres || null, max: EY_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, draws: p.prof.draws || 0 } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -1942,10 +1972,10 @@ function rbState(R, i) {
     left: playing ? Math.max(0, rb.end - now) : 0, turnMs: RB_MS, last: rb ? rb.last : null, seq: rb ? rb.seq : 0,
     winner: rb && rb.over ? rb.winner : null, rres: R.rres || null, max: RB_MAX,
     players: P.map(p => ({
-      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -1966,6 +1996,7 @@ async function dailyJoin(ws, m) {
   if (R0) return reattach(ws, R0, A.uid);
   if (await CL.dailyDoneBy(A.uid)) return err(ws, 'Вы уже прошли задачу дня. Новая будет завтра!');
   A.cl = await CL.get(A.uid, { name: A.prof.name, photo: A.prof.photo }).catch(() => null);
+  if (ws.readyState !== 1 || ws.R) return;
   const code = rcode(5), R = rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: g,
     daily: { type: g, day: D.day, seed: D.seed, n: D.n, uid: A.uid, t0: Date.now(), mv: 0 } };
   addPlayer(ws, A, m.name, R);
@@ -2122,10 +2153,10 @@ function ckState(R, i) {
     caps: ck ? ck.caps : { w: 0, b: 0 }, left: playing ? Math.max(0, ck.end - now) : 0, moveMs: CK_MS,
     winner: ck && ck.over ? (ck.winner ? R.col.indexOf(ck.winner) : -1) : null, reason: ck && ck.over ? ck.reason : '', rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -2213,10 +2244,10 @@ function sbState(R, i) {
     left: playing && sb ? Math.max(0, sb.end - now) : 0, shotMs: SB_MS, setupMs: SB_SETUP,
     winner: sb && sb.over ? sb.winner : null, reason: sb && sb.over ? sb.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -2325,10 +2356,10 @@ function nrState(R, i) {
     pip: { w: NR.pip(S, 'w'), b: NR.pip(S, 'b') }, left: playing && !nr.pass ? Math.max(0, nr.end - now) : 0, turnMs: NR_MS,
     winner: nr && nr.over ? R.col.indexOf(nr.winner) : null, reason: nr && nr.over ? nr.reason : '', mars: !!(nr && nr.mars), rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -2432,7 +2463,7 @@ function crChat(R, i, m) {
     } else if (g === w) return crHit(R, i);
     else if (crNear(g, w)) notify(p, { ev: 'crnear', text: tx });
   }
-  R.log.push({ n: i, name: p.name, text: tx }); R.log = R.log.slice(-30); R.logN++;
+  logSay(R, i, tx);
 }
 // линии рисунка художника: рассылаются сразу, без общего состояния
 function crDraw(R, i, m) {
@@ -2512,7 +2543,7 @@ function crTick(R) {
     if (Math.random() < pr * p.sk) { crHit(R, j); ch = true; continue; }
     if (Math.random() < .07 && sec > 3) {   // промахи компьютера для живости
       const list = cr.lvl === 3 ? CW.HARD : cr.lvl === 2 ? CW.MEDIUM : CW.EASY, w = list[Math.random() * list.length | 0];
-      if (crNorm(w) !== crNorm(cr.word)) { R.log.push({ n: j, name: p.name, text: w }); R.log = R.log.slice(-30); R.logN++; ch = true; }
+      if (crNorm(w) !== crNorm(cr.word)) { logSay(R, j, w); ch = true; }
     }
   }
   if (ch) send(R);
@@ -2529,10 +2560,10 @@ function crState(R, i) {
     did: cr ? cr.turnId : 0, ver: cr ? cr.ver : 0, last: cr ? cr.last : null, max: CR_MAX,
     win: cr && cr.over ? cr.win : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
-    log: R.log.slice(-30), logN: R.logN, radio: R.radio || null, now
+    log: logV(R), logN: R.logN, radio: R.radio || null, now
   };
 }
 
@@ -2559,6 +2590,7 @@ function botStep(R) {
 function stateFor(R, i) {
   const st = stateFor0(R, i);
   if (R.daily) st.daily = { type: R.daily.type, res: R.dres || null };
+  if (R.over && !R.daily) { st.ag = R.players.map((p, j) => (p.ag ? j : -1)).filter(j => j >= 0); st.agIn = R.agAt ? Math.max(0, R.agAt - Date.now()) : 0; }
   return st;
 }
 function stateFor0(R, i) {
@@ -2576,11 +2608,11 @@ function stateFor0(R, i) {
   return {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
     tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: (R.deckBack || deckBackOf(R)).id, deckBd: (R.deckBack || deckBackOf(R)).bd,
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
-    log: R.log.slice(-30), logN: R.logN,
+    log: logV(R), logN: R.logN,
     hand: R.players[i].hand
   };
 }
@@ -2608,7 +2640,7 @@ const err = (ws, m) => ws.send(JSON.stringify({ err: m }));
 function toLobby(R) {
   R.started = false; R.over = false; R.mf = null; R.rres = null; R.result = null; R.mv++;
   R.players = R.players.filter(p => p.bot || p.ws);   // кто на связи, остаётся, даже если выходил из прошлой партии
-  R.players.forEach(p => { p.off = false; p.left = false; clearTimeout(p.tm); p.lc = 0; });
+  R.players.forEach(p => { p.off = false; p.left = false; p.fin = false; p.ag = false; clearTimeout(p.tm); p.lc = 0; }); clearTimeout(R.agTm); R.agAt = 0;
 }
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
@@ -2657,6 +2689,34 @@ function reattach(ws, R, uid) {
   if (o && o !== ws) o.close();
   ws.send(JSON.stringify({ ev: 'matched', room: R.code }));
   send(R);
+}
+// ---------- реванш: новая партия начинается, когда согласны все, кто остался за столом ----------
+// Нас двое: ждём ответа соперника. Больше: через AG_MS начинают те, кто согласился (с ботами хватит и одного).
+const AG_MS = +process.env.AG_MS || 20000;
+const AGAIN = { durak: start, chess: R => chStart(R, R.tc), billiards: blStart, bowling: bwStart, eye: eyStart, rainbow: rbStart, checkers: ckStart, sea: sbStart, nardy: nrStart, croc: crStart };
+const here = R => R.players.filter(p => !p.bot && p.ws && p.ws.readyState === 1);
+const AG_BACK = +process.env.AG_BACK || 6000;   // связь моргнула после партии: столько ждём, прежде чем снять приглашение
+const blink = R => R.players.filter(p => !p.bot && !p.ws && !p.left && p.agT > Date.now());
+function agStart(R) {
+  clearTimeout(R.agTm); R.agAt = 0;
+  for (const p of here(R)) if (!p.ag) {   // не ответил: остаётся со своим итогом, в новую партию не попадает
+    const w = p.ws; notify(p, { ev: 'agskip' }); p.ws = null; w.R = null; w.p = null;
+  }
+  R.players = R.players.filter(p => p.bot || p.ws);
+  R.players.forEach(p => { if (!p.bot) { p.left = false; p.fin = false; } p.ag = false; });
+  AGAIN[R.game](R); send(R);
+}
+function agCheck(R) {
+  if (!R.over || R.daily) return;
+  const H = here(R), yes = H.filter(p => p.ag); if (!yes.length) { clearTimeout(R.agTm); R.agAt = 0; return; }
+  const wait = H.filter(p => !p.ag && !p.left).concat(blink(R));
+  const enough = yes.length + R.players.filter(p => p.bot).length >= 2;
+  if (!wait.length) { if (enough || H.length === 1 && R.agSolo) return agStart(R); yes.forEach(p => { p.ag = false; }); clearTimeout(R.agTm); R.agAt = 0; return; }
+  if (enough && !R.agAt) { R.agAt = Date.now() + AG_MS; R.agTm = setTimeout(() => { if (R.over && R.agAt && rooms[R.code] === R) agStart(R); }, AG_MS); }
+}
+function agMsg(R, i) {
+  const p = R.players[i]; if (p.ag) return;
+  p.ag = true; R.agSolo = here(R).length === 1 && !blink(R).length; agCheck(R);   // за столом один: новая партия или лобби сразу
 }
 async function mmJoin(ws, m) {
   if (ws.R || ws.q) return;
@@ -2740,10 +2800,11 @@ wss.on('connection', ws => {
   // Ограничение частоты: до 80 сообщений подряд, дальше 40 в секунду (рисование в «Крокодиле» шлёт ~22 в секунду).
   // Лишние сообщения отбрасываются; кто набрал 500 отброшенных, тот явно шлёт мусор: соединение закрывается.
   ws.tok = RL_CAP; ws.tokAt = Date.now(); ws.drops = 0;
+  ws.alive = Date.now(); ws.on('pong', () => { ws.alive = Date.now(); });
   ws.on('error', () => {});   // слишком большое сообщение или оборванная связь: ws сам закроет соединение
 
   ws.on('message', raw => {
-    const now = Date.now();
+    const now = Date.now(); ws.alive = now;
     ws.tok = Math.min(RL_CAP, ws.tok + (now - ws.tokAt) * RL_RATE / 1000); ws.tokAt = now;
     if (ws.tok < 1) { if (++ws.drops >= 500) ws.terminate(); return; }
     ws.tok--;
@@ -2751,9 +2812,17 @@ wss.on('connection', ws => {
   });
   ws.on('close', () => { try { onClose(ws); } catch (e) { console.error('close:', e && e.stack || e); } });
 });
+// Связь могла пропасть без предупреждения (метро, лифт): раз в 15 секунд спрашиваем каждое окно, молчащих 45 секунд отключаем.
+// Дальше как обычно: «потерял связь» и минута на возвращение.
+setInterval(() => wss.clients.forEach(w => {
+  if (w.readyState !== 1) return;
+  if (Date.now() - (w.alive || 0) > HB_DEAD) return w.terminate();
+  try { w.ping(); } catch {}
+}), HB_MS);
 async function onMessage(ws, raw) {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (!m || typeof m !== 'object') return;
+    if (m.t == 'hb') return ws.send('{"ev":"hb"}');   // страница проверяет связь
     if (m.t == 'join') {
       const code = String(m.room || '').toUpperCase().slice(0, 8);
       if (!code) return err(ws, 'Введите код комнаты');
@@ -2773,6 +2842,7 @@ async function onMessage(ws, raw) {
         if (rooms[code]) return err(ws, 'Комната закрылась, попробуйте ещё раз');
         rooms[code] = R;
       }
+      if (ws.readyState !== 1) { if (!R.players.length && rooms[code] === R) delete rooms[code]; return; }   // игру закрыли, пока шёл вход: за стол не сажаем
       if (UR0) {
         const v = UR.enter(code, A.uid, m.pw == null ? null : String(m.pw).slice(0, 64));
         if (!v.ok) {   // нужен пароль: клиент покажет окно ввода и зайдёт снова
@@ -2785,15 +2855,18 @@ async function onMessage(ws, raw) {
       const old = uid && R.players.find(p => p.uid == uid);
       if (old) {
         if (old.left) return err(ws, 'Вы покинули эту партию. Дождитесь ее окончания.');
+        if (ws.R && ws.R !== R) onClose(ws);
         const o = old.ws; old.ws = ws; ws.p = old; ws.R = R; ws.quid = uid; if (CL.cached(uid)) old.md = CL.showcase(CL.cached(uid)); clearTimeout(R.gc); R.idleKey = null;
         if (old.off) { clearTimeout(old.tm); old.off = false; sys(R, old.name + ' вернулся'); }
         if (o && o !== ws) o.close();
+        old.agT = 0; agCheck(R);
         return send(R);
       }
       if (R.started && R.over) toLobby(R);
       if (R.started) return err(ws, 'Игра уже идет');
       if (R.players.length >= (R.game == 'chess' || R.game == 'billiards' ? 2 : R.game == 'mafia' ? 12 : R.game == 'bowling' ? BW_MAX : R.game == 'eye' ? EY_MAX : R.game == 'rainbow' ? RB_MAX : R.game == 'checkers' || R.game == 'sea' || R.game == 'nardy' ? 2 : R.game == 'croc' ? CR_MAX : 6)) return err(ws, 'Комната заполнена');
       if (ws.q) mmLeave(ws);
+      if (ws.R && ws.R !== R) onClose(ws);   // это окно уже сидело за другим столом
       addPlayer(ws, A, m.name, R);
       return send(R);
     }
@@ -2805,7 +2878,7 @@ async function onMessage(ws, raw) {
     if (m.t == 'leave') {   // кнопка «Выйти»: из лобби просто уходим, из идущей партии сразу (без ожидания связи), это поражение
       const p = ws.p; clearTimeout(p.tm);
       if (R.started && !R.over && !p.left) { p.off = false; drop(R, p); }
-      onClose(ws); ws.R = null; ws.p = null;
+      onClose(ws, true); ws.R = null; ws.p = null;
       return;
     }
     if (m.t == 'rematch') {   // реванш: новая комната, соперникам-людям приходит вызов от бота
@@ -2837,7 +2910,7 @@ async function onMessage(ws, raw) {
       const why = WHY[m.w | 0] || 'Другое', note = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
       const idOf = p => p.uid && /^tg\d+$/.test(p.uid) ? p.uid.slice(2) : '';
       const oid = idOf(o), mid = idOf(me);
-      const said = (R.log || []).filter(e => e && e.n === j && e.text).slice(-6).map(e => '• ' + escH(String(e.text).slice(0, 120))).join('\n');
+      const said = (R.log || []).filter(e => e && byWhom(e, o) && e.text).slice(-6).map(e => '• ' + escH(String(e.text).slice(0, 120))).join('\n');
       const txt = `🚩 <b>Жалоба на игрока</b> · ${GNAME[R.game] || R.game}${R.quick ? ' · быстрая игра' : ''}\n\nНа кого: ${escH(o.name)}${oid ? ` (<code>${oid}</code>)` : ' (гость без Telegram)'}\nОт кого: ${escH(me.name)}${mid ? ` (<code>${mid}</code>)` : ''}\nПричина: <b>${why}</b>${note ? '\nКомментарий: ' + escH(note) : ''}\n\n💬 Последние сообщения ${escH(o.name)}:\n${said || '— нет —'}${oid ? `\n\nЗаблокировать: <code>/ban ${oid} 7д ${why.toLowerCase()}</code>` : ''}`;
       let ok = false;
       for (const ad of ADMINS) { const r = await tgJ('sendMessage', { chat_id: ad, parse_mode: 'HTML', text: txt }).catch(() => null); if (r && r.ok) ok = true; }
@@ -2862,12 +2935,13 @@ async function onMessage(ws, raw) {
       sys(R, stn ? `🎵 Радио: ${stn.name} (запустил ${R.players[i].name})` : `🔇 Радио выключено (${R.players[i].name})`);
       return send(R);
     }
+    if (m.t == 'again' && R.game !== 'mafia') { if (R.over && !R.daily) { agMsg(R, i); if (R.over) send(R); } return; }
     if (R.game === 'mafia' && m.t == 'chat') { mfChat(R, i, m); return send(R); }
     if (R.game === 'croc' && m.t == 'chat') { crChat(R, i, m); return send(R); }
     if (m.t == 'chat') {
       const f = chatOk(R, i, String(m.text || '').trim().slice(0, 80)); if (f == null) return;
       const tx = f;
-      if (tx) { R.log.push({ n: i, name: R.players[i].name, text: tx }); R.log = R.log.slice(-30); R.logN++; }
+      if (tx) logSay(R, i, tx);
       return send(R);
     }
     if (m.t == 'react') { if (EMO.includes(m.e)) bcast(R, { ev: 'react', from: i, e: m.e }); return; }
@@ -2904,11 +2978,11 @@ async function onMessage(ws, raw) {
           if (oi >= 0) defend(R, i, m.i, oi);
         } else if (canAtk(R, i, c)) attack(R, i, m.i);
       } else if (m.t == 'take' && i == R.def && open(R)) take(R, i);
-      else if (m.t == 'done' && i != R.def && R.table.length && !open(R)) endRound(R, false);
+      else if (m.t == 'done' && i != R.def && (i == R.att || R.players[i].hand.length) && !R.players[i].left && R.table.length && !open(R)) endRound(R, false);
     }
     send(R);
 }
-function onClose(ws) {
+function onClose(ws, bye) {
     if (ws.q) mmLeave(ws);
     const R = ws.R, p = ws.p; if (!R || !p || p.ws !== ws) return;
     const i = R.players.indexOf(p); if (i < 0) return;
@@ -2922,7 +2996,14 @@ function onClose(ws) {
       clearTimeout(R.tm);
       if (!R.started || R.over) delete rooms[R.code];
       else R.gc = setTimeout(() => { if (!R.players.some(q => q.ws)) { clearTimeout(R.tm); delete rooms[R.code]; } }, GRACE + 30000);
-    } else send(R);
+    } else {
+      if (R.started && R.over && !R.daily && !p.bot) {
+        if (bye) { p.ag = false; p.agT = 0; }
+        else { p.agT = Date.now() + AG_BACK; setTimeout(() => { if (p.ws || !R.over || rooms[R.code] !== R || !R.players.includes(p)) return; p.ag = false; p.agT = 0; agCheck(R); send(R); }, AG_BACK + 20); }
+        agCheck(R);
+      }
+      send(R);
+    }
 }
 
 // Ошибка в одной комнате не останавливает таймеры остальных

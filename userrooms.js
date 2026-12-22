@@ -27,11 +27,19 @@ const save = r => db.dset('rooms', r.code, r).catch(e => console.error('rooms sa
 // ---------- название ----------
 // латинские буквы, похожие на русские, заменяем, чтобы «xуй» не прошло фильтр
 const LOOK = { a: 'а', e: 'е', o: 'о', p: 'р', c: 'с', x: 'х', y: 'у', k: 'к', m: 'м', t: 'т', h: 'н', b: 'в', u: 'и', '3': 'з', '0': 'о', 'ё': 'е' };
-const WORD_START = ['хуе', 'хуя', 'хуи', 'бля', 'еба', 'ебл', 'ебу', 'ебн', 'еби', 'заеб', 'выеб', 'проеб', 'наеб', 'доеб', 'уеб', 'съеб', 'отъеб', 'поеб', 'сука', 'суки', 'сучк', 'сучар', 'мраз', 'шалав', 'долбо', 'пидр', 'дебил', 'даун'];
+const WORD_START = ['хуе', 'хуя', 'хуи', 'бля', 'еба', 'ебл', 'ебу', 'ебн', 'еби', 'заеб', 'выеб', 'проеб', 'наеб', 'доеб', 'уеб', 'съеб', 'отъеб', 'поеб', 'сука', 'суки', 'сучк', 'сучар', 'мраз', 'охуе', 'охуи', 'ахуе', 'нихуя', 'похуи', 'шалав', 'долбо', 'пидр', 'дебил', 'даун'];
 const ANYWHERE = ['хуй', 'пизд', 'пидор', 'пидар', 'гандон', 'залуп', 'шлюх', 'мудак', 'мудил', 'дроч', 'ебат', 'ебан', 'ебал', 'порн', 'казино', 'ставк', 'fuck', 'shit', 'bitch', 'porn', 'casino', 'xxx'];
 // запрещено всем, в том числе VIP: нацизм, экстремизм, оскорбления по национальности
 const HARD_ANY = ['нацист', 'нацизм', 'гитлер', 'hitler', 'nazi', 'свастик', 'swastik', 'фашист', 'фашизм', 'зигхайл', 'siegheil', 'хайльгитлер', 'игил', 'isis', 'теракт', 'терракт', 'шахид', 'джихад', 'черножоп', 'узкоглаз', 'жидовск', 'жидяр', 'хохляц', 'хохлятск', 'москальск', 'кацапск', 'nigg', 'пиндос'];
 const HARD_WORD = ['хач', 'хачи', 'хача', 'хачей', 'хачик', 'хачики', 'жид', 'жиды', 'жида', 'жидов', 'жидам', 'хохол', 'хохла', 'хохлы', 'хохлов', 'хохлам', 'чурка', 'чурки', 'чурок', 'чуркам', 'негр', 'негры', 'негра', 'негров', 'москаль', 'москали', 'москалей', 'кацап', 'кацапы', 'кацапов', 'русня', 'рашка', 'чучмек', 'чучмеки'];
+// обычные слова, внутри которых случайно оказались буквы из списков выше: «спорный», «дебаты», «страхуй», «доставка»
+const SAFE = [/(?:с|у|(?<!о)то|^о)порн/g, /дебат/g, /учебат/g, /хлеба/g, /колеба/g, /гребат/g, /гребал/g, /скреба/g, /тереба/g, /стеба/g, /(?:страх|псих|штрих)уй/g, /(?:дв|в|с)игил/g, /[cс]risis/g,
+  /^ебурт/g, /^блях/g, /^бляшк/g, /^даун(?:шифт|хил|таун|грейд|лоад)/g, /^x{2,}l$/g, /^х{2,}l$/g, /shitake/g, /(?:д?о|по|под|за|при|вы|пере|об|рас|в|у|от|на|со|пред)ставк/g];
+const unsafe = w => SAFE.reduce((x, r) => x.replace(r, ' '), w);
+const bads = (w, L) => { if (!L.some(b => w.includes(b))) return false; const u = unsafe(w); return L.some(b => u.includes(b)); };
+const badStart = w => WORD_START.some(b => w.startsWith(b)) && WORD_START.some(b => unsafe(w).startsWith(b));
+// короткие корни, которые легко получаются на стыке двух обычных слов («шах иди»): в склеенном названии их не ищем
+const JOIN_ANY = HARD_ANY.filter(b => !['шахид', 'игил', 'isis', 'теракт'].includes(b));
 const normName = s => String(s || '').normalize('NFC').replace(/\s+/g, ' ').trim();
 const nameKey = s => normName(s).toLowerCase().replace(/ё/g, 'е');
 function badName(name, free, chat) {   // free (VIP): мат можно, но не ссылки, нацизм и оскорбления по национальности
@@ -44,10 +52,9 @@ function badName(name, free, chat) {   // free (VIP): мат можно, но н
   for (const w of raw) { if (w.length === 1 && single) words[words.length - 1] += w; else words.push(w); single = w.length === 1; }
   const conv = words.map(w => [...w].map(ch => LOOK[ch] || ch).join(''));
   const all = words.concat(conv), joined = chat ? [] : [words.join(''), conv.join('')];   // в чате слова не склеиваем: «шах иди» — не «шахид»
-  if (all.some(w => HARD_WORD.includes(w)) || all.concat(joined).some(w => HARD_ANY.some(b => w.includes(b)))) return true;
+  if (all.some(w => HARD_WORD.includes(w)) || all.some(w => bads(w, HARD_ANY)) || joined.some(w => bads(w, JOIN_ANY))) return true;
   if (free) return false;
-  return words.concat(conv).some(w => (chat ? MASK_ANY : ANYWHERE).some(b => w.includes(b)))
-    || conv.some(w => WORD_START.some(b => w.startsWith(b)));
+  return all.some(w => bads(w, chat ? MASK_ANY : ANYWHERE)) || conv.some(badStart);
 }
 // сообщение в чате за столом: ссылки, нацизм и рознь не пропускаем никому; мат без VIP заменяем звёздочками
 const MASK_ANY = ANYWHERE.filter(b => !['казино', 'ставк', 'casino'].includes(b));
@@ -60,7 +67,7 @@ function chatFilter(text, free) {
   if (free) return { text: t };
   const out = t.replace(/[\p{L}\p{N}]+/gu, w => {
     const low = w.toLowerCase().replace(/ё/g, 'е'), conv = [...low].map(ch => LOOK[ch] || ch).join('');
-    const bad = MASK_ANY.some(b => low.includes(b) || conv.includes(b)) || WORD_START.some(b => conv.startsWith(b));
+    const bad = bads(low, MASK_ANY) || bads(conv, MASK_ANY) || badStart(conv);
     return bad ? [...w][0] + '*'.repeat(Math.max(1, [...w].length - 1)) : w;
   });
   if (badName(out, false, true)) return { err: 'Сообщение не отправлено: без грубостей, пожалуйста' };   // «х у й» буквами через пробел

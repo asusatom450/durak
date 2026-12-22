@@ -281,7 +281,7 @@ async function cbPaid(payload, uid, pay, free) {
   const until = Math.max(now, base.until || 0) + (free || CB_DAYS) * 864e5;
   const next = { t: design.t || '', e: design.e || '', bg: design.bg || 0, ac: design.ac || 0, pt: design.pt || 0, ae: design.ae | 0, ab: design.ab | 0, ar: design.ar | 0, ax: design.ax | 0, until, at: fresh ? now : (base.at || 0), bought: !free || !!base.bought };
   await db.dset('club', uid, { ...c, cb: next, cbp: null, eq: { ...c.eq, back: CUSTOM } });   // сначала в базу: если не записалось, ничего не меняем
-  Object.assign(c, { cb: next, cbp: null }); c.eq.back = CUSTOM;
+  Object.assign(c, { cb: next, cbp: null }); c.eq.back = CUSTOM; save(c);
   if (id) { const rec = { id, kind: 'cb', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CB_DONE.set(id, rec); }
   if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `🎴 Своя рубашка до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
   return { ok: true, until };
@@ -331,8 +331,14 @@ async function vipGive(uid, days) {
 }
 async function vipUntil(uid) { const c = await get(uid); return (c && c.vip) || 0; }
 // кто с VIP: для напоминаний «за 3 дня» и «сегодня последний день» (только купленный VIP, не подарок админа)
-async function vipList(uid, until, bought) {
-  const L = (await db.dget('meta', 'vips').catch(() => null)) || { u: {} };
+async function vipList(uid, until, bought, n = 0) {
+  let L;
+  try { L = (await db.dget('meta', 'vips')) || { u: {} }; }
+  catch (e) {   // база не ответила: пустой список не записываем, иначе сотрём остальных
+    console.error('vips:', e.message);
+    if (n < 20) { const t = setTimeout(() => vipList(uid, (cached(uid) || { vip: until }).vip, bought, n + 1), +process.env.LOAD_RETRY_MS || 30e3); if (t.unref) t.unref(); }
+    return;
+  }
   if (until > Date.now() && (bought || L.u[uid])) L.u[uid] = { until, b: true, warn: 0, ended: 0 };
   else delete L.u[uid];   // подарок админа не напоминаем; после возврата всех дней напоминать не о чем
   await db.dset('meta', 'vips', L).catch(e => console.error('vips:', e.message));
@@ -387,7 +393,7 @@ function cuCheck(k, d, free) {
 }
 async function cuSet(uid, k, d) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
-  if (!CU[k]) return { err: 'Нет такого предмета' };
+  if (!Object.hasOwn(CU, k)) return { err: 'Нет такого предмета' };
   const r = cuRec(c, k);
   if (!cuOn(c, k) && !vipOn(c)) return { err: CU[k].na };
   const v = cuCheck(k, d, vipOn(c)); if (!v.ok) return v;
@@ -398,13 +404,13 @@ async function cuSet(uid, k, d) {
 }
 async function cuInvoice(uid, k, d) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
-  if (!CU[k]) return { err: 'Нет такого предмета' };
+  if (!Object.hasOwn(CU, k)) return { err: 'Нет такого предмета' };
   if (!cuOn(c, k)) { const v = cuCheck(k, d, vipOn(c)); if (!v.ok) return v; c.cup = { ...(c.cup || {}), [k]: v.d }; await db.dset('club', uid, c); }
   return { ok: true, payload: `cu:${k}:${uid}`, price: CU[k].price, days: CU_DAYS, renew: cuOn(c, k), n: CU[k].n };
 }
 async function cuPre(payload, uid, amount, currency) {
   const [, k, who] = String(payload || '').split(':');
-  if (!CU[k]) return { err: 'Нет такого предмета' };
+  if (!Object.hasOwn(CU, k)) return { err: 'Нет такого предмета' };
   if (who !== uid) return { err: 'Оплатить может только сам игрок' };
   if (currency !== 'XTR' || amount !== CU[k].price) return { err: 'Цена изменилась, откройте оплату ещё раз' };
   const c = await get(uid).catch(() => null); if (!c) return { err: 'Сервер занят, попробуйте через минуту' };
@@ -423,7 +429,7 @@ async function cuPaid(payload, uid, pay, free) {
   const next = { ...cuPub(design, k), until, saved: true, at: fresh ? now : (base.at || now), bought: !free || !!base.bought };
   const cu = { ...(c.cu || {}), [k]: next }, cup = { ...(c.cup || {}) }; delete cup[k];
   await db.dset('club', uid, { ...c, cu, cup, eq: { ...c.eq, [k]: CU[k].id } });   // сначала в базу: если не записалось, ничего не меняем
-  Object.assign(c, { cu, cup }); c.eq[k] = CU[k].id;
+  Object.assign(c, { cu, cup }); c.eq[k] = CU[k].id; save(c);
   if (id) { const rec = { id, kind: 'cu', ck: k, uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); CU_DONE.set(id, rec); }
   if (O.push) O.push(uid, { ev: 'club', me: view(c), toasts: [{ t: `${CU_IC[k]} ${CU[k].n} до ${new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}`, chips: 0 }] });
   return { ok: true, until, k };
@@ -569,7 +575,7 @@ async function buy(uid, id) {
 }
 async function equip(uid, id, kind) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
-  if (!id) { if (!(kind in DEF)) return { err: 'Нечего снимать' }; c.eq[kind] = DEF[kind]; save(c); return { ok: true }; }
+  if (!id) { if (!Object.hasOwn(DEF, kind)) return { err: 'Нечего снимать' }; c.eq[kind] = DEF[kind]; save(c); return { ok: true }; }
   if (id === CUSTOM) { if (!cbOn(c)) return { err: 'Своя рубашка не оплачена' }; c.eq.back = CUSTOM; save(c); return { ok: true }; }
   { const k = cuKind(id); if (k) { if (!cuOn(c, k)) return { err: CU[k].na }; c.eq[k] = id; save(c); return { ok: true }; } }
   const it = item(id); if (!it || !has(c, id)) return { err: 'Сначала получите этот предмет' };
@@ -698,7 +704,9 @@ async function rewardRef(c) {
 
 // ---------- неделя ----------
 let WK = { id: weekOf(), pts: {}, done: false }, wkDirty = false;
+let ready = true;   // false: база при запуске ещё не ответила. Пока так, неделю, турнир и задачу дня не записываем, чтобы не стереть сохранённое
 function weekCheck() {
+  if (!ready) return;
   const id = weekOf(); if (WK.id === id) return;
   const old = WK; WK = { id, pts: {}, done: false }; wkDirty = true;
   finalize(old).catch(e => console.error('week:', e.message)).then(() => chatsFinalize(old.id)).catch(e => console.error('chats week:', e.message));
@@ -1019,7 +1027,7 @@ function lgView(uid) {
 // =====================================================================================
 // ДРУЗЬЯ: заявка тому, с кем уже играли; видно, кто где, и можно сесть за его стол
 // =====================================================================================
-const FR_MAX = 100, FR_DAY = 20;
+const FR_MAX = 100, FR_DAY = 20, FR_NO = 7 * 864e5;   // FR_NO: сколько ждать после отказа
 async function friendAdd(uid, to) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   c.fr = c.fr || []; c.frq = c.frq || [];
@@ -1027,12 +1035,15 @@ async function friendAdd(uid, to) {
   if (c.fr.includes(to)) return { ok: true, already: true };
   if (c.frq.some(x => x.u === to)) return friendAnswer(uid, to, true);   // он уже звал вас: просто дружим
   if (!c.recent.some(r => r.u === to)) return { err: 'Добавить можно тех, с кем вы уже играли' };
-  const d = dayOf(); if (!c.frd || c.frd.d !== d) c.frd = { d, n: 0 };
-  if (c.frd.n >= FR_DAY) return { err: 'На сегодня заявок достаточно' };
   const f = await get(to); if (!f) return { err: 'Игрок не найден' };
   f.frq = f.frq || []; f.fr = f.fr || [];
+  if (f.frq.some(x => x.u === uid)) return { ok: true, sent: true };   // заявка уже ждёт ответа: второй раз не беспокоим
+  if (((f.frno || {})[uid] || 0) > Date.now() - FR_NO) return { err: 'Этот игрок пока не принял заявку. Повторить можно через неделю' };
+  const d = dayOf(); if (!c.frd || c.frd.d !== d) c.frd = { d, n: 0 };
+  if (c.frd.n >= FR_DAY) return { err: 'На сегодня заявок достаточно' };
+  if (c.frno) delete c.frno[to];
   if (f.fr.length >= FR_MAX || c.fr.length >= FR_MAX) return { err: 'Список друзей заполнен' };
-  if (!f.frq.some(x => x.u === uid)) { f.frq.unshift({ u: uid, n: c.name, t: Date.now() }); f.frq = f.frq.slice(0, 30); }
+  f.frq.unshift({ u: uid, n: c.name, t: Date.now() }); f.frq = f.frq.slice(0, 30);
   c.frd.n++; save(c); save(f); stat('frreq');
   O.push(to, { ev: 'club', toasts: [{ t: `👥 ${c.name} хочет добавить вас в друзья` }], me: view(f) });
   if (!f.mute) sendPM(f, `👥 <b>${esc(c.name)}</b> хочет добавить вас в друзья в Kwazar Games. Принять заявку можно в разделе «Друзья».`, kbOpen()).catch(() => {});
@@ -1042,10 +1053,14 @@ async function friendAnswer(uid, from, ok) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   c.frq = c.frq || []; c.fr = c.fr || [];
   const k = c.frq.findIndex(x => x.u === from); if (k < 0) return { err: 'Заявка не найдена' };
-  c.frq.splice(k, 1); save(c);
-  if (!ok) return { ok: true };
-  const f = await get(from); if (!f) return { err: 'Игрок не найден' };
+  if (!ok) {
+    const old = Date.now() - FR_NO; c.frno = Object.fromEntries(Object.entries(c.frno || {}).filter(([, t]) => t > old).slice(-49)); c.frno[from] = Date.now();
+    c.frq.splice(k, 1); save(c); return { ok: true };
+  }
+  const f = await get(from); if (!f) { c.frq.splice(k, 1); save(c); return { err: 'Игрок не найден' }; }
   f.fr = f.fr || [];
+  if (!c.fr.includes(from) && (c.fr.length >= FR_MAX || f.fr.length >= FR_MAX)) return { err: 'Список друзей заполнен' };
+  const k2 = c.frq.findIndex(x => x.u === from); if (k2 >= 0) c.frq.splice(k2, 1);
   if (!c.fr.includes(from)) c.fr.push(from);
   if (!f.fr.includes(uid)) f.fr.push(uid);
   const out1 = [], out2 = [];
@@ -1086,6 +1101,7 @@ function arenaOf(t = Date.now()) {
 }
 let AR = { ...arenaOf(), reg: {}, pts: {}, done: false, remind: false }, arDirty = false;
 function arenaCheck() {
+  if (!ready) return;
   const a = arenaOf(); if (AR.id === a.id) return;
   const old = AR; AR = { ...a, reg: {}, pts: {}, done: false, remind: false }; arDirty = true;
   arenaFinish(old).catch(e => console.error('arena:', e.message));
@@ -1161,6 +1177,7 @@ function dailyOf(d = dayOf()) {   // DAILY_TYPE задаёт вид задачи
 }
 let DY = { ...dailyOf(), res: {}, done: false }, dyDirty = false;
 function dailyCheck() {
+  if (!ready) return;
   const d = dailyOf(); if (DY.day === d.day) return;
   const old = DY; DY = { ...d, res: {}, done: false }; dyDirty = true;
   dailyFinish(old).catch(e => console.error('daily:', e.message));
@@ -1212,7 +1229,7 @@ async function notifyAuto(c, text) {
 const GV = { durak: 'в дурака', chess: 'в шахматы', mafia: 'в мафию', billiards: 'в бильярд', bowling: 'в боулинг', eye: 'в «Зоркий глаз»', rainbow: 'в «Радугу»', checkers: 'в шашки', sea: 'в морской бой', nardy: 'в нарды', croc: 'в «Крокодил»' };
 async function call(uid, to, x) {
   const c = await get(uid); if (!c) return { err: 'Звать друзей могут игроки из Telegram' };
-  if (!c.recent.some(r => r.u === to)) return { err: 'Позвать можно только тех, с кем вы уже играли' };
+  if (!c.recent.some(r => r.u === to) && !(c.fr || []).includes(to)) return { err: 'Позвать можно друзей и тех, с кем вы уже играли' };
   const d = dayOf(); if (!c.calls || c.calls.d !== d) c.calls = { d, n: 0, t: 0 };
   if (!x.rematch && Date.now() - c.calls.t < 20000) return { err: 'Подождите немного перед следующим приглашением' };   // реванш зовёт всех соперников сразу
   if (c.calls.n >= CALLS_DAY) return { err: 'На сегодня приглашений достаточно' };
@@ -1279,38 +1296,54 @@ function activeNow() { const t = Date.now() - 5 * 60e3; for (const [u, x] of act
 const touch = uid => { if (!uid) return; active.set(uid, Date.now()); const c = cached(uid); if (c) c.ls = Date.now(); };
 
 // ---------- запуск и фоновые задачи ----------
+// сохранённое состояние клуба. Сначала читаем всё, потом складываем с тем, что успели сыграть; база не ответила — пробуем ещё раз
+async function loadState() {
+  let D;
+  try {
+    const wp = weekOf(Date.now() - 7 * 864e5);
+    D = await Promise.all([db.dget('meta', 'jobs'), db.dget('weeks', WK.id), db.dget('weeks', wp), db.dget('arena', AR.id), db.dget('arena', wp), db.dget('daily', DY.day), db.dget('daily', dayAdd(DY.day, -1))]);
+  } catch (e) {
+    console.error('club init:', e.message, '— пробуем ещё раз');
+    const t = setTimeout(loadState, +process.env.LOAD_RETRY_MS || 10e3); if (t.unref) t.unref();
+    return;
+  }
+  const [jb, cur, prev, ar, arp, dy, dyp] = D;
+  jobs = jb || {};
+  if (cur) { cur.pts = cur.pts || {}; for (const [u, e] of Object.entries(WK.pts)) { const x = cur.pts[u] = cur.pts[u] || { n: e.n, p: 0 }; x.p += e.p; wkDirty = true; } WK = cur; }
+  if (ar) {
+    ar.pts = ar.pts || {}; ar.reg = ar.reg || {};
+    for (const [u, e] of Object.entries(AR.pts)) { const x = ar.pts[u]; if (!x) ar.pts[u] = e; else { x.p += e.p; x.gp += e.gp; x.w += e.w; x.st = e.st; } arDirty = true; }
+    Object.assign(ar.reg, AR.reg); AR = ar;
+  }
+  if (dy) { dy.res = { ...DY.res, ...(dy.res || {}) }; DY = { ...DY, ...dy }; }
+  ready = true;
+  if (prev && !prev.done && prev.id !== WK.id) finalize(prev).catch(e => console.error('week:', e.message));
+  chatsFinalize(weekOf(Date.now() - 7 * 864e5)).catch(e => console.error('chats week:', e.message));   // итоги в чатах, если сервер спал в понедельник
+  if (arp && !arp.done && arp.id !== AR.id) arenaFinish(arp).catch(e => console.error('arena:', e.message));
+  if (dyp && !dyp.done) dailyFinish(dyp).catch(e => console.error('daily:', e.message));
+  if (!WK.groups) { WK.groups = {}; wkDirty = true; }
+  for (const u of Object.keys(WK.pts)) if (WK.pts[u].lg == null) { const c = await get(u).catch(() => null); if (c && WK.pts[u]) { lgJoin(c); wkDirty = true; } }   // кто ещё без группы лиги
+}
 async function init(opts) {
   O = { ...O, ...opts };
-  try {
-    jobs = (await db.dget('meta', 'jobs')) || {};
-    achCountLoad();
-    const cur = await db.dget('weeks', WK.id);
-    if (cur) { for (const [u, e] of Object.entries(WK.pts)) { const x = cur.pts[u] = cur.pts[u] || { n: e.n, p: 0 }; x.p += e.p; } WK = cur; }
-    const prev = await db.dget('weeks', weekOf(Date.now() - 7 * 864e5));
-    if (prev && !prev.done) finalize(prev).catch(e => console.error('week:', e.message));
-    chatsFinalize(weekOf(Date.now() - 7 * 864e5)).catch(e => console.error('chats week:', e.message));   // итоги в чатах, если сервер спал в понедельник
-    if (!WK.groups) { WK.groups = {}; for (const u of Object.keys(WK.pts)) { const c = await get(u).catch(() => null); if (c) lgJoin(c); } wkDirty = true; }   // неделя началась до лиг
-    const ar = await db.dget('arena', AR.id); if (ar) { for (const [u, e] of Object.entries(AR.pts)) if (!ar.pts[u]) ar.pts[u] = e; Object.assign(ar.reg, AR.reg); AR = ar; }
-    const arp = await db.dget('arena', weekOf(Date.now() - 7 * 864e5)); if (arp && !arp.done) arenaFinish(arp).catch(e => console.error('arena:', e.message));
-    const dy = await db.dget('daily', DY.day); if (dy) { Object.assign(dy.res, DY.res); DY = { ...DY, ...dy }; }
-    const dyp = await db.dget('daily', dayAdd(dayOf(), -1)); if (dyp && !dyp.done) dailyFinish(dyp).catch(e => console.error('daily:', e.message));
-  } catch (e) { console.error('club init:', e.message); }
+  ready = false; achCountLoad();
+  await loadState();
   setInterval(() => {
     try { weekCheck(); } catch (e) { console.error('week:', e.message); }
-    if (wkDirty) { wkDirty = false; db.dset('weeks', WK.id, WK).catch(e => { wkDirty = true; console.error('week save:', e.message); }); }
+    if (ready && wkDirty) { wkDirty = false; db.dset('weeks', WK.id, WK).catch(e => { wkDirty = true; console.error('week save:', e.message); }); }
     try { dailyCheck(); } catch (e) { console.error('daily:', e.message); }
-    arenaJob().catch(e => console.error('arena job:', e.message));
-    if (arDirty) { arDirty = false; db.dset('arena', AR.id, AR).catch(e => { arDirty = true; console.error('arena save:', e.message); }); }
-    if (dyDirty) { dyDirty = false; db.dset('daily', DY.day, DY).catch(e => { dyDirty = true; console.error('daily save:', e.message); }); }
+    if (ready) arenaJob().catch(e => console.error('arena job:', e.message));
+    if (ready && arDirty) { arDirty = false; db.dset('arena', AR.id, AR).catch(e => { arDirty = true; console.error('arena save:', e.message); }); }
+    if (ready && dyDirty) { dyDirty = false; db.dset('daily', DY.day, DY).catch(e => { dyDirty = true; console.error('daily save:', e.message); }); }
     if (Date.now() - acAt > 3600e3) { acAt = Date.now(); db.dcount('club', 'gp').then(n => { if (n) PLN = n; }).catch(() => {}); }
     flushStats();
-    streakJob().catch(e => console.error('streak job:', e.message));
+    if (ready) streakJob().catch(e => console.error('streak job:', e.message));
     const old = Date.now() - 3600e3;   // профили, которые давно не нужны, выгружаем из памяти
     for (const [uid, e] of C) if (e.t < old && !dirty.has(uid)) C.delete(uid);
   }, 60e3).unref();
 }
 // перед остановкой сервера (Render усыпляет его) сохраняем всё несохранённое
-async function flushAll() { await Promise.all([flush(), chatFlush(), wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
+async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
   CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
