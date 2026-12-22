@@ -138,6 +138,7 @@ function pub(r, uid, live, best) {
   const p = isPaid(r);
   return { code: r.code, g: r.game, name: r.name, oname: r.oname, ic: r.ic || '', col: r.col || '', wg: wkGames(r), best: best === r, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null, sz: L.sz || 0, max: L.max || 0, over: !!L.over, here: !!L.here, wait: !!L.n && !L.on && !L.over && L.sz < L.max,
     seats: r.pw && r.owner !== uid ? [] : L.seats || [],   // кто сидит за паролем, посторонним не показываем
+    tr: L.n ? !!L.tr : !!r.tr, pair: L.n ? !!L.pair : !!r.pair, sn: L.sn || 0,
     lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? starAt(r) : r.last + TTL, paid: p, vip: (r.vip || 0) > Date.now(), bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию
@@ -224,6 +225,11 @@ async function look(uid, code, ic, col) {
   if (r.owner !== uid) return { err: 'Менять вид комнаты может только её создатель' };
   if ((ic && !ICONS.includes(ic)) || (col && !COLS.includes(col))) return { err: 'Такого значка или цвета нет' };
   r.ic = ic || ''; r.col = col || ''; await save(r); return { ok: true };
+}
+// режим дурака запоминается в комнате, если его выбрал создатель: при следующем входе стол уже настроен
+function setMode(code, uid, tr, pair) {
+  const r = S.get(code); if (!r || r.owner !== uid || r.game !== 'durak' || (!!r.tr === tr && !!r.pair === pair)) return;
+  r.tr = tr; r.pair = pair; save(r);
 }
 let weekId = () => '';
 const setWeek = f => { weekId = f; };
@@ -341,4 +347,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null };
 }
 
-module.exports = { setDay, others, seat, look, setWeek, ICONS, COLS, badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { setMode, setDay, others, seat, look, setWeek, ICONS, COLS, badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };

@@ -528,6 +528,7 @@ function view(c) {
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, lw: c.lw || '', vipP: VIP_PRICE, vipD: VIP_DAYS,
     cu: Object.fromEntries(Object.keys(CU).map(k => { const r = cuRec(c, k), p = c.cup && c.cup[k]; return [k, r && r.saved ? { ...cuPub(r, k), saved: true, until: r.until || 0 } : p ? { ...p, saved: false, until: 0 } : null]; })), cuP: Object.fromEntries(Object.keys(CU).map(k => [k, CU[k].price])), cuD: CU_DAYS,
     cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
+    gnew: c.gnew || [], gf: Object.fromEntries((c.gifts || []).map(g => [g.id, g.n])),
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
@@ -575,6 +576,59 @@ async function buy(uid, id) {
   if (c.chips < it.price) return { err: `Не хватает фишек: нужно ${it.price} 🪙` };
   c.chips -= it.price; c.own.push(id); c.eq[it.kind] = id; save(c); stat('buy');
   return { ok: true };
+}
+// ---------- подарки друзьям: предмет из коллекции за фишки или VIP за звёзды ----------
+const GIFT_OUT = 5, GIFT_IN = 10;   // сколько подарков в день можно подарить и получить
+async function giftPair(uid, to) {
+  const c = await get(uid), f = to !== uid ? await get(to) : null;
+  if (!c || !f) return { err: 'Игрок не найден' };
+  if (!(c.fr || []).includes(to) || !(f.fr || []).includes(uid)) return { err: 'Подарки можно дарить только друзьям' };
+  if (isBanned(f)) return { err: 'Этому игроку сейчас нельзя подарить подарок' };
+  return { c, f };
+}
+// что уже есть у друга: такие вещи в окне подарка не предлагаем
+async function giftInfo(uid, to) {
+  const p = await giftPair(uid, to); if (p.err) return p;
+  return { ok: true, n: p.f.name, own: CAT.filter(x => x.price && has(p.f, x.id)).map(x => x.id), vipP: VIP_PRICE, vipD: VIP_DAYS, vip: vipOn(p.f) };
+}
+function giftPut(c, f, id) {   // запись у получателя: от кого, и отметка «ещё не видел»
+  const g = { u: c.uid, n: c.name, id, t: Date.now() };
+  f.gifts = [g, ...(f.gifts || [])].slice(0, 60); f.gnew = [g, ...(f.gnew || [])].slice(0, 10); save(f);
+  if (O.push) O.push(f.uid, { ev: 'club', me: view(f) });
+}
+async function gift(uid, to, id) {
+  const p = await giftPair(uid, to); if (p.err) return p;
+  const { c, f } = p, it = item(id), d = dayOf();
+  if (!it || !it.price) return { err: 'Этот предмет подарить нельзя' };
+  if (has(f, id)) return { err: 'У друга это уже есть, выберите другое' };
+  if (c.chips < it.price) return { err: `Не хватает фишек: нужно ${it.price} 🪙` };
+  if (!c.gout || c.gout.d !== d) c.gout = { d, n: 0 };
+  if (!f.gin || f.gin.d !== d) f.gin = { d, n: 0 };
+  if (c.gout.n >= GIFT_OUT) return { err: 'На сегодня подарков достаточно, продолжите завтра' };
+  if (f.gin.n >= GIFT_IN) return { err: 'Этому игроку сегодня уже подарили много подарков' };
+  c.chips -= it.price; c.gout.n++; f.gin.n++; f.own.push(id); save(c); giftPut(c, f, id); stat('gift');
+  if (!f.mute) sendPM(f, `🎁 <b>${esc(c.name)}</b> дарит вам подарок: ${KIND_N[it.kind]} <b>«${esc(it.n)}»</b>!\nПодарок уже в вашей коллекции.`, kbOpen()).catch(() => {});
+  return { ok: true, n: f.name };
+}
+async function giftSeen(uid) { const c = await get(uid); if (c && c.gnew && c.gnew.length) { c.gnew = []; save(c); } return { ok: true }; }
+// VIP другу: платит uid, срок получает to; в записи платежа есть оба (для возврата)
+async function vipgInvoice(uid, to) { const p = await giftPair(uid, to); return p.err ? p : { ok: true, payload: `vipg:${uid}:${to}`, price: VIP_PRICE, days: VIP_DAYS, n: p.f.name }; }
+async function vipgPre(payload, uid, amount, currency) {
+  const [, who, to] = String(payload || '').split(':');
+  if (who !== uid) return { err: 'Оплатить может только тот, кто дарит' };
+  if (currency !== 'XTR' || amount !== VIP_PRICE) return { err: 'Цена изменилась, откройте оплату ещё раз' };
+  const f = await get(to).catch(() => null); return f ? { ok: true } : { err: 'Сервер занят, попробуйте через минуту' };
+}
+async function vipgPaid(payload, uid, pay, free) {
+  const id = String(pay.telegram_payment_charge_id || ''), to = String(payload || '').split(':')[2];
+  const old = id && (VIP_DONE.get(id) || await db.dget('payments', id));
+  if (old && old.applied) return { ok: true, dup: true, until: old.until, to };
+  const c = await get(uid), f = await get(to); if (!c || !f) throw new Error('нет профиля для подарка ' + uid + ' → ' + to);
+  const r = await vipPaid('', to, {}, free);
+  if (id) { const rec = { id, kind: 'vipg', uid, to, amount: pay.total_amount, at: Date.now(), until: r.until, refunded: false, applied: true }; await db.dset('payments', id, rec); VIP_DONE.set(id, rec); }
+  giftPut(c, f, 'vip'); stat('gift');
+  if (!f.mute) sendPM(f, `🎁 <b>${esc(c.name)}</b> дарит вам <b>👑 VIP</b> на ${free || VIP_DAYS} дней!`, kbOpen()).catch(() => {});
+  return { ok: true, until: r.until, to, n: f.name };
 }
 async function equip(uid, id, kind) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
@@ -1350,6 +1404,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  gift, giftInfo, giftSeen, vipgInvoice, vipgPre, vipgPaid,
   weekOf,
   CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
   VIP_PRICE, VIP_DAYS, vipOn, vipInvoice, vipPre, vipPaid, vipRefund, vipGive, vipUntil, vipSweep,
