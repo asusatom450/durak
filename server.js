@@ -538,7 +538,7 @@ async function onUpdate(u) {
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `👑 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
-    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎁 Награда дня ×2`);
+    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎆 Эффект победы и 🍅 особые реакции: их видит весь стол\n🖼 Рамка месяца: остаётся у вас навсегда\n🎁 Награда дня ×2 и защита серии входов`);
   }
   if (u.message && u.message.successful_payment && /^cb:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рубашка
     const m = u.message, sp = m.successful_payment, r = await CL.cbPaid(sp.invoice_payload, 'tg' + m.from.id, sp);
@@ -593,7 +593,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP и награда дня ×2. Когда VIP заканчивается, комнаты теряют звезду, а рисунок рубашки сохраняется. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца остаются навсегда. При возврате звёзд за VIP рамка текущего месяца снимается, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) + '\n\nЕсли нужно, ответьте через кнопку «💬 Поддержка» в игре: после ответа ждать сутки не нужно.' });
@@ -746,19 +746,21 @@ async function clubApi(b) {
     const chm = /-c(\d{5,20})$/.exec(String(b.sp || ''));
     if (chm && me.tgId) chatJoinCheck(me, '-' + chm[1]).catch(e => console.error('chat join:', e.message));
     const { c, daily } = await CL.visit(me.uid, info, ref ? 'tg' + ref : '');
-    return { me: CL.view(c), daily, cat: CL.CAT, week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
+    return { me: CL.view(c), daily, cat: CL.catFor(c), week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
   }
   let res;
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'gift_info') return await CL.giftInfo(me.uid, String(b.to || ''));
   else if (a == 'gift') res = await CL.gift(me.uid, String(b.to || ''), String(b.id || ''));   // подарок другу за фишки
   else if (a == 'gift_seen') res = await CL.giftSeen(me.uid);
+  else if (a == 'month_seen') res = await CL.monthSeen(me.uid);
+  else if (a == 'vfx_set') res = await CL.setVfx(me.uid, b.v);   // эффект победы (VIP)
   else if (a == 'vipg_buy') {   // VIP в подарок: счёт на оплату звёздами (владельцу клуба бесплатно)
     const v = await CL.vipgInvoice(me.uid, String(b.to || '')); if (!v.ok) return v;
     if (isAdm(me)) { const r = await CL.vipgPaid(v.payload, me.uid, {}, CL.VIP_DAYS); await UR.setVip(r.to, r.until); console.log('admin gift vip:', r.to); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const r = await tgJ('createInvoiceLink', { title: `VIP в подарок на ${v.days} дней`, description: `Подарок для игрока ${v.n}: комнаты со звездой, свои рубашка, рамка и доска, значок 👑 VIP и награда дня ×2`,
+      const r = await tgJ('createInvoiceLink', { title: `VIP в подарок на ${v.days} дней`, description: `Подарок для игрока ${v.n}: комнаты со звездой, свои рубашка, рамка и доска, эффект победы, рамка месяца, значок 👑 VIP и награда дня ×2`,
         payload: v.payload, currency: 'XTR', prices: [{ label: `VIP ${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
     }
@@ -801,7 +803,7 @@ async function clubApi(b) {
     if (isAdm(me)) { const r = await CL.vipPaid(v.payload, me.uid, {}, CL.VIP_DAYS); await UR.setVip(me.uid, r.until); console.log('admin free vip:', me.uid); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const r = await tgJ('createInvoiceLink', { title: `VIP на ${v.days} дней`, description: `Все комнаты со звездой, своя рубашка, значок 👑 VIP и награда дня ×2${v.renew ? ' (продление)' : ''}`,
+      const r = await tgJ('createInvoiceLink', { title: `VIP на ${v.days} дней`, description: `Все комнаты со звездой, свои вещи, эффект победы, особые реакции, рамка месяца, значок 👑 VIP и награда дня ×2${v.renew ? ' (продление)' : ''}`,
         payload: v.payload, currency: 'XTR', prices: [{ label: `VIP ${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
     }
@@ -975,6 +977,9 @@ function clubEnd(R, list) {
       const p = x.p; if (!p.prof || p.bot || gone(p)) continue;
       CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins }, hum).catch(e => console.error('club game:', e.message));
     }
+    // эффект победы: если победителей с VIP несколько, показываем одного
+    const V = list.filter(x => x.res === 'win' && x.p.prof && !x.p.bot && !gone(x.p)).map(x => ({ x, fx: CL.vfxOf(CL.cached(x.p.uid)) })).filter(v => v.fx);
+    if (V.length) { const v = V[Math.random() * V.length | 0]; bcast(R, { ev: 'vfx', fx: v.fx, from: R.players.indexOf(v.x.p), n: v.x.p.name }); }
   } catch (e) { console.error('club end:', e && e.stack || e); }
 }
 // Дурак: ожидание = шанс не остаться дураком при таких соперниках. Ушедший из игры считается проигравшим.
@@ -993,6 +998,13 @@ function settle(R) {
 }
 const BOTN = ['Шулер', 'Профессор', 'Гусар', 'Барон', 'Лиса', 'Граф'];
 const EMO = ['👍', '😂', '😮', '😡', '🔥', '👏', '😎', '🤝'];
+// особые реакции: только с VIP, видит весь стол, не чаще раза в 6 секунд
+const VMO = { tomato: '🍅', snow: '❄️', crown: '👑', clap: '🙌', rose: '🌹', cup: '🏆', rocket: '🚀', popcorn: '🍿' };
+function vipReact(R, ws, uid, v, from, nm) {
+  if (typeof v !== 'string' || !Object.hasOwn(VMO, v) || !CL.vipOn(CL.cached(uid))) return;
+  const now = Date.now(); if (now - (ws.vrAt || 0) < 6000) return; ws.vrAt = now;
+  bcast(R, { ev: 'react', from, v, e: VMO[v], nm });
+}
 const RADIO_QUICK_MS = 2 * 60 * 1000;
 function bcast(R, o) { const s = JSON.stringify(o); R.players.forEach(p => { if (p.ws && p.ws.readyState == 1) p.ws.send(s); }); specOut(R, s); }
 // ---------- зрители ----------
@@ -1032,6 +1044,7 @@ function specMsg(ws, m) {
   const R = ws.S;
   if (m.t == 'leave') return specLeave(ws);
   if (m.t == 'crsync') { const cr = R.cr; if (cr) ws.send(JSON.stringify({ ev: 'crsync', id: cr.turnId, v: cr.ver, s: cr.strokes })); return; }
+  if (m.t == 'react' && m.v) { const e = R.spec.find(x => x.ws === ws); if (e) vipReact(R, ws, e.uid, m.v, -1, e.name); return; }
   if (m.t == 'react' && EMO.includes(m.e)) { const now = Date.now(), e = R.spec.find(x => x.ws === ws); if (!e || now - (ws.rcAt || 0) < 1500) return; ws.rcAt = now; bcast(R, { ev: 'react', from: -1, e: m.e, nm: e.name }); }
 }
 
@@ -3088,6 +3101,7 @@ async function onMessage(ws, raw) {
       if (tx) logSay(R, i, tx);
       return send(R);
     }
+    if (m.t == 'react' && m.v) return vipReact(R, ws, R.players[i].uid, m.v, i, R.players[i].name);
     if (m.t == 'react') { if (EMO.includes(m.e)) bcast(R, { ev: 'react', from: i, e: m.e }); return; }
     if ((R.game === 'chess' || R.game === 'checkers' || R.game === 'nardy') && m.t == 'pcol') { pcolMsg(R, i, +m.k); return send(R); }
     if (R.game === 'chess') { chMsg(R, i, m); return send(R); }

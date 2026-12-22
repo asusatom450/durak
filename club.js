@@ -213,7 +213,20 @@ const CAT = [
   { id: 'frame_memelord', kind: 'frame', n: 'Мем-лорд', price: 1500, th: 'meme', leg: true },
   { id: 'frame_volcano', kind: 'frame', n: 'Вулкан', price: 2000, th: 'nature', leg: true },
   { id: 'frame_icedragon', kind: 'frame', n: 'Ледяной дракон', price: 2500, th: 'series', leg: true },
-  { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true }
+  { id: 'frame_hypercar', kind: 'frame', n: 'Гиперкар', price: 3000, th: 'cars', leg: true },
+  // рамка месяца: купить нельзя, её получает каждый, у кого в этом месяце есть VIP; остаётся навсегда
+  { id: 'frame_v2612', kind: 'frame', n: 'Новогодняя ночь', th: 'vip', vm: '2026-12' },
+  { id: 'frame_v2701', kind: 'frame', n: 'Снежный узор', th: 'vip', vm: '2027-01' },
+  { id: 'frame_v2702', kind: 'frame', n: 'Валентинка', th: 'vip', vm: '2027-02' },
+  { id: 'frame_v2703', kind: 'frame', n: 'Первые тюльпаны', th: 'vip', vm: '2027-03' },
+  { id: 'frame_v2704', kind: 'frame', n: 'Космонавт', th: 'vip', vm: '2027-04' },
+  { id: 'frame_v2705', kind: 'frame', n: 'Майская гроза', th: 'vip', vm: '2027-05' },
+  { id: 'frame_v2706', kind: 'frame', n: 'Клубничное лето', th: 'vip', vm: '2027-06' },
+  { id: 'frame_v2707', kind: 'frame', n: 'Морской бриз', th: 'vip', vm: '2027-07' },
+  { id: 'frame_v2708', kind: 'frame', n: 'Звездопад', th: 'vip', vm: '2027-08' },
+  { id: 'frame_v2709', kind: 'frame', n: 'Золотой сентябрь', th: 'vip', vm: '2027-09' },
+  { id: 'frame_v2710', kind: 'frame', n: 'Тыквенная ночь', th: 'vip', vm: '2027-10' },
+  { id: 'frame_v2711', kind: 'frame', n: 'Северный олень', th: 'vip', vm: '2027-11' }
 ];
 const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно', ball: 'шар', tile: 'карточки', frame: 'рамка', cue: 'кий', fleet: 'флот', sym: 'символы', mfx: 'выбывание' };
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '', cue: 'cue_classic', sym: 'sym_mix', mfx: 'mfx_none' };
@@ -230,6 +243,29 @@ const CB_N = { bg: 12, ac: 8, pt: 4, ae: 5, ab: 4, ar: 4, ax: 4 }, CB_TEXT = 12;
 // ---------- VIP за звёзды: все платные возможности сразу (комнаты со звездой, своя рубашка, значок 👑, награда дня ×2) ----------
 const VIP_PRICE = Math.max(1, +process.env.VIP_STARS || 200), VIP_DAYS = 30;
 const vipOn = c => !!(c && (c.vip || 0) > Date.now());
+// рамка месяца
+const monthFrame = () => { const m = dayOf().slice(0, 7); return CAT.find(x => x.vm === m) || null; };
+function monthGive(c) {
+  if (!vipOn(c)) return; const it = monthFrame();
+  if (it && !c.own.includes(it.id)) { c.own.push(it.id); c.mnew = it.id; save(c); }
+}
+// каталог для игрока: из рамок месяца видны только своя и нынешняя
+const catFor = c => { const m = monthFrame(); return CAT.filter(x => !x.vm || x === m || c.own.includes(x.id)); };
+async function monthSeen(uid) { const c = await get(uid); if (c && c.mnew) { c.mnew = ''; save(c); } return { ok: true }; }
+// эффект победы: его видит весь стол, когда выигрывает игрок с VIP
+const VFX = ['salute', 'gold', 'comet', 'bolt', 'confetti', 'petals', 'off'];
+const vfxOf = c => { if (!vipOn(c)) return ''; const v = c.vfx || 'salute'; return v === 'off' ? '' : v; };
+async function setVfx(uid, v) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!vipOn(c)) return { err: 'Эффект победы доступен с VIP' };
+  if (!VFX.includes(v)) return { err: 'Такого эффекта нет' };
+  c.vfx = v; save(c); return { ok: true };
+}
+// защита серии: с VIP один пропущенный день не сжигает серию, не чаще раза в неделю
+const FRZ_GAP = 7;
+const frzFree = (c, d = dayOf()) => vipOn(c) && (!c.frz || c.frz <= dayAdd(d, -FRZ_GAP));
+const frzSaves = (c, d) => c.last === dayAdd(d, -2) && c.streak > 1 && frzFree(c, d);
+const streakLive = (c, d = dayOf()) => c.last === d || c.last === dayAdd(d, -1) || frzSaves(c, d) ? c.streak : 0;
 const cbOn = c => !!(c && c.cb && c.cb.t != null && (c.cb.until > Date.now() || vipOn(c)));
 const cbOf = c => cbOn(c) ? { t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0 } : null;   // что видят другие за столом
 function cbCheck(d, free) {   // проверка рисунка: всё, что придёт от игрока, только из разрешённого
@@ -317,7 +353,10 @@ async function vipPaid(payload, uid, pay, free) {
 }
 async function vipRefund(uid) {
   const c = await get(uid); if (!c) return 0;
-  c.vip = Math.max(0, (c.vip || 0) - VIP_DAYS * 864e5); if (c.vip <= Date.now()) c.vip = 0;
+  c.vip = Math.max(0, (c.vip || 0) - VIP_DAYS * 864e5); if (c.vip <= Date.now()) {   // вернули все дни: рамка этого месяца уходит вместе с ними
+    c.vip = 0; const it = monthFrame();
+    if (it) { c.own = c.own.filter(x => x !== it.id); if (c.eq.frame === it.id) c.eq.frame = DEF.frame; if (c.mnew === it.id) c.mnew = ''; }
+  }
   save(c); await vipList(uid, c.vip, false);
   return c.vip;
 }
@@ -514,7 +553,7 @@ async function flush() {
 }
 function unlock(c, id) { if (has(c, id)) return false; c.own.push(id); save(c); return true; }
 function roll(c) {   // новый день: новые задания
-  const d = dayOf();
+  const d = dayOf(); monthGive(c);
   if (c.eq && c.eq.back === CUSTOM && !cbOn(c)) { c.eq.back = DEF.back; save(c); }   // срок своей рубашки кончился
   for (const k in CU) if (c.eq && c.eq[k] === CU[k].id && !cuOn(c, k)) { c.eq[k] = DEF[k]; save(c); }   // своя рамка / сукно: срок кончился
   if (!c.q || c.q.day !== d) { c.q = { day: d, list: dailyQuests(c.uid, d), bonus: false }; save(c); }
@@ -523,11 +562,12 @@ function view(c) {
   roll(c);
   const d = dayOf();
   return {
-    uid: c.uid, name: c.name, chips: c.chips, streak: c.last === d || c.last === dayAdd(d, -1) ? c.streak : 0, best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
+    uid: c.uid, name: c.name, chips: c.chips, streak: streakLive(c, d), best: c.best, today: d, dayEnd: dayMs(dayAdd(d, 1)),
     q: c.q, qb: QUEST_BONUS, own: CAT.filter(x => has(c, x.id)).map(x => x.id), eq: c.eq, refs: c.refs, refR: REF_BONUS, crowns: c.crowns, champ: c.champ, wres: c.wres,
     mute: c.mute, recent: c.recent.slice(0, 10), streakR: STREAK, supNext: c.sup ? c.sup + SUP_GAP : 0, vip: c.vip || 0, lw: c.lw || '', vipP: VIP_PRICE, vipD: VIP_DAYS,
     cu: Object.fromEntries(Object.keys(CU).map(k => { const r = cuRec(c, k), p = c.cup && c.cup[k]; return [k, r && r.saved ? { ...cuPub(r, k), saved: true, until: r.until || 0 } : p ? { ...p, saved: false, until: 0 } : null]; })), cuP: Object.fromEntries(Object.keys(CU).map(k => [k, CU[k].price])), cuD: CU_DAYS,
     cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
+    vfx: c.vfx || 'salute', mnew: c.mnew || '', mf: (monthFrame() || {}).id || '', frz: frzFree(c, d) ? '' : c.frz ? dayAdd(c.frz, FRZ_GAP) : '',
     gnew: c.gnew || [], gf: Object.fromEntries((c.gifts || []).map(g => [g.id, g.n])),
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
@@ -544,8 +584,9 @@ async function visit(uid, info, ref) {
   if (Date.now() < MEM_FOUNDER_END && !(c.nw === d && !c.gp)) { const o = []; achSet(c, 'mem_founder', 1, 'add', o); if (o.length) memOut = o; }
   if (c.seen !== d) { c.seen = d; stat('dau'); save(c); }
   if (c.last !== d) {
-    c.streak = c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
-    const r = STREAK[(c.streak - 1) % 7] * (vipOn(c) ? 2 : 1); c.chips += r; daily = { day: c.streak, r, vip: vipOn(c) };
+    const saved = frzSaves(c, d); if (saved) { c.frz = d; stat('frz'); }
+    c.streak = saved || c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
+    const r = STREAK[(c.streak - 1) % 7] * (vipOn(c) ? 2 : 1); c.chips += r; daily = { day: c.streak, r, vip: vipOn(c), saved };
     if (c.streak >= 7) unlock(c, 'frame_streak');
     const out = []; achSet(c, 'streak_30', c.streak, 'max', out); if (out.length) daily.ach = out;
     save(c);
@@ -1308,14 +1349,15 @@ async function streakJob() {
   const d = dayOf(), h = hourMsk();
   if (h < 18 || h >= 22 || jobs.streak === d) return;
   jobs.streak = d; await db.dset('meta', 'jobs', jobs);
-  const y = dayAdd(d, -1), list = await db.dfind('club', 'last', y, 2000);
+  const y = dayAdd(d, -1), y2 = dayAdd(d, -2), list = await db.dfind('club', 'last', y, 2000);
+  list.push(...(await db.dfind('club', 'last', y2, 2000)).filter(vipOn));   // с VIP серия ещё жива, но только до конца сегодняшнего дня
   let n = 0;
   for (const raw of list) {
     if ((raw.streak || 0) < 2 || raw.mute) continue;
     const c = cached(raw.uid) || adopt(raw);
-    if (c.last !== y) continue;
-    const next = STREAK[c.streak % 7];
-    if (await notifyAuto(c, `🔥 Серия входов: <b>${c.streak} ${plural(c.streak, 'день', 'дня', 'дней')} подряд</b>.\nЗагляните в клуб сегодня, иначе серия сгорит. Награда за ${c.streak + 1}-й день: <b>+${next} 🪙</b>`)) { n++; await sleep(50); }
+    const late = c.last === y2 && frzSaves(c, d); if (c.last !== y && !late) continue;
+    const next = STREAK[c.streak % 7] * (vipOn(c) ? 2 : 1), spare = !late && frzFree(c, d);
+    if (await notifyAuto(c, `🔥 Серия входов: <b>${c.streak} ${plural(c.streak, 'день', 'дня', 'дней')} подряд</b>.\n${late ? 'Вчера её сберегла защита VIP, но сегодня последний день: загляните в клуб, иначе серия сгорит.' : spare ? 'Загляните в клуб сегодня, чтобы не тратить защиту серии.' : 'Загляните в клуб сегодня, иначе серия сгорит.'} Награда за ${c.streak + 1}-й день: <b>+${next} 🪙</b>`)) { n++; await sleep(50); }
   }
   if (n) console.log('Напоминаний о серии отправлено:', n);
 }
@@ -1404,6 +1446,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  monthFrame, monthSeen, catFor, VFX, vfxOf, setVfx, frzFree,
   gift, giftInfo, giftSeen, vipgInvoice, vipgPre, vipgPaid,
   weekOf,
   CU, CU_DAYS, CU_IC, cuTable, cuKind, cuOn, cuOf, cuSet, cuInvoice, cuPre, cuPaid, cuRefund,
