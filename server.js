@@ -457,6 +457,7 @@ function groupMenu(chat, from) {
 async function vipNotify(uid, kind, until) {
   const chat = String(uid || '').replace(/^tg/, ''); if (!TOKEN || !/^\d+$/.test(chat)) return;
   const dt = new Date(until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
+  if (kind === 'trial') return tgJ('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: `⏳ Пробный 👑 VIP действует до <b>${dt}</b>.\nПонравилось? Полный VIP стоит ${CL.VIP_PRICE} ⭐ на ${CL.VIP_DAYS} дней и открывает ещё дорожку VIP в сезоне и рамку месяца.\nЕсли не продлевать, ничего не спишется, а ваши рамка и рубашка сохранятся.`, reply_markup: bcKb() });
   const text = kind === 'soon' ? `⏳ Ваш 👑 VIP действует до <b>${dt}</b>.\nПродлить: откройте игру → «👑 VIP» → «Продлить». Продление добавляет ${CL.VIP_DAYS} дней.`
     : `👑 Срок VIP закончился. Комнаты пока на месте: продлите VIP в течение суток, и звёзды на них сохранятся. Рисунок своей рубашки тоже сохранён.\nОткройте игру → «👑 VIP».`;
   await tgJ('sendMessage', { chat_id: chat, parse_mode: 'HTML', text });
@@ -540,6 +541,51 @@ const admB = (text, d) => ({ text, callback_data: d });
 const kbPay = (ch, num) => ({ inline_keyboard: [[admB('👤 Игрок', 'adn:u:' + num), admB('↩️ Вернуть звёзды', 'adn:pr:' + payKey(ch))]] });
 const kbSup = num => ({ inline_keyboard: [[admB('💬 Ответить', 'adn:mw:' + num), admB('👤 Игрок', 'adn:u:' + num)]] });
 
+// ---------- рассылка из /admin: новость клуба всем, кто не отключил сообщения бота ----------
+// Ход рассылки лежит в базе (meta/bcast): если сервер перезапустится посреди неё, он продолжит с того же места.
+let BC = null;   // { text, at, chat, list, i, ok, no, run, stop, done }
+const admDraft = new Map();   // владелец → { text, list, at }: написано, но ещё не отправлено
+const BC_GAP = +process.env.BC_GAP_MS || 55, BC_WAIT = +process.env.BC_WAIT_MS || 90e3;
+const bcKb = () => ({ inline_keyboard: [...(APP_URL ? [[{ text: '🎮 Открыть клуб', web_app: { url: APP_URL + '/club' } }]] : []), [{ text: '🔕 Не присылать', callback_data: 'mute' }]] });
+const bcSave = () => { const { run, ...d } = BC; return db.dset('meta', 'bcast', { ...d, list: BC.done ? '' : BC.list.join(',') }).catch(e => console.error('bcast save:', e.message)); };
+const bcText = b => `Доставлено: <b>${b.ok}</b>${b.no ? `, не дошло: ${b.no} (закрыли чат с ботом)` : ''}`;
+async function bcRun() {
+  if (!BC || BC.run) return; BC.run = true; const b = BC;
+  try {
+    while (b.i < b.list.length && !b.stop && !stopping) {
+      const num = b.list[b.i];
+      if (!CL.bcSkip(num)) {
+        const r = await tgJ('sendMessage', { chat_id: num, parse_mode: 'HTML', text: escH(b.text), reply_markup: bcKb(), disable_web_page_preview: true });
+        if (r && r.ok) b.ok++;
+        else if (r && r.error_code === 429) { await new Promise(z => setTimeout(z, ((r.parameters && r.parameters.retry_after) || 3) * 1000 + 500)); continue; }   // Telegram просит подождать: этому же игроку пробуем ещё раз
+        else { b.no++; if (r && (r.error_code === 403 || r.error_code === 400)) CL.markPM('tg' + num, false).catch(() => {}); }
+      }
+      if (++b.i % 50 === 0) await bcSave();
+      await new Promise(z => setTimeout(z, BC_GAP));
+    }
+  } catch (e) { console.error('bcast:', e && e.stack || e); }
+  b.run = false;
+  if (stopping) return bcSave();   // сервер перезапускается: продолжит новый
+  b.done = true; b.end = Date.now(); await bcSave(); CL.stat('bcast', b.ok);
+  tgJ('sendMessage', { chat_id: b.chat, parse_mode: 'HTML', text: `📣 <b>${b.stop ? 'Рассылка остановлена' : 'Рассылка закончена'}</b>\n${bcText(b)}`, reply_markup: { inline_keyboard: [admHome] } }).catch(() => {});
+}
+async function bcStart(text, list, chat) {
+  if (BC && !BC.done) return 'Прошлая рассылка ещё идёт';
+  BC = { text, at: Date.now(), chat, list, i: 0, ok: 0, no: 0, done: false }; await bcSave();
+  bcRun(); return '';
+}
+// после запуска сервера: доделать прерванную рассылку. При обновлении старый сервер ещё пару минут работает,
+// поэтому сначала убеждаемся, что её никто не продвигает
+async function bcResume(was = -1) {
+  try {
+    const d = await db.dget('meta', 'bcast'); if (!d || (BC && !BC.done)) return;
+    const b = { ...d, list: String(d.list || '').split(',').filter(Boolean) };
+    if (b.done || Date.now() - b.at > 6 * 36e5) { BC = { ...b, done: true }; return; }
+    if (b.i !== was) { const t = setTimeout(() => bcResume(b.i), BC_WAIT); if (t.unref) t.unref(); return; }
+    BC = b; console.log('Рассылка продолжена с', b.i, 'из', b.list.length); bcRun();
+  } catch (e) { console.error('bcast resume:', e.message); const t = setTimeout(() => bcResume(was), BC_WAIT); if (t.unref) t.unref(); }
+}
+
 const ADM_BAN = [[36e5, '1 час'], [864e5, '1 день'], [7 * 864e5, '7 дней'], [30 * 864e5, '30 дней'], [0, 'Навсегда']];
 const ADM_LIST = {   // списки игроков: заголовок, отбор, порядок, подпись на кнопке, что можно сделать
   a: { t: '👥 <b>Участники</b>', by: (a, b) => b.ls - a.ls, sub: 'Сначала те, кто заходил недавно' },
@@ -555,7 +601,8 @@ const ADM_ASK = {   // что ждём следующим сообщением
   vp: 'Напишите, на сколько дней выдать VIP: от 1 до 3650. Если VIP уже есть, дни прибавятся.',
   bw: 'Напишите причину блокировки. Её увидит игрок.',
   mw: 'Напишите текст. Бот сразу отправит его игроку.',
-  rf: 'Напишите название комнаты, часть названия или код.'
+  rf: 'Напишите название комнаты, часть названия или код.',
+  bt: 'Напишите новость одним сообщением, до 3000 знаков. Сначала я покажу, как она выглядит, и только потом спрошу, отправлять ли.'
 };
 const admWait = new Map();   // владелец → { k, num, ms, at, mid }: ждём его следующее сообщение, не дольше 10 минут
 const ADM_WAIT = 6e5, ADM_PAGE = 8;
@@ -602,10 +649,18 @@ async function admPage(a, from) {
     // карточка игрока
     const at = Object.values(rooms).find(R => R.players.some(p => p.uid === 'tg' + num && p.ws && !p.left)), RM = UR.all().filter(r => r.owner === 'tg' + num);
     return P(`👤 <b>${nm}</b>${own ? ' · владелец клуба' : ''}\nНомер: <code>${num}</code>\n\n` + (at ? `🟢 Сейчас за столом: ${GNAME[at.game]}\n` : CL.activeNow().includes('tg' + num) ? '🟢 Сейчас в клубе\n' : c.ls ? `Последний вход: ${admDT(c.ls)}\n` : '') +
-      (c.at ? `В клубе с ${admD(c.at)}\n` : '') + `Партий: ${c.gp || 0}\n🪙 Фишек: <b>${c.chips}</b>\n👑 VIP: ${vip ? 'до <b>' + admD(c.vip) + '</b>' : 'нет'}` + (RM.length ? `\n🚪 Комнаты: ${RM.slice(0, 5).map(r => '«' + escH(r.name) + '»').join(', ')}` : '') +
+      (c.at ? `В клубе с ${admD(c.at)}\n` : '') + `Партий: ${c.gp || 0}\n🪙 Фишек: <b>${c.chips}</b>\n👑 VIP: ${vip ? 'до <b>' + admD(c.vip) + '</b>' + (CL.trOn(c) ? ' (пробный)' : '') : 'нет'}\n🎖 Сезон: ступень ${CL.ssView(c).lv} из 30` + (RM.length ? `\n🚪 Комнаты: ${RM.slice(0, 5).map(r => '«' + escH(r.name) + '»').join(', ')}` : '') +
       (ban ? `\n\n🚫 <b>Заблокирован ${c.ban.until ? 'до ' + banTill(c.ban.until) : 'навсегда'}</b>${c.ban.why ? '\nПричина: ' + escH(c.ban.why) : ''}` : ''), [
       [admB('🪙 Фишки', 'adm:ch:' + num), admB('👑 VIP', 'adm:vp:' + num)], [admB('✉️ Написать', 'adm:mw:' + num), admB('⭐ Оплаты', 'adm:pu:' + num)],
       ...RM.slice(0, 5).map(r => [admB(`🚪 ${r.name}`.slice(0, 60), 'adm:rc:' + r.code)]), ...(own ? [] : [[ban ? admB('✅ Разблокировать', 'adm:ub:' + num) : admB('⛔ Заблокировать', 'adm:bn:' + num)]]), [admB('👥 Участники', 'adm:p:a:0'), admHome[0]]]);
+  }
+  if (['bc', 'bt', 'bp', 'bs'].includes(k)) {   // рассылка
+    const go = BC && !BC.done;
+    if (go) return P(`📣 <b>Рассылка идёт</b>\nОтправлено: <b>${BC.i}</b> из ${BC.list.length}\n${bcText(BC)}`, k === 'bs' ? [[admB('⏹ Да, остановить', 'adm:bz'), admB('Нет', 'adm:bc')]] : [[admB('🔄 Обновить', 'adm:bc'), admB('⏹ Остановить', 'adm:bs')], admHome]);
+    if (k === 'bt') return ask({ k: 'bt' }, '📣 <b>Новость для игроков</b>', 'adm:bc');
+    const D = admDraft.get(String(from));
+    if (k === 'bp' && D) { const ago = BC && BC.at ? Math.floor((Date.now() - BC.at) / 864e5) : 99; return P(`📣 <b>Отправить эту новость?</b>\nЕё получат игроков: <b>${D.list.length}</b>. Те, кто отключил сообщения бота, её не увидят.${ago < 7 ? `\n\n⚠️ Прошлая рассылка была ${ago ? ago + ' дн. назад' : 'сегодня'}. Если писать чаще раза в неделю, люди начнут блокировать бота.` : ''}\n\nОтменить отправленное нельзя.`, [...(D.list.length ? [[admB(`📣 Да, отправить (${D.list.length})`, 'adm:bg')]] : []), [admB('✍️ Написать заново', 'adm:bt'), admB('✖️ Отмена', 'adm:bn0')]]); }
+    return P(`📣 <b>Рассылка</b>\nНовость придёт в личный чат с ботом всем, кто не отключил сообщения.${BC && BC.at ? `\n\nПрошлая: ${admDT(BC.at)}\n${bcText(BC)}` : ''}`, [[admB('✍️ Написать новость', 'adm:bt')], admHome]);
   }
   if (['r', 'rq', 'rf', 'rc', 'rd', 'r0'].includes(k)) {   // комнаты игроков
     await UR.load();
@@ -639,10 +694,13 @@ async function admPage(a, from) {
   const o = online(); await UR.load().catch(() => {});
   return P(`🛠 <b>Управление клубом</b>\n\n🟢 Сейчас в клубе: <b>${o.all}</b>, за столами: <b>${o.play}</b>\n🚪 Комнат игроков: <b>${UR.count()}</b>`, [
     [admB('📊 Статистика', 'adm:s'), admB('👥 Участники', 'adm:p:a:0')], [admB('🔎 Найти игрока', 'adm:f:u'), admB('🚫 Баны', 'adm:p:b:0')],
-    [admB('👑 VIP', 'adm:p:v:0'), admB('🪙 Фишки', 'adm:p:c:0')], [admB('🚪 Комнаты', 'adm:r:0'), admB('⭐ Оплаты', 'adm:py:0')], [admB('⌨️ Команды', 'adm:help')]]);
+    [admB('👑 VIP', 'adm:p:v:0'), admB('🪙 Фишки', 'adm:p:c:0')], [admB('🚪 Комнаты', 'adm:r:0'), admB('⭐ Оплаты', 'adm:py:0')], [admB('📣 Рассылка', 'adm:bc'), admB('⌨️ Команды', 'adm:help')]]);
 }
 // кнопки, которые что-то меняют: → [итог, какую страницу показать дальше]
 const ADM_DO = {
+  bg: async (_, f) => { const D = admDraft.get(f); admDraft.delete(f); if (!D) return ['Текст не найден, напишите новость ещё раз', ['bc']]; console.log('admin bcast:', f, D.list.length); return [await bcStart(D.text, D.list, f), ['bc']]; },
+  bn0: async (_, f) => { admDraft.delete(f); return ['Рассылка отменена, ничего не отправлено', ['bc']]; },
+  bz: async () => { if (BC && !BC.done) BC.stop = true; return ['Останавливаю. Кому сообщение уже ушло, у тех оно останется', ['h']]; },
   bx: async ([, n, d, w], f) => [ADM_BAN[d] ? await admBan(n, ADM_BAN[d][0], REP_WHY[w] || '', f) : 'Выберите срок', ['u', n]],
   ub: async ([, n], f) => [await admUnban(n, f), ['u', n]],
   cx: async ([, n, d], f) => [await admChips(n, +d || 0, f), ['ch', n]],
@@ -683,6 +741,7 @@ async function admText(m) {
   if (w.k === 'ch' && (!/^[+\-−]?\s?\d{1,7}$/.test(t) || !+t.replace(/\D/g, ''))) return say('Нужно целое число, например <code>500</code> или <code>-500</code>.');
   if (w.k === 'vp' && (!/^\d{1,4}$/.test(t) || !+t || +t > 3650)) return say('Нужно число дней от 1 до 3650.');
   if (w.k === 'mw' && t.length > 3000) return say(`Слишком длинно: ${t.length} знаков, а можно до 3000.`);
+  if (w.k === 'bt' && t.length > 3000) return say(`Слишком длинно: ${t.length} знаков, а можно до 3000.`);
   if (w.k === 'bw' && t.length > 200) return say(`Слишком длинно: ${t.length} знаков, а можно до 200.`);
   admWait.delete(from);
   if (w.mid) tg('editMessageReplyMarkup', { chat_id: chat, message_id: w.mid, reply_markup: { inline_keyboard: [] } });   // у отвеченного вопроса убираем «Отмена»
@@ -692,6 +751,13 @@ async function admText(m) {
       return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: L.length ? `🔎 Найдено: <b>${r.total}</b>${r.total > L.length ? `, показаны первые ${L.length}` : ''}\nНажмите на игрока.` : `Игрок «${escH(t.slice(0, 40))}» не найден. Ищу среди тех, кто хотя бы раз открывал игру.`, reply_markup: { inline_keyboard: [...L.map(p => [admB(`${admMark(p)} · ${p.chips} 🪙 · ${p.id}`, `adm:${w.to}:${p.id}`)]), [admB('🔎 Искать ещё', 'adm:f:' + w.to), admHome[0]]] } });
     }
     if (w.k === 'rf') return admShow(chat, from, ['rq', t.slice(0, 60)]);
+    if (w.k === 'bt') {   // показываем новость такой, какой её получат, потом спрашиваем
+      admDraft.set(from, { text: t, list: await CL.bcList(), at: Date.now() });
+      await say('👇 Так новость увидят игроки. Под ней ещё будет кнопка «🔕 Не присылать».');
+      const r = await tgJ('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: escH(t), reply_markup: { inline_keyboard: bcKb().inline_keyboard.slice(0, -1) }, disable_web_page_preview: true });
+      if (!r.ok) { admDraft.delete(from); return say('Telegram не принял этот текст: ' + escH(r.description || '')); }
+      return admShow(chat, from, ['bp']);
+    }
     if (w.k === 'ch') return admShow(chat, from, ['ch', w.num], await admChips(w.num, (/^[\-−]/.test(t) ? -1 : 1) * +t.replace(/\D/g, ''), from));
     if (w.k === 'vp') return admShow(chat, from, ['vp', w.num], await admVip(w.num, +t, from));
     if (w.k === 'bw') return admShow(chat, from, ['u', w.num], await admBan(w.num, w.ms, t, from));
@@ -769,7 +835,7 @@ async function onUpdate(u) {
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
     for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `👑 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
-    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎆 Эффект победы и 🍅 особые реакции: их видит весь стол\n🖼 Рамка месяца: остаётся у вас навсегда\n🎁 Награда дня ×2 и защита серии входов`);
+    return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎆 Эффект победы и 🍅 особые реакции: их видит весь стол\n🖼 Рамка месяца: остаётся у вас навсегда\n🎖 Дорожка VIP в сезоне: рубашка, рамка и титул, их можно забрать уже за пройденные ступени\n📛 Титул под именем: его видят все за столом\n🎁 Награда дня ×2 и защита серии входов`);
   }
   if (u.message && u.message.successful_payment && /^cb:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рубашка
     const m = u.message, sp = m.successful_payment, r = await CL.cbPaid(sp.invoice_payload, 'tg' + m.from.id, sp);
@@ -829,7 +895,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>`, reply_markup: { inline_keyboard: [...kbSup(from).inline_keyboard, [admB('⭐ Оплаты игрока', 'adn:pu:' + from)]] } });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца остаются навсегда. При возврате звёзд за VIP рамка текущего месяца снимается, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, дорожка VIP в сезоне, титул под именем, награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Пробный VIP на ${CL.TR_DAYS} дня даётся бесплатно один раз после ${CL.TR_GAMES} партий и сам не продлевается; рамку месяца и дорожку VIP в сезоне он не открывает. Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца и вещи из дорожки VIP остаются навсегда. При возврате звёзд за VIP рамка текущего месяца и награды дорожки VIP этого сезона снимаются, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     return msg(id, await admSay(mm[1], mm[2], true));
@@ -953,7 +1019,7 @@ async function clubApi(b) {
     const chm = /-c(\d{5,20})$/.exec(String(b.sp || ''));
     if (chm && me.tgId) chatJoinCheck(me, '-' + chm[1]).catch(e => console.error('chat join:', e.message));
     const { c, daily } = await CL.visit(me.uid, info, ref ? 'tg' + ref : '');
-    return { me: CL.view(c), daily, cat: CL.catFor(c), week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid) };
+    return { me: CL.view(c), daily, cat: CL.catFor(c), week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid), ssr: CL.ssTable() };
   }
   let res;
   if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
@@ -961,6 +1027,11 @@ async function clubApi(b) {
   else if (a == 'gift') res = await CL.gift(me.uid, String(b.to || ''), String(b.id || ''));   // подарок другу за фишки
   else if (a == 'gift_seen') res = await CL.giftSeen(me.uid);
   else if (a == 'month_seen') res = await CL.monthSeen(me.uid);
+  else if (a == 'season_claim') res = await CL.seasonClaim(me.uid);   // забрать награды сезона
+  else if (a == 'season_seen') res = await CL.seasonSeen(me.uid);
+  else if (a == 'trial_on') { res = await CL.trialStart(me.uid); if (res.ok) await UR.setVip(me.uid, res.until).catch(e => console.error('setVip:', e.message)); }   // пробный VIP
+  else if (a == 'trial_seen') res = await CL.trialSeen(me.uid);
+  else if (a == 'ttl_set') res = await CL.setTitle(me.uid, String(b.id || '').slice(0, 20));   // титул (VIP)
   else if (a == 'vfx_set') res = await CL.setVfx(me.uid, b.v);   // эффект победы (VIP)
   else if (a == 'vipg_buy') {   // VIP в подарок: счёт на оплату звёздами (владельцу клуба бесплатно)
     const v = await CL.vipgInvoice(me.uid, String(b.to || '')); if (!v.ok) return v;
@@ -1010,7 +1081,7 @@ async function clubApi(b) {
     if (isAdm(me)) { const r = await CL.vipPaid(v.payload, me.uid, {}, CL.VIP_DAYS); await UR.setVip(me.uid, r.until); console.log('admin free vip:', me.uid); res = { ok: true, free: true }; }
     else {
       if (!TOKEN || !me.tgId) return { err: 'Оплата доступна только в Telegram' };
-      const r = await tgJ('createInvoiceLink', { title: `VIP на ${v.days} дней`, description: `Все комнаты со звездой, свои вещи, эффект победы, особые реакции, рамка месяца, значок 👑 VIP и награда дня ×2${v.renew ? ' (продление)' : ''}`,
+      const r = await tgJ('createInvoiceLink', { title: `VIP на ${v.days} дней`, description: `Все комнаты со звездой, свои вещи, дорожка VIP в сезоне, рамка месяца, эффект победы, титул, значок 👑 VIP и награда дня ×2${v.renew ? ' (продление)' : ''}`,
         payload: v.payload, currency: 'XTR', prices: [{ label: `VIP ${v.days} дней`, amount: v.price }] });
       return r.ok ? { link: r.result } : { err: 'Не удалось открыть оплату: ' + (r.description || 'ошибка Telegram') };
     }
@@ -1182,7 +1253,7 @@ function clubEnd(R, list) {
     if (best) sys(R, '🔥 Теперь это комната недели: здесь играют больше всех');
     for (const x of list) {
       const p = x.p; if (!p.prof || p.bot || gone(p)) continue;
-      CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins }, hum).catch(e => console.error('club game:', e.message));
+      CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins, ms: ms || null }, hum).catch(e => console.error('club game:', e.message));
     }
     // эффект победы: если победителей с VIP несколько, показываем одного
     const V = list.filter(x => x.res === 'win' && x.p.prof && !x.p.bot && !gone(x.p)).map(x => ({ x, fx: CL.vfxOf(CL.cached(x.p.uid)) })).filter(v => v.fx);
@@ -1546,7 +1617,7 @@ function chState(R, i) {
     clk: R.cl ? { w: R.cl.w - (playing && turn == 'w' ? now - R.cl.since : 0), b: R.cl.b - (playing && turn == 'b' ? now - R.cl.since : 0), turn, run: playing } : null,
     result: R.result || null, win: R.result ? (R.result.winner ? R.col.indexOf(R.result.winner) : -1) : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -1752,7 +1823,7 @@ function mfState(R, i) {
     phase: mf ? mf.phase : 'lobby', day: mf ? mf.day : 0, left: mf ? Math.max(0, mf.end - now) : 0, dur: mf ? mf.dur : 0,
     myRole: my, alive: aliveMe, won: mf ? mf.won : null, need: 5,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, mfx: p.mfx || '', lw: p.lw || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', mfx: p.mfx || '', lw: p.lw || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       alive: mf ? mf.alive[j] : true, fate: mf && mf.fate ? mf.fate[j] || null : null,
       role: mf && (ghost || j === i || (mafiaMe && mf.roles[j] == 'mafia') || !mf.alive[j]) ? mf.roles[j] : null,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null
@@ -1885,7 +1956,7 @@ function blState(R, i) {
     msg: bl ? bl.msg : '', seq: bl ? bl.seq : 0, last: bl ? bl.last || null : null, left: bl ? Math.max(0, bl.end - now) : 0, shotMs: BL_MS,
     winner: bl && bl.over ? bl.winner : null, reason: bl && bl.over ? bl.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, cue: p.cue || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', cue: p.cue || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2027,7 +2098,7 @@ function bwState(R, i) {
     pins: bw ? bw.pins.map(q => [q.id, q.x, q.y]) : [], seq: bw ? bw.seq : 0, left: bw && playing ? Math.max(0, bw.end - now) : 0, rollMs: BW_MS,
     last: bw ? bw.last : null, win: bw && bw.over ? bw.win : null, tot: bw && bw.over ? bw.tot : null, rres: R.rres || null, max: BW_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0, ball: p.ball || 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, best: p.prof.best || 0 } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2138,7 +2209,7 @@ function eyState(R, i) {
     ready: ey && playing ? Math.max(0, ey.readyAt - now) : 0, frz: ey && playing ? Math.max(0, ey.frz[i] - now) : 0, last: ey ? ey.last : null,
     win: ey && ey.over ? ey.win : null, fast: ey ? ey.fast : [], miss: ey ? ey.miss : [], rres: R.rres || null, max: EY_MAX,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since, draws: p.prof.draws || 0 } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2311,7 +2382,7 @@ function rbState(R, i) {
     left: playing ? Math.max(0, rb.end - now) : 0, turnMs: RB_MS, last: rb ? rb.last : null, seq: rb ? rb.seq : 0,
     winner: rb && rb.over ? rb.winner : null, rres: R.rres || null, max: RB_MAX,
     players: P.map(p => ({
-      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, n: rb ? p.hand.length : 0, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2493,7 +2564,7 @@ function ckState(R, i) {
     caps: ck ? ck.caps : { w: 0, b: 0 }, left: playing ? Math.max(0, ck.end - now) : 0, moveMs: CK_MS,
     winner: ck && ck.over ? (ck.winner ? R.col.indexOf(ck.winner) : -1) : null, reason: ck && ck.over ? ck.reason : '', rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, draws: p.prof.draws || 0, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2589,7 +2660,7 @@ function sbState(R, i) {
     left: playing && sb ? Math.max(0, sb.end - now) : 0, shotMs: SB_MS, setupMs: SB_SETUP,
     winner: sb && sb.over ? sb.winner : null, reason: sb && sb.over ? sb.reason : '', rres: R.rres || null,
     players: R.players.map(p => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2701,7 +2772,7 @@ function nrState(R, i) {
     pip: { w: NR.pip(S, 'w'), b: NR.pip(S, 'b') }, left: playing && !nr.pass ? Math.max(0, nr.end - now) : 0, turnMs: NR_MS,
     winner: nr && nr.over ? R.col.indexOf(nr.winner) : null, reason: nr && nr.over ? nr.reason : '', mars: !!(nr && nr.mars), rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', pcol: p.pcol || 0, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, col: R.col ? R.col[j] : null, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2906,7 +2977,7 @@ function crState(R, i) {
     did: cr ? cr.turnId : 0, ver: cr ? cr.ver : 0, last: cr ? cr.last : null, max: CR_MAX,
     win: cr && cr.over ? cr.win : null, rres: R.rres || null,
     players: R.players.map((p, j) => ({
-      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
+      name: p.name, bot: p.bot, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - now) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak || 0, since: p.prof.since } : null
     })),
     log: logV(R), logN: R.logN, radio: R.radio || null, now
@@ -2958,7 +3029,7 @@ function stateFor0(R, i) {
     game: 'durak', room: R.code, you: i, host: true, started: R.started, over: R.over, loser: R.loser,
     tr: !!R.tr, pair: !!R.pair, lteam: R.lteam ?? -1, trk: (R.players[i] ? R.players[i].hand : []).map((c, k) => (R.started && !R.over && canTr(R, i, c) ? k : -1)).filter(k => k >= 0),
     tc: R.tc, deck: R.deck.length, att: R.att, def: R.def, table: R.table, deckBack: (R.deckBack || deckBackOf(R)).id, deckBd: (R.deckBack || deckBackOf(R)).bd,
-    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, auto: !!p.auto, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, fd: p.fd || null, cud: p.cud || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
+    players: R.players.map(p => ({ name: p.name, n: p.hand.length, bot: p.bot, auto: !!p.auto, photo: p.photo || '', fr: p.fr || '', vip: !!p.vip, ttl: p.ttl || '', fd: p.fd || null, cud: p.cud || null, back: p.back || '', bd: p.bd || null, md: p.md || null, off: !!p.off, left: !!p.left, fin: !!p.fin, offIn: p.off ? Math.max(0, p.offUntil - Date.now()) : 0,
       prof: p.prof ? { rating: p.prof.rating, games: p.prof.games, wins: p.prof.wins, losses: p.prof.losses, streak: p.prof.streak, since: p.prof.since } : null })),
     result: R.result, radio: R.radio || null, now: Date.now(),
     idle: R.started && !R.over && R.idleKey === R.mv + ':' + actor(R) ? { i: actor(R), ms: Date.now() - R.idleSince, warn: AFK_WARN, fine: AFK_FINE, kick: AFK_KICK } : null,
@@ -2967,7 +3038,7 @@ function stateFor0(R, i) {
   };
 }
 function send(R) {
-  for (const p of R.players) if (!p.vip && p.uid && !p.bot && CL.vipOn(CL.cached(p.uid))) p.vip = true;   // VIP куплен уже за столом: корона появляется сразу
+  for (const p of R.players) if (!p.vip && p.uid && !p.bot && CL.vipOn(CL.cached(p.uid))) { p.vip = true; p.ttl = CL.ttlOf(CL.cached(p.uid)); }   // VIP появился уже за столом: корона и титул видны сразу
   if (!R.started) R.gAt = 0; else if (R.over) R.gEnd = true; else if (!R.gAt || R.gEnd) { R.gAt = Date.now(); R.gEnd = false; }   // когда началась партия (для «комнаты недели»)
   if (R.game === 'rainbow') R.players.forEach(p => p.hand.sort((a, b) => a.c - b.c || rbVal(a) - rbVal(b)));   // рука по цветам
   else if (R.game === 'durak') R.players.forEach(p => p.hand.sort((a, b) => w(R, a) - w(R, b) || a.s - b.s));
@@ -2998,7 +3069,7 @@ function toLobby(R) {
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
   const cl = A.cl || null;
-  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', fd: CL.cuOf(cl, 'frame'), cloth: cl && cl.eq.cloth && CL.has(cl, cl.eq.cloth) ? cl.eq.cloth : '', cld: cl && cl.eq.cloth === CL.CU.cloth.id ? CL.cuOf(cl, 'cloth') : null, board: cl && cl.eq.board && CL.has(cl, cl.eq.board) ? cl.eq.board : '', bdd: cl && cl.eq.board === CL.CU.board.id ? CL.cuOf(cl, 'board') : null, cud: CL.cuTable(cl), md: CL.showcase(cl), vip: CL.vipOn(cl), pcp: CL.vipOn(cl) ? Math.max(0, Math.min(CL.PCOL_N - 1, (cl && cl.pcol) | 0)) : 0, cue: cl && /^cue_/.test(cl.eq.cue || '') && CL.has(cl, cl.eq.cue) ? cl.eq.cue : '', mfx: cl && /^mfx_/.test(cl.eq.mfx || '') && CL.has(cl, cl.eq.mfx) ? cl.eq.mfx : '', lw: CL.lwOf(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '', bd: cl && cl.eq.back === CL.CUSTOM ? CL.cbOf(cl) : null };
+  ws.p = { name: String(name || 'Игрок').slice(0, 12), uid: A.uid, photo: A.prof ? A.prof.photo : '', prof: A.prof, hand: [], bot: false, ws, fr: (cl && cl.eq.frame) || '', fd: CL.cuOf(cl, 'frame'), cloth: cl && cl.eq.cloth && CL.has(cl, cl.eq.cloth) ? cl.eq.cloth : '', cld: cl && cl.eq.cloth === CL.CU.cloth.id ? CL.cuOf(cl, 'cloth') : null, board: cl && cl.eq.board && CL.has(cl, cl.eq.board) ? cl.eq.board : '', bdd: cl && cl.eq.board === CL.CU.board.id ? CL.cuOf(cl, 'board') : null, cud: CL.cuTable(cl), md: CL.showcase(cl), vip: CL.vipOn(cl), ttl: CL.ttlOf(cl), pcp: CL.vipOn(cl) ? Math.max(0, Math.min(CL.PCOL_N - 1, (cl && cl.pcol) | 0)) : 0, cue: cl && /^cue_/.test(cl.eq.cue || '') && CL.has(cl, cl.eq.cue) ? cl.eq.cue : '', mfx: cl && /^mfx_/.test(cl.eq.mfx || '') && CL.has(cl, cl.eq.mfx) ? cl.eq.mfx : '', lw: CL.lwOf(cl), back: cl && /^back_/.test(cl.eq.back || '') && CL.has(cl, cl.eq.back) ? cl.eq.back : '', bd: cl && cl.eq.back === CL.CUSTOM ? CL.cbOf(cl) : null };
   if (R.game === 'bowling') {   // у каждого свой шар по умолчанию, редкий из коллекции, если выбран
     const b = cl && /^ball_\d+$/.test(cl.eq.ball || '') ? +cl.eq.ball.slice(5) : -1;
     ws.p.ball = b >= BW.BASE && b < BW.BALLS.length && CL.has(cl, cl.eq.ball) ? b : R.players.length % BW.BASE;
@@ -3388,13 +3459,14 @@ process.on('uncaughtException', e => console.error('uncaughtException:', e && e.
 let stopping = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   if (stopping) return; stopping = true;
-  Promise.race([CL.flushAll(), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).then(() => process.exit(0));
+  Promise.race([Promise.all([CL.flushAll(), BC && !BC.done ? bcSave() : null]), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).then(() => process.exit(0));
 });
 srv.listen(process.env.PORT || 3000, () => {
   db.migrate().catch(e => console.error('migrate:', e.message));
   UR.load().catch(() => {});   // свои комнаты игроков; раз в 10 минут убираем те, где сутки не играли
   setInterval(() => CL.vipSweep(vipNotify).catch(e => console.error('vipSweep:', e.message)), 10 * 60e3).unref();
   setInterval(() => UR.sweep(code => { const R = rooms[code]; return !!R && R.players.some(p => !p.bot && p.ws); }, roomNotify), 10 * 60e3).unref();   // старые профили на новую шкалу рейтинга
+  if (TOKEN) { const t = setTimeout(bcResume, BC_WAIT / 3); if (t.unref) t.unref(); }   // прерванная рассылка
   CL.init({ tg: TOKEN ? tgJ : null, push: pushUser, appUrl: APP_URL || '', link: appLink, presence });
   console.log('Дурак запущен на порту', process.env.PORT || 3000);
   if (TOKEN && APP_URL) {

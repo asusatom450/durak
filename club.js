@@ -232,7 +232,7 @@ const KIND_N = { back: 'рубашка', board: 'доска', cloth: 'сукно
 const DEF = { back: 'back_red', board: 'board_ice', cloth: 'cloth_blue', ball: '', tile: 'tile_day', frame: '', fleet: '', cue: 'cue_classic', sym: 'sym_mix', mfx: 'mfx_none' };
 const item = id => CAT.find(x => x.id === id);
 // «цена» предмета для сравнения: купленные по цене, открытые за рейтинг — по нужному рейтингу
-const worth = id => { if (id === CUSTOM) return CB_WORTH; if (cuKind(id)) return CU_WORTH; const it = item(id); return it ? (it.price || it.rank || 0) : 0; };
+const worth = id => { if (id === CUSTOM) return CB_WORTH; if (cuKind(id)) return CU_WORTH; const it = item(id); return it ? (it.price || it.rank || it.w || 0) : 0; };
 const has = (c, id) => { if (id === CUSTOM) return cbOn(c); const k = cuKind(id); if (k) return cuOn(c, k); const it = item(id); return !!it && (!!it.free || c.own.includes(id)); };
 
 // ---------- своя рубашка за звёзды: надпись, эмблема-эмодзи, цвета и узор ----------
@@ -246,12 +246,126 @@ const vipOn = c => !!(c && (c.vip || 0) > Date.now());
 // рамка месяца
 const monthFrame = () => { const m = dayOf().slice(0, 7); return CAT.find(x => x.vm === m) || null; };
 function monthGive(c) {
-  if (!vipOn(c)) return; const it = monthFrame();
+  if (!fullVip(c)) return; const it = monthFrame();   // пробный VIP рамку месяца не даёт
   if (it && !c.own.includes(it.id)) { c.own.push(it.id); c.mnew = it.id; save(c); }
 }
-// каталог для игрока: из рамок месяца видны только своя и нынешняя
-const catFor = c => { const m = monthFrame(); return CAT.filter(x => !x.vm || x === m || c.own.includes(x.id)); };
+// каталог для игрока: из рамок месяца и вещей сезона видны только свои и нынешние
+const catFor = c => { const m = monthFrame(), s = seasonId(); return CAT.filter(x => (!x.vm || x === m) && (!x.sm || x.sm === s) || c.own.includes(x.id)); };
 async function monthSeen(uid) { const c = await get(uid); if (c && c.mnew) { c.mnew = ''; save(c); } return { ok: true }; }
+// ---------- сезон: 30 ступеней за месяц, две дорожки наград (обычная и VIP) ----------
+// Первый сезон начался в конце декабря 2026 года и идёт до конца января. Дальше каждый месяц свой сезон.
+const seasonId = (t = Date.now()) => { const m = dayOf(t).slice(0, 7); return m < '2027-01' ? '2027-01' : m; };
+const seasonEnd = id => { const [y, m] = id.split('-').map(Number); return dayMs(m === 12 ? (y + 1) + '-01-01' : y + '-' + String(m + 1).padStart(2, '0') + '-01'); };
+const seasonKey = id => id.slice(2, 4) + id.slice(5);   // '2027-01' → '2701', так кончаются номера вещей сезона
+// n: сезон, f / vf: рамки, b / vb: рубашки, t: титул (vf, vb и t — дорожка VIP)
+const SEASONS = {
+  '2027-01': { n: 'Зимняя сказка', f: 'Снеговик', vf: 'Полярный волк', b: 'Метель', vb: 'Полярная ночь', t: 'Повелитель зимы' },
+  '2027-02': { n: 'Ледовая арена', f: 'Коньки', vf: 'Хоккей', b: 'Первый лёд', vb: 'Финал кубка', t: 'Звезда льда' },
+  '2027-03': { n: 'Весенний ветер', f: 'Воздушный змей', vf: 'Бабочка', b: 'Весеннее небо', vb: 'Крылья весны', t: 'Вестник весны' },
+  '2027-04': { n: 'Звонкая капель', f: 'Зонтик', vf: 'Царь-лягушка', b: 'Тёплый дождь', vb: 'Лесной пруд', t: 'Повелитель дождя' },
+  '2027-05': { n: 'Майский сад', f: 'Пчела', vf: 'Павлин', b: 'Медовая', vb: 'Перо павлина', t: 'Хранитель сада' },
+  '2027-06': { n: 'Сладкое лето', f: 'Арбуз', vf: 'Фламинго', b: 'Арбузная долька', vb: 'Розовый закат', t: 'Дитя лета' },
+  '2027-07': { n: 'Тропики', f: 'Кокос', vf: 'Попугай', b: 'Пальмовый берег', vb: 'Джунгли', t: 'Покоритель островов' },
+  '2027-08': { n: 'Большое путешествие', f: 'Воздушный шар', vf: 'Караван', b: 'Над облаками', vb: 'Тысяча барханов', t: 'Вечный странник' },
+  '2027-09': { n: 'Школа чемпионов', f: 'Рюкзак', vf: 'Орёл', b: 'Школьная доска', vb: 'Высокий полёт', t: 'Отличник клуба' },
+  '2027-10': { n: 'Тёмный лес', f: 'Мухомор', vf: 'Летучая мышь', b: 'Грибная поляна', vb: 'Час полуночи', t: 'Хозяин леса' },
+  '2027-11': { n: 'Морская экспедиция', f: 'Компас', vf: 'Синий кит', b: 'Карта штурмана', vb: 'Глубина', t: 'Капитан экспедиции' },
+  '2027-12': { n: 'Праздничный декабрь', f: 'Подарок', vf: 'Лебедь', b: 'Подарочная', vb: 'Лебединое озеро', t: 'Волшебник декабря' }
+};
+const S_TTL = {};   // титулы сезонов: номер → текст
+for (const [id, s] of Object.entries(SEASONS)) {
+  const k = seasonKey(id), o = { th: 'season', sm: id };
+  CAT.push({ id: 'back_s' + k, kind: 'back', game: 'durak', n: s.b, ...o, lv: 10, w: 700 }, { id: 'back_sv' + k, kind: 'back', game: 'durak', n: s.vb, ...o, lv: 20, sv: 1, w: 1600 },
+    { id: 'frame_s' + k, kind: 'frame', n: s.f, ...o, lv: 30 }, { id: 'frame_sv' + k, kind: 'frame', n: s.vf, ...o, lv: 30, sv: 1, leg: true });
+  S_TTL['ttl_s' + k] = s.t;
+}
+const SS_N = 30, SS_XP = 100, SS_CAP = 300;   // ступеней, очков на ступень, сколько очков в день дают партии
+const SS_PTS = { win: 40, draw: 30, loss: 20 }, SS_QUEST = 30, SS_BONUS = 40, SS_DAY = 10;
+const SS_SHORT = +process.env.SS_SHORT_MS || 45e3;   // партия короче: сдана сразу, не считается ни для сезона, ни для пробного VIP
+const ssLv = xp => Math.min(SS_N, Math.floor((xp || 0) / SS_XP));
+// награда ступени: { ch } фишки или { it } вещь; v — дорожка VIP
+function ssReward(id, lv, v) {
+  const s = SEASONS[id], slot = v ? { 5: 'ttl_s', 20: 'back_sv', 30: 'frame_sv' }[lv] : { 10: 'back_s', 30: 'frame_s' }[lv];
+  if (s && slot) return { it: slot + seasonKey(id) };
+  return { ch: v ? ({ 1: 100, 10: 150, 15: 200, 25: 250 }[lv] || 30) : lv === 20 ? 150 : lv % 5 === 0 ? 100 : lv < 10 ? 20 : lv < 20 ? 30 : 40 };
+}
+const itemName = id => S_TTL[id] || (item(id) || {}).n || '';
+function ssNew(id) { return { id, xp: 0, d: '', dx: 0, f: 0, v: 0 }; }   // f, v: до какой ступени награды уже забраны
+function ssTake(c, s, vip) {   // отдать все награды, до которых дошли
+  const lv = ssLv(s.xp), got = { ch: 0, it: [] };
+  const lane = (k, v) => { for (let l = s[k] + 1; l <= lv; l++) { const r = ssReward(s.id, l, v); if (r.ch) got.ch += r.ch; else if (!c.own.includes(r.it)) { c.own.push(r.it); got.it.push(r.it); } } s[k] = Math.max(s[k], lv); };
+  lane('f', false); if (vip) lane('v', true);
+  c.chips += got.ch; return got;
+}
+function ssRoll(c) {   // начался новый сезон: незабранные награды прошлого выдаём сами
+  const id = seasonId(); if (c.ssn && c.ssn.id === id) return c.ssn;
+  const o = c.ssn;
+  if (o && ssLv(o.xp)) {
+    const got = ssTake(c, o, fullVip(c, seasonEnd(o.id) - 1));
+    c.sres = { n: (SEASONS[o.id] || {}).n || 'Сезон', lv: ssLv(o.xp), ch: got.ch, it: got.it };
+  }
+  c.ssn = ssNew(id); save(c); return c.ssn;
+}
+function ssAdd(c, n, out, match) {   // match: очки за партию, их в день не больше SS_CAP
+  const s = ssRoll(c), was = ssLv(s.xp);
+  if (match) { const d = dayOf(); if (s.d !== d) { s.d = d; s.dx = 0; } n = Math.max(0, Math.min(n, SS_CAP - s.dx)); s.dx += n; }
+  n = Math.min(n, SS_N * SS_XP - s.xp); if (n <= 0) return 0;
+  s.xp += n; const lv = ssLv(s.xp); save(c);
+  if (lv > was && out) out.push({ t: lv >= SS_N ? '🏅 Сезон пройден до конца! Заберите награды' : `🏅 Сезон: ступень ${lv}. Заберите награду`, ss: 1 });
+  return n;
+}
+async function seasonClaim(uid) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  const s = ssRoll(c), got = ssTake(c, s, fullVip(c)); if (!got.ch && !got.it.length) return { err: 'Пока забирать нечего' };
+  save(c); stat('ssclaim'); return { ok: true, got };
+}
+async function seasonSeen(uid) { const c = await get(uid); if (c && c.sres) { c.sres = null; save(c); } return { ok: true }; }
+const ssTable = (id = seasonId()) => [...Array(SS_N)].map((_, i) => [ssReward(id, i + 1, false), ssReward(id, i + 1, true)]);
+function ssView(c) {
+  const s = ssRoll(c), lv = ssLv(s.xp), S = SEASONS[s.id] || {};
+  return { id: s.id, n: S.n || 'Сезон', end: seasonEnd(s.id), xp: s.xp, lv, f: s.f, v: s.v, per: SS_XP, max: SS_N, left: SS_CAP - (s.d === dayOf() ? s.dx : 0), cap: SS_CAP, can: lv - s.f + (fullVip(c) ? lv - s.v : 0), t: S.t || '' };
+}
+
+// ---------- пробный VIP: 3 дня, один раз, после десятой партии ----------
+// Всё как у VIP, кроме того, что остаётся навсегда: рамки месяца и дорожки VIP в сезоне.
+const TR_DAYS = 3, TR_GAMES = 10;
+const fullVip = (c, t = Date.now()) => !!c && (c.vip || 0) > t && (c.vip || 0) > (c.vtr || 0);
+const trOn = c => vipOn(c) && !fullVip(c);
+const trHad = c => !!(c.vtr || c.vip || c.vipBought || c.vgot || CAT.some(x => x.vm && c.own.includes(x.id)));   // VIP уже был: купленный, подаренный или пробный
+const trCan = c => !trHad(c) && (c.tg == null ? c.gp : c.tg) >= TR_GAMES;
+async function trialStart(uid) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (c.vtr) return { err: 'Пробный VIP даётся один раз' };
+  if (!trCan(c)) return { err: trHad(c) ? 'Пробный VIP только для тех, у кого VIP ещё не было' : `Пробный VIP откроется после ${TR_GAMES} партий` };
+  const until = Date.now() + TR_DAYS * 864e5;
+  c.vtr = until; c.vip = until;   // сразу, до ответа базы: второе нажатие уже не пройдёт
+  try { await db.dset('club', uid, c); } catch (e) { c.vtr = 0; c.vip = 0; console.error('trial:', e.message); return { err: 'Сервер занят, попробуйте через минуту' }; }
+  if (c.cb && c.cb.t != null && c.eq.back === DEF.back) c.eq.back = CUSTOM;
+  save(c); stat('trial'); await vipList(uid, until, true, 0, true);
+  return { ok: true, until };
+}
+async function trialSeen(uid) { const c = await get(uid); if (c && !c.trs) { c.trs = 1; save(c); } return { ok: true }; }
+
+// ---------- титул под именем (VIP) ----------
+const TITLES = [['t_owl', 'Ночная сова'], ['t_legend', 'Легенда клуба'], ['t_dark', 'Тёмная лошадка'], ['t_nerve', 'Железные нервы'], ['t_luck', 'Сама удача'], ['t_storm', 'Гроза стола'], ['t_bluff', 'Мастер блефа'], ['t_style', 'Играю красиво'], ['t_calm', 'Само спокойствие'], ['t_rematch', 'Жду реванша'], ['t_party', 'Душа компании'],
+  ['t_durak', 'Козырной туз'], ['t_chess', 'Гроза шахмат'], ['t_mafia', 'Босс мафии'], ['t_bill', 'Король лузы'], ['t_bowl', 'Мастер страйка'], ['t_eye', 'Орлиный глаз'], ['t_rain', 'Повелитель радуги'], ['t_check', 'Хозяин дамок'], ['t_sea', 'Морской волк'], ['t_nardy', 'Любимец кубиков'], ['t_croc', 'Зубастый крокодил']];
+const ttlMine = c => [...TITLES, ...Object.entries(S_TTL).filter(([k]) => c.own.includes(k)).reverse()];
+const ttlOf = c => { if (!c || !c.ttl || !vipOn(c)) return ''; const x = ttlMine(c).find(t => t[0] === c.ttl); return x ? x[1] : ''; };
+async function setTitle(uid, id) {
+  const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
+  if (!vipOn(c)) return { err: 'Титул доступен с VIP' };
+  if (id && !ttlMine(c).some(t => t[0] === id)) return { err: Object.hasOwn(S_TTL, id) ? 'Этот титул открывается в сезоне' : 'Такого титула нет' };
+  c.ttl = id || ''; save(c); return { ok: true };
+}
+
+// ---------- рассылка от владельца: кому можно писать ----------
+async function bcList() {   // только те, кто открыл чат с ботом, не отключал сообщения и не заблокирован
+  const M = new Map((await db.dall('club', ['uid', 'mute', 'pm', 'ban'])).filter(x => x.uid).map(x => [x.uid, x]));
+  for (const [uid, e] of C) M.set(uid, e.c);
+  return [...M.values()].filter(x => /^tg\d+$/.test(x.uid) && !x.mute && x.pm !== false && !isBanned(x)).map(x => x.uid.slice(2));
+}
+const bcSkip = num => { const c = cached('tg' + num); return !!c && (c.mute || c.pm === false); };   // отключил, пока шла рассылка
+
 // эффект победы: его видит весь стол, когда выигрывает игрок с VIP
 const VFX = ['salute', 'gold', 'comet', 'bolt', 'confetti', 'petals', 'off'];
 const vfxOf = c => { if (!vipOn(c)) return ''; const v = c.vfx || 'salute'; return v === 'off' ? '' : v; };
@@ -341,8 +455,8 @@ async function vipPaid(payload, uid, pay, free) {
   if (old && old.applied) return { ok: true, dup: true, until: old.until };
   const c = await get(uid); if (!c) throw new Error('нет профиля ' + uid);
   const now = Date.now(), until = Math.max(now, c.vip || 0) + (free || VIP_DAYS) * 864e5;
-  await db.dset('club', uid, { ...c, vip: until, vipBought: c.vipBought || !free });   // сначала в базу: если не записалось, ничего не меняем
-  c.vip = until; c.vipBought = c.vipBought || !free;
+  await db.dset('club', uid, { ...c, vip: until, vipBought: c.vipBought || !free, vgot: true });   // сначала в базу: если не записалось, ничего не меняем
+  c.vip = until; c.vipBought = c.vipBought || !free; c.vgot = true;
   if (c.cb && c.cb.t != null && c.eq.back === DEF.back) c.eq.back = CUSTOM;   // рисунок уже есть: рубашка снова на картах
   save(c);
   if (id) { const rec = { id, kind: 'vip', uid, amount: pay.total_amount, at: now, until, refunded: false, applied: true }; await db.dset('payments', id, rec); VIP_DONE.set(id, rec); }
@@ -353,8 +467,11 @@ async function vipPaid(payload, uid, pay, free) {
 }
 async function vipRefund(uid) {
   const c = await get(uid); if (!c) return 0;
-  c.vip = Math.max(0, (c.vip || 0) - VIP_DAYS * 864e5); if (c.vip <= Date.now()) {   // вернули все дни: рамка этого месяца уходит вместе с ними
-    c.vip = 0; const it = monthFrame();
+  c.vip = Math.max(0, (c.vip || 0) - VIP_DAYS * 864e5); if (!fullVip(c)) {   // вернули все дни: рамка этого месяца и дорожка VIP в сезоне уходят вместе с ними
+    if (c.vip <= Date.now()) c.vip = 0;
+    const it = monthFrame(), s = ssRoll(c);
+    for (let l = 1; l <= s.v; l++) { const r = ssReward(s.id, l, true); if (r.ch) c.chips = Math.max(0, c.chips - r.ch); else { c.own = c.own.filter(x => x !== r.it); if (c.ttl === r.it) c.ttl = ''; for (const k of ['back', 'frame']) if (c.eq[k] === r.it) c.eq[k] = DEF[k]; } }
+    s.v = 0;
     if (it) { c.own = c.own.filter(x => x !== it.id); if (c.eq.frame === it.id) c.eq.frame = DEF.frame; if (c.mnew === it.id) c.mnew = ''; }
   }
   save(c); await vipList(uid, c.vip, false);
@@ -364,21 +481,21 @@ async function vipRefund(uid) {
 async function vipGive(uid, days) {
   const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
   if (days > 0) { const r = await vipPaid('', uid, {}, days); return { ok: true, name: c.name, until: r.until }; }
-  c.vip = 0; save(c); await vipList(uid, 0, false); stat('vip_take');
+  c.vip = 0; c.vgot = true; save(c); await vipList(uid, 0, false); stat('vip_take');
   if (O.push) O.push(uid, { ev: 'club', me: view(c) });
   return { ok: true, name: c.name, until: 0 };
 }
 async function vipUntil(uid) { const c = await get(uid); return (c && c.vip) || 0; }
 // кто с VIP: для напоминаний «за 3 дня» и «сегодня последний день» (только купленный VIP, не подарок админа)
-async function vipList(uid, until, bought, n = 0) {
+async function vipList(uid, until, bought, n = 0, tr = false) {
   let L;
   try { L = (await db.dget('meta', 'vips')) || { u: {} }; }
   catch (e) {   // база не ответила: пустой список не записываем, иначе сотрём остальных
     console.error('vips:', e.message);
-    if (n < 20) { const t = setTimeout(() => vipList(uid, (cached(uid) || { vip: until }).vip, bought, n + 1), +process.env.LOAD_RETRY_MS || 30e3); if (t.unref) t.unref(); }
+    if (n < 20) { const t = setTimeout(() => vipList(uid, (cached(uid) || { vip: until }).vip, bought, n + 1, tr), +process.env.LOAD_RETRY_MS || 30e3); if (t.unref) t.unref(); }
     return;
   }
-  if (until > Date.now() && (bought || L.u[uid])) L.u[uid] = { until, b: true, warn: 0, ended: 0 };
+  if (until > Date.now() && (bought || L.u[uid])) L.u[uid] = { until, b: true, warn: 0, ended: 0, ...(tr ? { tr: 1 } : {}) };
   else delete L.u[uid];   // подарок админа не напоминаем; после возврата всех дней напоминать не о чем
   await db.dset('meta', 'vips', L).catch(e => console.error('vips:', e.message));
 }
@@ -386,6 +503,11 @@ async function vipSweep(notify) {
   const L = await db.dget('meta', 'vips').catch(() => null); if (!L || !L.u) return;
   const now = Date.now(); let ch = false;
   for (const [uid, v] of Object.entries(L.u)) {
+    if (v.tr) {   // пробный VIP: одно напоминание за день до конца, если человек не отключил сообщения
+      if (v.until <= now) { delete L.u[uid]; ch = true; }
+      else if (v.until - now < 864e5 && !v.warn) { v.warn = v.until; ch = true; const c = await get(uid).catch(() => null); if (c && !c.mute && c.pm !== false && trOn(c)) await notify(uid, 'trial', v.until).catch(() => {}); }
+      continue;
+    }
     if (v.until > now && v.until - now < 3 * 864e5 && v.warn !== v.until) { v.warn = v.until; ch = true; await notify(uid, 'soon', v.until).catch(() => {}); }
     else if (v.until <= now) { if (v.ended !== v.until) await notify(uid, 'ended', v.until).catch(() => {}); delete L.u[uid]; ch = true; }
   }
@@ -553,7 +675,7 @@ async function flush() {
 }
 function unlock(c, id) { if (has(c, id)) return false; c.own.push(id); save(c); return true; }
 function roll(c) {   // новый день: новые задания
-  const d = dayOf(); monthGive(c);
+  const d = dayOf(); monthGive(c); ssRoll(c); if (c.tg == null) c.tg = c.gp || 0;   // tg: партии, которые идут в счёт пробного VIP
   if (c.eq && c.eq.back === CUSTOM && !cbOn(c)) { c.eq.back = DEF.back; save(c); }   // срок своей рубашки кончился
   for (const k in CU) if (c.eq && c.eq[k] === CU[k].id && !cuOn(c, k)) { c.eq[k] = DEF[k]; save(c); }   // своя рамка / сукно: срок кончился
   if (!c.q || c.q.day !== d) { c.q = { day: d, list: dailyQuests(c.uid, d), bonus: false }; save(c); }
@@ -568,6 +690,7 @@ function view(c) {
     cu: Object.fromEntries(Object.keys(CU).map(k => { const r = cuRec(c, k), p = c.cup && c.cup[k]; return [k, r && r.saved ? { ...cuPub(r, k), saved: true, until: r.until || 0 } : p ? { ...p, saved: false, until: 0 } : null]; })), cuP: Object.fromEntries(Object.keys(CU).map(k => [k, CU[k].price])), cuD: CU_DAYS,
     cb: c.cb && c.cb.t != null ? { saved: true, t: c.cb.t, e: c.cb.e, bg: c.cb.bg, ac: c.cb.ac, pt: c.cb.pt, ae: c.cb.ae | 0, ab: c.cb.ab | 0, ar: c.cb.ar | 0, ax: c.cb.ax | 0, until: c.cb.until || 0, next: (c.cb.at || 0) + CB_EDIT } : (c.cbp ? { ...c.cbp, until: 0, next: 0 } : null), cbP: CB_PRICE, cbD: CB_DAYS,
     vfx: c.vfx || 'salute', mnew: c.mnew || '', mf: (monthFrame() || {}).id || '', frz: frzFree(c, d) ? '' : c.frz ? dayAdd(c.frz, FRZ_GAP) : '',
+    ssn: ssView(c), sres: c.sres || null, tr: trOn(c), tro: trCan(c) ? (c.trs ? 2 : 1) : 0, trL: trHad(c) ? -1 : Math.max(0, TR_GAMES - (c.tg || 0)), trD: TR_DAYS, ttl: vipOn(c) ? c.ttl || '' : '', ttls: ttlMine(c),
     gnew: c.gnew || [], gf: Object.fromEntries((c.gifts || []).map(g => [g.id, g.n])),
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
@@ -588,7 +711,7 @@ async function visit(uid, info, ref) {
     c.streak = saved || c.last === dayAdd(d, -1) ? c.streak + 1 : 1; c.last = d; c.best = Math.max(c.best, c.streak);
     const r = STREAK[(c.streak - 1) % 7] * (vipOn(c) ? 2 : 1); c.chips += r; daily = { day: c.streak, r, vip: vipOn(c), saved };
     if (c.streak >= 7) unlock(c, 'frame_streak');
-    const out = []; achSet(c, 'streak_30', c.streak, 'max', out); if (out.length) daily.ach = out;
+    const out = []; ssAdd(c, SS_DAY); achSet(c, 'streak_30', c.streak, 'max', out); if (out.length) daily.ach = out;
     save(c);
   }
   c.ls = Date.now();
@@ -695,12 +818,12 @@ async function unban(uid) {
 // админ: поиск игроков по части имени или номеру. Список имён читаем из базы не чаще раза в 5 минут (чтения Firestore ограничены)
 let FL = null, FLt = 0;
 async function allPlayers() {   // все игроки: база плюс свежие данные из памяти
-  if (!FL || Date.now() - FLt > 3e5) { FL = await db.dall('club', ['uid', 'name', 'chips', 'vip', 'ban', 'ls', 'at']); FLt = Date.now(); }
+  if (!FL || Date.now() - FLt > 3e5) { FL = await db.dall('club', ['uid', 'name', 'chips', 'vip', 'vtr', 'ban', 'ls', 'at']); FLt = Date.now(); }
   const M = new Map(FL.filter(x => x.uid).map(x => [x.uid, x]));
   for (const [uid, e] of C) M.set(uid, e.c);   // кто заходил недавно: свежие данные из памяти
   return [...M.values()].filter(x => /^tg\d+$/.test(x.uid));
 }
-const plRow = x => ({ id: x.uid.slice(2), name: x.name, chips: x.chips || 0, vip: vipOn(x) ? x.vip : 0, ban: isBanned(x), banTo: (x.ban && x.ban.until) || 0, banAt: (x.ban && x.ban.at) || 0, ls: x.ls || 0, at: x.at || 0 });
+const plRow = x => ({ id: x.uid.slice(2), name: x.name, chips: x.chips || 0, vip: vipOn(x) ? x.vip : 0, tr: trOn(x), ban: isBanned(x), banTo: (x.ban && x.ban.until) || 0, banAt: (x.ban && x.ban.at) || 0, ls: x.ls || 0, at: x.at || 0 });
 const players = async () => (await allPlayers()).map(plRow);   // для списков в /admin
 async function findPlayers(q) {
   const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(), k = norm(q).replace(/^@/, '');
@@ -747,9 +870,9 @@ function progress(c, g, add, out) {
   for (const q of c.q.list) {
     if (q.done || q.g !== g || !add[q.k]) continue;
     q.n = q.max ? Math.max(q.n, add[q.k]) : q.n + add[q.k]; ch = true;
-    if (q.n >= q.need) { q.n = q.need; q.done = true; c.chips += q.r; stat('quest'); out.push({ t: '✅ Задание выполнено: ' + q.t, chips: q.r }); achTier(c, 'quests', 1, 'add', out); }
+    if (q.n >= q.need) { q.n = q.need; q.done = true; c.chips += q.r; stat('quest'); out.push({ t: '✅ Задание выполнено: ' + q.t, chips: q.r }); achTier(c, 'quests', 1, 'add', out); ssAdd(c, SS_QUEST, out); }
   }
-  if (ch && !c.q.bonus && c.q.list.every(q => q.done)) { c.q.bonus = true; c.chips += QUEST_BONUS; out.push({ t: '🎁 Все задания дня выполнены', chips: QUEST_BONUS }); }
+  if (ch && !c.q.bonus && c.q.list.every(q => q.done)) { c.q.bonus = true; c.chips += QUEST_BONUS; out.push({ t: '🎁 Все задания дня выполнены', chips: QUEST_BONUS }); ssAdd(c, SS_BONUS, out); }
   return ch;
 }
 // событие посреди партии: страйк, забитый шар
@@ -758,13 +881,16 @@ async function ev(uid, g, add) {
   roll(c); const out = [];
   if (progress(c, g, add, out)) { save(c); if (out.length) O.push(uid, { ev: 'club', toasts: out, me: view(c) }); }
 }
-// партия закончилась. r: { res: 'win' | 'loss' | 'draw', extra: { score }, rating }, others: люди за столом [{ uid, name }]
+// партия закончилась. r: { res: 'win' | 'loss' | 'draw', extra: { score }, rating, ms: сколько шла }, others: люди за столом [{ uid, name }]
 async function game(uid, g, r, others) {
   const c = cached(uid) || await get(uid); if (!c) return;
   roll(c); c.gp++; c.gl = g; stat('pg');   // gl: последняя игра, её предлагает бот по /start
   const out = [], pts = PTS[r.res] || 1;
   progress(c, g, { play: 1, win: r.res === 'win' ? 1 : 0, ...(r.extra || {}) }, out);
   addWeek(c, pts);
+  const real = r.ms == null || r.ms >= SS_SHORT;   // сданная сразу партия не идёт ни в сезон, ни в счёт пробного VIP
+  if (real) c.tg = (c.tg || 0) + 1;
+  const sx = real ? ssAdd(c, SS_PTS[r.res] || SS_PTS.loss, out, true) : 0;
   const win = r.res === 'win', x = r.extra || {};
   achGrow(c, 'games', c.gp, 1, out);
   c.gw = c.gw || {}; if (r.wins != null) c.gw[g] = Math.max(c.gw[g] || 0, r.wins);   // победы по играм из рейтинга: так ступени учитывают и старые победы
@@ -793,7 +919,7 @@ async function game(uid, g, r, others) {
   if (r.rating != null) for (const it of CAT) if (it.rank && it.game === g && r.rating >= it.rank && unlock(c, it.id)) out.push({ t: `🎁 За ранг открыт предмет: ${KIND_N[it.kind]} «${it.n}»` });
   if (c.chips === 777) achSet(c, 'sec_777', 1, 'add', out);
   save(c);
-  O.push(uid, { ev: 'club', toasts: out, me: view(c), wk: pts });
+  O.push(uid, { ev: 'club', toasts: out, me: view(c), wk: pts, sx });
 }
 async function rewardRef(c) {
   const inv = await get(c.ref); if (!inv) return;
@@ -1392,6 +1518,7 @@ async function statsText(onl) {
     `⚡ быстрых игр ${t.quick || 0} (с компьютером ${t.quickbot || 0}) · ✅ заданий ${t.quest || 0} · 📤 поделились ${t.share || 0}\n` +
     `🤝 пришли по приглашению ${t.refnew || 0} · 🎲 позвали в комнату ${t.call || 0} · 🛍 покупок ${t.buy || 0}\n` +
     `🧩 задачу дня прошли ${t.daily || 0} (начали ${t.dailytry || 0}) · 🏟 записались на турнир ${t.arreg || 0} · 👥 новых дружб ${t.friend || 0} · 🏅 медалей ${t.ach || 0}\n` +
+    `👑 включили пробный VIP ${t.trial || 0} · 🎖 забирали награды сезона ${t.ssclaim || 0}\n` +
     `⭐ оплат ${t.stars || 0} на ${t.stars_sum || 0} звёзд\n` +
     `\n<b>Вчера</b>: ${line(S[1])}\n${per(S[1])}\n` +
     `\n<b>7 дней</b>: входов ${sum('dau')} (сумма по дням), новых ${sum('new')}, партий ${S.reduce((a, s) => a + games(s), 0)}, оплат ${sum('stars')} на ${sum('stars_sum')} ⭐\n` +
@@ -1452,6 +1579,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  seasonId, seasonEnd, seasonClaim, seasonSeen, ssTable, ssView, itemName, SEASONS, trialStart, trialSeen, trOn, trCan, fullVip, TR_DAYS, TR_GAMES, setTitle, ttlOf, TITLES, bcList, bcSkip,
   monthFrame, monthSeen, catFor, VFX, vfxOf, setVfx, frzFree,
   gift, giftInfo, giftSeen, vipgInvoice, vipgPre, vipgPaid,
   weekOf,
