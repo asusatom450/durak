@@ -3242,7 +3242,8 @@ function mmLaunch(g, grp, size) {
   const code = rcode(5);
   const R = rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: g, quick: true };
   for (const e of grp) { e.ws.q = null; addPlayer(e.ws, e.A, e.name, R); }
-  while (R.players.length < (size || MM[g].fill)) R.players.push(mkBot(R));
+  // «Любое» и нашлись живые соперники: играют только они. Боты нужны, если игрок один, выбрал размер стола или это мафия
+  while (R.players.length < (size || (g !== 'mafia' && grp.length > 1 ? grp.length : MM[g].fill))) R.players.push(mkBot(R));
   const bots = R.players.some(p => p.bot);
   if (g === 'durak') start(R); else if (g === 'chess') chStart(R, 5); else if (g === 'mafia') mfStart(R); else if (g === 'billiards') blStart(R); else if (g === 'eye') eyStart(R); else if (g === 'rainbow') rbStart(R); else if (g === 'checkers') ckStart(R); else if (g === 'sea') sbStart(R); else if (g === 'nardy') nrStart(R); else if (g === 'croc') crStart(R); else bwStart(R);
   (g === 'mafia' ? mfSys : sys)(R, !bots ? '⚡ Быстрая игра: соперники найдены' : grp.length > 1 ? '⚡ Быстрая игра: соперники найдены, свободные места заняли боты' : '⚡ Быстрая игра: живых соперников сейчас нет, играет компьютер');

@@ -74,6 +74,16 @@ box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99,inset 0 0 0 10px 
 .deck.emp .cback{opacity:.88}
 .deck.emp .trs{position:absolute;left:0;top:50%;transform:translateY(-50%);padding:6px 8px;font-size:11px;flex-direction:column;gap:3px;line-height:1;background:#f6efd9;color:#3a2a14;box-shadow:0 2px 6px #0008}.trs{display:flex;align-items:center;gap:6px;background:#0005;border-radius:12px;padding:5px 10px;font-weight:800;font-size:13px}.si{display:inline-block;vertical-align:middle}
 .ghost{transition:none!important}
+/* слабый телефон: без наклона стола, размытых теней и бесконечных бликов. Карты летают как раньше */
+.lite .felt{transform:none;background:radial-gradient(ellipse at 50% 45%,#157f54,#0b5638 65%,#073a25);box-shadow:inset 0 0 0 7px #3b1e0c,inset 0 0 0 8.5px #c9a24a99}
+.lite .card,.lite .fan i{box-shadow:0 0 0 1px #0005}.lite .card.t{box-shadow:0 0 0 2px var(--gold)}.lite .card.sel,.lite .card.trk{box-shadow:0 0 0 3px #7cc4ff}
+.lite .card.dim{filter:none}.lite .card.dim::after{content:'';position:absolute;inset:0;border-radius:inherit;background:#0a0f0c80}
+.lite .stamp{-webkit-mask-image:none;mask-image:none}.lite .stamp.fly{box-shadow:none}
+.lite .seat.att{box-shadow:0 0 0 2px var(--gold)}.lite .seat.def{box-shadow:0 0 0 2px #7cc4ff}
+.lite :is(.sheet,.pw,.res,#pm){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.lite :is(.cback,.lgv)::before,.lite :is(.cback,.lgv)::after{animation:none!important}
+.lite #app>:not(.mmv),.lite #app>:not(.mmv) *,.lite #app>:not(.mmv) *::before,.lite #app>:not(.mmv) *::after{animation-iteration-count:1!important}
+.lite .rc{box-shadow:0 0 0 1px #0004}
 /* печать: чернила с пропусками, как от резинового штампа */
 .stamp{display:inline-flex;flex-direction:column;align-items:center;padding:7px 16px 6px;border:3px solid currentColor;border-radius:10px;color:#1d3c8f;background:#fffaf0e0;font:900 28px/1 'Playfair Display',Georgia,serif;letter-spacing:3px;text-transform:uppercase;box-shadow:inset 0 0 0 2px #fffaf0,inset 0 0 0 3.5px currentColor;
 -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.7 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 -1.7 2.2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
@@ -1331,7 +1341,7 @@ body{--lf1:#167a4c;--lf2:#0a3f27;--lr:#6b431f}body.chess{--lf1:#27405f;--lf2:#10
 .wn .supt{margin-top:12px;border-radius:16px;font-size:15px}.wn .rpt{min-height:76px;margin-top:0}.wn .rpc{border-radius:14px;min-height:44px;font:700 13px Manrope,sans-serif}.lgme>.qok{flex:none;font-style:normal}.lgme>.ni.big{width:34px;height:34px;flex:none;animation:none}.lgme>.mdl{width:48px;flex:none}
 .wn #pwi{height:48px;box-sizing:border-box;border-radius:14px;font-size:16px;padding:0 14px}.wn #pwf{margin-top:14px}.wn #pwf .btn{width:100%;margin:0;box-sizing:border-box}.mfrl>div>svg{flex:none;width:44px;height:52px}
 .rlb{font:500 14px/1.45 Manrope,sans-serif;text-align:left}.rlb h4{margin:16px 2px 8px;font-size:16px}.rlb p{margin:12px 2px}.rlb b{color:var(--gold)}.rlb h4,.rlb i b{color:inherit}.rlc{display:flex;flex-direction:column;gap:7px;margin:12px 0}.rlr{display:flex;gap:11px;align-items:flex-start;padding:9px 12px 9px 9px;border-radius:16px;background:#0000002e;border:1px solid #ffffff14}.rlr>span{min-width:0;align-self:center}.rlr>i{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;background:#ffffff17;color:var(--gold)}.rlr>i .ni{width:20px;height:20px}.rlr>i b{font:400 24px/1 'Segoe UI Symbol',sans-serif}.rlr>i.n{font:800 15px Manrope,sans-serif}.rlr>i u{width:8px;height:8px;border-radius:50%;background:currentColor}
-.gdi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--qc) 75%,#fff),var(--qc))}.gdi .ni{width:21px;height:21px}.wn .top10 .r .ond{color:#6fe6a5;opacity:1}.wn .top10 .r .plc+span{flex:1}.shc img{margin-top:12px}.fpop .lgme{text-align:left}.rsi>.mdl{width:104px}.wn .dach .cchip{width:15px;height:15px;vertical-align:-2px}#ctoast .cchip{width:17px;height:17px;vertical-align:-3px}
+.gdi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg,color-mix(in srgb,var(--qc) 75%,#fff),var(--qc))}.gdi .ni{width:21px;height:21px}.wn .top10 .r .ond{color:#6fe6a5;opacity:1}.wn .top10 .r .plc+span{flex:1}.shc img{margin-top:12px}.fpop .lgme{text-align:left}.rsi:has(>.mdl){height:auto}.rsi>.mdl{width:88px}.wn .dach .cchip{width:15px;height:15px;vertical-align:-2px}#ctoast .cchip{width:17px;height:17px;vertical-align:-3px}
 .cbw .mdbk{margin-bottom:8px}.wn .cbpv{position:sticky;top:-20px;z-index:4;margin:12px 0;padding:10px;min-height:120px;box-sizing:border-box;align-items:center;border-radius:20px;border:1px solid #ffffff2b;background:radial-gradient(ellipse 60% 80% at 50% 45%,#ffe9a63d,transparent),linear-gradient(#ffffff14,#ffffff05),var(--nb,#151b38);box-shadow:0 10px 18px -4px #0008}.wn .cbpv>.pv{margin:0 auto!important}.wn .cbfan{margin:0}.cbw .cbl{font:800 13.5px Manrope,sans-serif;margin:16px 2px 8px;opacity:1}.cbw .cbin{height:46px;border-radius:14px;font-size:15px}.cbw .cbe2{width:100%;margin-top:8px}.cbw .cbem{grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}.cbw .cbem button{height:42px;border-radius:13px;font-size:21px}.cbw .cbsws{gap:9px}.cbw .cbsw{width:36px;height:36px;transition:transform .25s}.cbw .cbsw.on{border-color:#fff;transform:scale(1.1)}.cbw .tabs{justify-content:flex-start;gap:6px}.cbw .tabs button{min-height:34px;padding:0 13px;font-size:12.5px}.cbed{display:grid;place-items:center;color:#ffd54a}.cbed .ni{width:14px;height:14px}.wn .cbgold .ni{fill:currentColor}.cbw .vby .fri{min-height:52px}.cbw .vby .evo{min-height:48px}
 @media(max-height:700px){.wn .cbpv{min-height:0;padding:7px}.wn .cbpv>.cubig,.wn .cbpv>.cubigb,.wn .cbpv>.cubigt,.wn .cbpv>.cubigq,.cbw .cbbig,.cbw .cbfan{zoom:.66}}
 .sheet{background:color-mix(in srgb,var(--nb,#06271d) 95%,transparent);padding:22px 14px calc(12px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0!important}.sheet::before{content:"";position:absolute;left:50%;top:8px;width:42px;height:4px;margin-left:-21px;border-radius:9px;background:#ffffff4d}.sh b{display:flex;align-items:center;gap:8px;font:800 18px Manrope,sans-serif}.sh b .ni{color:var(--gold);width:22px;height:22px}.sh .ico .ni{width:18px;height:18px}
@@ -1500,6 +1510,14 @@ const RK=['6','7','8','9','10','В','Д','К','Т'],SU=['♠','♥','♦','♣']
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const U=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user,HUB=location.pathname.indexOf('/club')==0;   // HUB: экран клуба со всеми играми
+// ---- слабый телефон: меньше эффектов. Сам включается, если Telegram считает телефон слабым или карты летают рывками; можно переключить в профиле
+const liteAuto=()=>{try{return localStorage.liteA=='1'||/;\s*LOW\)/.test(navigator.userAgent)||navigator.deviceMemory<=2}catch(e){return false}};
+let LITE=(()=>{try{const v=localStorage.lite;return v=='1'||v!='0'&&liteAuto()}catch(e){return false}})();document.documentElement.classList.toggle('lite',LITE);
+function liteSet(on,auto){LITE=!!on;try{localStorage[auto?'liteA':'lite']=on?'1':'0'}catch(e){}document.documentElement.classList.toggle('lite',LITE);if(LITE)cardBits()}
+let liBusy=0,liN=[];
+// смотрим, насколько ровно идут кадры, пока летят карты: три рывка из пяти подряд ходов — телефону тяжело
+function liteWatch(){if(LITE||liBusy||document.hidden)return;try{if(localStorage.lite=='0')return}catch(e){return}liBusy=1;const t0=performance.now();let p=t0,n=0,bad=0;
+  const fr=t=>{const d=t-p;p=t;n++;if(n>1&&d>34)bad+=d;if(t-t0<650)return requestAnimationFrame(fr);liBusy=0;if(document.hidden||t-t0>3000)return;liN.push(bad>220?1:0);liN=liN.slice(-5);if(liN.reduce((a,x)=>a+x,0)>=3)liteSet(1,1)};requestAnimationFrame(fr)}
 let uid;try{uid=U?'tg'+U.id:(localStorage.uid=localStorage.uid||Math.random().toString(36).slice(2))}catch(e){uid=Math.random().toString(36).slice(2)}
 let ws,st,cur,selT=null,seen=new Set(),next,logSeen=0,chatOpen=false,idleAt=0;
 const send=o=>(!(st&&st.spec)||/^(leave|react|crsync|join)$/.test(o.t))&&ws&&ws.readyState==1&&ws.send(JSON.stringify(o));
@@ -2062,7 +2080,7 @@ function blTC(){const t=st&&st.game=='billiards'&&st.tcl;
   if(t){if(t.id==='cloth_custom'&&t.cd){BLC=CLOTHS[CU_CL[t.cd.c|0]]||CLOTHS.cloth_blue;BLCD=t.cd}else{BLC=CLOTHS[t.id]||CLOTHS.cloth_blue;BLCD=null}return}
   const e=CLUB&&CLUB.eq&&CLUB.eq.cloth,r=CLUB&&CLUB.cu&&CLUB.cu.cloth;
   if(e==='cloth_custom'&&r&&r.saved&&(r.until>Date.now()||vipNow())){BLC=CLOTHS[CU_CL[r.c|0]]||CLOTHS.cloth_blue;BLCD=r}else{BLC=CLOTHS[e]||CLOTHS.cloth_blue;BLCD=null}}
-const LGRM=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);let blLgT=0;
+const LGRM=LITE||!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches);let blLgT=0;
 const blLegK=()=>BLCD?((BLCD.ae|0)||(BLCD.ab|0)||(BLCD.ar|0)||(BLCD.ax|0)?3:0):BLC===CLOTHS.cloth_gold?1:BLC===CLOTHS.cloth_neon?2:0;
 const BLSP=[...Array(16)].map((_,i)=>[((i*.618034)%1)*.86+.07,((i*.6493+.13)%1)*.9+.05,i*1.7]);
 // легендарное сукно: золотой блик с искрами или пульсирующий неон по краю
@@ -2593,7 +2611,7 @@ function profCard(name,pr,a,tt){const k=rankIdx(pr.rating),R=RK_()[k],nx=RK_()[k
   <div class="evs pf3"><div><b>${pr.games}</b>${plur(pr.games,'партия','партии','партий')}</div><div><b>${wr}%</b>побед</div>${pr.best!==undefined?`<div><b>${pr.best}</b>рекорд</div>`:pr.draws!==undefined?`<div><b>${pr.draws}</b>${plur(pr.draws,'ничья','ничьи','ничьих')}</div>`:`<div><b>${pr.streak}</b>серия побед</div>`}</div>`}
 function showProf(j){const p=st.players[j];if(!p)return;const a=av({...p,n:''});
   wnPut((p.prof?profCard(p.name,p.prof,a,p.ttl):`<div class="pfh">${a}<div><h3>${emT(p.name)}</h3><small>${p.bot?'Компьютерный соперник, рейтинга у него нет':'Гость: рейтинг ведётся для игроков из Telegram'}</small></div></div>`)
-   +(p.md&&!p.bot?mdCard(p.md):'')+(!p.bot&&j!==st.you?`<button class="btn ghost rpbtn" onclick="event.stopPropagation();showReport(${j})">${ni('flag')}Пожаловаться</button>`:''),'wnf pfw');$('#pm .pc').onclick=null}
+   +(p.md&&!p.bot?mdCard(p.md):'')+(!p.bot&&j!==st.you?`<button class="btn ghost rpbtn" onclick="event.stopPropagation();showReport(${j})">${ni('flag')}Пожаловаться</button>`:'')+(j===st.you&&!st.spec?liteRow():''),'wnf pfw');$('#pm .pc').onclick=null}
 const RP_WHY=['Оскорбления','Нацизм или рознь','Спам или реклама','Мошенничество','Нечестная игра','Другое'];let rpW=-1;
 function showReport(j){const p=st.players[j];if(!p)return;rpW=-1;
   wnPut(wHd('flag','Жалоба на игрока','<b>'+esc(p.name)+'</b>','#ff7a7a')+`<div class="wnn" style="margin-top:4px">Жалобу получит администрация клуба вместе с последними сообщениями игрока. Ложные жалобы тоже нарушают правила.</div><div class="rpw">${RP_WHY.map((w,k)=>`<button class="rpc" onclick="rpPick(${k},this)">${w}</button>`).join('')}</div><textarea class="supt rpt" id="rpt" maxlength="300" placeholder="Что случилось (необязательно)"></textarea><div class="rsb"><button class="btn" id="rpgo" onclick="rpSend(${j})" disabled>Отправить жалобу</button><button class="btn ghost" ${PMX}>Отмена</button></div>`,'wnf')}
@@ -2602,7 +2620,7 @@ function rpSend(j){if(rpW<0)return;const t=$('#rpt'),g=$('#rpgo');send({t:'repor
 let me0;
 async function loadMe(){try{const d=tg&&tg.initData;if(!d)return;const p=await (await fetch('/api/me?g='+chGame+'&d='+encodeURIComponent(d))).json();if(!p||!$('#me'))return;me0=p;
   $('#me').innerHTML=`<div class="seat me" onclick="meCard()" style="margin:6px auto;width:max-content">${av({name:p.name,photo:p.photo,n:'',prof:p,fr:CLUB&&CLUB.eq.frame,fd:myCF()})}<div><div class="nm">${esc(p.name)}</div><div class="rt">${rankOf(p.rating).n} · ${p.rating}</div></div></div>`}catch(e){}}
-function meCard(){wnPut(profCard((vipNow()?'👑 ':'')+me0.name,me0,av({name:me0.name,photo:me0.photo,n:'',fr:CLUB&&CLUB.eq.frame,fd:myCF()}),CLUB&&vipNow()&&((CLUB.ttls||[]).find(t=>t[0]==CLUB.ttl)||[])[1])+(CLUB?clubLine()+picRow():''),'wnf pfw');const pc=$('#pm .pc'),l=pc.querySelector('.pct');pc.onclick=null;if(l)l.onclick=e=>e.stopPropagation()}
+function meCard(){wnPut(profCard((vipNow()?'👑 ':'')+me0.name,me0,av({name:me0.name,photo:me0.photo,n:'',fr:CLUB&&CLUB.eq.frame,fd:myCF()}),CLUB&&vipNow()&&((CLUB.ttls||[]).find(t=>t[0]==CLUB.ttl)||[])[1])+(CLUB?clubLine()+picRow():'')+liteRow(),'wnf pfw');const pc=$('#pm .pc'),l=pc.querySelector('.pct');pc.onclick=null;if(l)l.onclick=e=>e.stopPropagation()}
 let rtG='';
 async function showRating(tabs){const g=rtG=rtG||(HUB&&HUBG.includes(lsGet('lastg'))?lsGet('lastg'):chGame);let l=null;try{l=await (await fetch('/api/top?g='+g)).json()}catch(e){}
   if(g!=rtG||topTab!='rating')return;const bad=!Array.isArray(l),old=chGame;l=l||[];let bd;try{chGame=g;bd=l.map(u=>badge(u.rating,18))}finally{chGame=old}
@@ -2658,6 +2676,13 @@ const backSVG=(P=BACKS.back_red)=>`<svg xmlns="http://www.w3.org/2000/svg" viewB
 (function(){const uri=s=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(s),css=[];
   for(let s=0;s<4;s++)for(let r=6;r<=14;r++)css.push(`.cd${r}-${s}{background-image:url("${uri(cardSVG(r,s))}")}`);
   css.push(`.cback{background-image:url("${uri(backSVG())}")}`);const el=document.createElement('style');el.textContent=css.join('\n');document.head.appendChild(el)})();
+// на слабом телефоне рисованные карты один раз превращаем в готовые картинки: так они дешевле при каждом ходе
+let cbOn=false;
+async function cardBits(){if(cbOn)return;cbOn=true;const W=Math.round(88*Math.min(2,window.devicePixelRatio||1)),H=Math.round(W*1.45),css=[];
+  const one=(sel,svg)=>new Promise(ok=>{const im=new Image(),end=()=>ok();im.onerror=end;im.onload=()=>{try{const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);c.toBlob(b=>{if(b)css.push(sel+'{background-image:url("'+URL.createObjectURL(b)+'")}');end()},'image/png')}catch(e){end()}};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg.replace('<svg ','<svg width="'+W+'" height="'+H+'" '))});
+  for(let s=0;s<4;s++)for(let r=6;r<=14;r++){await one('.cd'+r+'-'+s,cardSVG(r,s));await new Promise(r=>setTimeout(r,8))}
+  const el=document.createElement('style');el.textContent=css.join('\n');document.head.appendChild(el)}
+if(LITE&&chGame=='durak')setTimeout(cardBits,900);
 const face=(c,cls,attrs,tr)=>`<div class="card cd${c.r}-${c.s} ${tr?'t':''} ${cls}" ${attrs||''} aria-label="${RK[c.r-6]}${SU[c.s]}"></div>`;
 function card(c,cls,id,attrs){const nw=!seen.has(id);next.add(id);return face(c,cls+(nw?' in':''),(attrs||'')+` data-k="${id}"`,st.tc&&c.s==st.tc.s)}
 // веер рубашек у соперника, колода с козырем под ней
@@ -2949,26 +2974,52 @@ function lbView(a,o){const P=st.players,me=st.you,n=P.length,M=o.max,mn=o.min||2
 function lbCopy(){const t=st.room,ok=()=>{hap('light');toast('Код '+t+' скопирован')},old=()=>{const i=document.createElement('textarea');i.value=t;i.style.cssText='position:fixed;opacity:0';document.body.appendChild(i);i.select();let r=false;try{r=document.execCommand('copy')}catch(e){}i.remove();r?ok():toast('Код комнаты: '+t)};
   try{navigator.clipboard.writeText(t).then(ok,old)}catch(e){old()}}
 function lobby(a){const p=!!st.pair,n=st.players.length;lbView(a,{max:p?4:6,min:p?4:2,note:p?'Напарник сидит напротив, ему не подкидывают. Проигрывает пара, у которой остались карты':st.tr?'Можно перевести: положите карту того же достоинства, и отбиваться будет следующий':'От 2 до 6 игроков. Не хватает людей — посадите ботов',x:p&&n>2?['swap','Другие пары',"send({t:'swap'})"]:null,opt:DK_SEG(st.tr?1:0,['Подкидной','Переводной'],'dkTr')+DK_SEG(p?1:0,['Каждый за себя','Пара на пару'],'dkPair')})}
+// Стол дурака состоит из шести частей. После хода трогаем только те, что изменились, и внутри них только новые карты:
+// раньше стол каждый раз собирался заново, и на слабом телефоне это было видно как рывок.
+const dkNorm=h=>h.replace(/--ad:-?\d+ms/g,'');
+function dkMorph(o,n){
+  if(o.isEqualNode(n))return;
+  if(o.nodeType!=1){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return}
+  for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);
+  for(const a of n.attributes){const v=o.getAttribute(a.name);if(v!==a.value&&!(v&&a.name=='style'&&dkNorm(v)===dkNorm(a.value)))o.setAttribute(a.name,a.value)}
+  const key=e=>e.nodeType==1?(e.dataset&&e.dataset.k||e.id||''):'',old=[...o.childNodes],K={},used=new Set();old.forEach(e=>{const k=key(e);if(k)K[k]=e});
+  let at=o.firstChild,i=0;
+  for(const c of [...n.childNodes]){const k=key(c);let e=null;
+    if(k)e=K[k]&&!used.has(K[k])&&K[k].nodeName==c.nodeName?K[k]:null;
+    else{while(i<old.length&&(used.has(old[i])||key(old[i])))i++;if(i<old.length&&old[i].nodeName==c.nodeName)e=old[i++]}
+    if(e){used.add(e);if(e===at)at=at.nextSibling;else o.insertBefore(e,at);dkMorph(e,c)}else o.insertBefore(c,at)}
+  for(const e of old)if(!used.has(e))e.remove()}
+let dkP=null;
+function dkPut(a,P,ov){const h=P.map(dkNorm),K=dkP;
+  if(!K||K.els.some(e=>e.parentNode!==a)){a.innerHTML=P.join('')+ov;const c=[...a.children];dkP={els:c.slice(0,P.length),ovs:c.slice(P.length),h,ov};return}
+  for(const e of [...a.children])if(!K.els.includes(e)&&!K.ovs.includes(e))e.remove();
+  P.forEach((s,i)=>{if(h[i]===K.h[i])return;K.h[i]=h[i];const t=document.createElement('template');t.innerHTML=s;dkMorph(K.els[i],t.content.firstElementChild)});
+  if(ov!==K.ov||K.ovs.some(e=>e.parentNode!==a)){K.ovs.forEach(e=>e.remove());K.ov=ov;a.insertAdjacentHTML('beforeend',ov);K.ovs=[...a.children].filter(e=>!K.els.includes(e))}}
 // Полёт карт: перед перерисовкой запоминаем, где что лежало, после перерисовки новые карты прилетают оттуда
 const flipOK=()=>{try{return!matchMedia('(prefers-reduced-motion: reduce)').matches&&!!Element.prototype.animate}catch(e){return false}};
 function flipSnap(){if(!flipOK()||!$('#app'))return null;const R=el=>el.getBoundingClientRect(),m={},seats={};
   document.querySelectorAll('#app [data-k]').forEach(el=>m[el.dataset.k]=R(el));document.querySelectorAll('#app .seat[id^="seat-"]').forEach(el=>seats[el.id.slice(5)]=R(el));
   const dk=$('#deckpile'),fe=$('.felt');return{m,seats,deck:dk&&R(dk),felt:fe&&R(fe),tbl:[...document.querySelectorAll('.felt .card')].map(el=>({cls:el.className.replace(/(in|sel)/g,''),r:R(el)}))}}
 function ghost(cls,from,to,delay,spin){const g=document.createElement('div');g.className=cls+' ghost';g.style.cssText=`position:fixed;left:${from.left}px;top:${from.top}px;width:${from.width}px;height:${from.height}px;--w:${from.width}px;z-index:30;pointer-events:none;margin:0`;document.body.appendChild(g);
-  const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2),sc=Math.max(.25,to.width/from.width);
+  const dx=to.left+to.width/2-(from.left+from.width/2),dy=to.top+to.height/2-(from.top+from.height/2),sc=Math.max(.25,Math.min(.8,to.width/from.width));   // карта, улетая к сопернику, уменьшается
   const an=g.animate([{transform:'none',opacity:1},{transform:`translate(${dx}px,${dy}px) rotate(${spin}deg) scale(${sc})`,opacity:.15}],{duration:520,delay,easing:'cubic-bezier(.45,0,.2,1)',fill:'both'});an.onfinish=()=>g.remove();setTimeout(()=>g.remove(),delay+900)}
 function flipRun(S,pst){if(!S||!pst||!pst.started||!st.started)return;const me=st.you,R=el=>el.getBoundingClientRect(),dkEl=$('#deckpile'),deckR=dkEl?R(dkEl):S.deck;let di=0;
-  const fly=(el,from,delay,dur,rot,sc)=>{const to=R(el);if(!from||!to.width)return;const dx=from.left+from.width/2-(to.left+to.width/2),dy=from.top+from.height/2-(to.top+to.height/2);if(Math.abs(dx)+Math.abs(dy)<2)return;
-    el.classList.remove('in');el.style.animation='none';el.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc||from.width/to.width}) rotate(${rot||0}deg)`},{transform:'none'}],{duration:dur||430,delay:delay||0,easing:'cubic-bezier(.2,.85,.25,1)',fill:'backwards'})};
+  const jobs=[],fly=(el,from,delay,dur,rot,sc)=>{if(from)jobs.push({el,from,delay,dur,rot,sc})},q=LITE?.8:1;
   document.querySelectorAll('#app [data-k]').forEach(el=>{const k=el.dataset.k,t=k[0],key=k.slice(1);
     if(S.m[k]){fly(el,S.m[k],0,260);return}   // карта осталась у вас в руке, но сдвинулась
     if(t=='a'||t=='d'){const h=S.m['h'+key];fly(el,h||S.seats[t=='d'?st.def:st.att],0,430,(Math.random()-.5)*40,h?0:.42)}
     else if(t=='h'){const tb=S.m['a'+key]||S.m['d'+key];fly(el,tb||deckR,tb?0:90+di++*80,480,tb?0:-25,tb?0:.5)}});
+  // сначала все остановить, потом все измерить, потом все запустить: иначе телефон пересчитывает стол на каждую карту
+  jobs.forEach(({el})=>{if(el.getAnimations)el.getAnimations().forEach(x=>x.cancel())});jobs.forEach(({el})=>{if(el.classList.contains('in')){el.classList.remove('in');el.style.animation='none'}});
+  jobs.forEach(J=>J.to=R(J.el));
+  jobs.forEach(({el,from,to,delay,dur,rot,sc})=>{if(!to.width)return;const dx=from.left+from.width/2-(to.left+to.width/2),dy=from.top+from.height/2-(to.top+to.height/2);if(Math.abs(dx)+Math.abs(dy)<2)return;
+    el.animate([{transform:`translate(${dx}px,${dy}px) scale(${sc||from.width/to.width}) rotate(${rot||0}deg)`},{transform:'none'}],{duration:(dur||430)*q,delay:(delay||0)*q,easing:'cubic-bezier(.2,.85,.25,1)',fill:'backwards'})});
+  if(jobs.length||S.tbl.length)liteWatch();
   if(pst.table.length&&!st.table.length&&S.tbl.length){const took=st.att!=pst.def&&st.players[pst.def].n>0,se=$('#seat-'+pst.def);
     const to=took?(pst.def==me?null:se&&R(se)):{left:innerWidth+30,top:(S.felt?S.felt.top:innerHeight/3)+40,width:40,height:58};
     if(to)S.tbl.forEach((c,i)=>ghost(c.cls,c.r,to,i*35,took?0:160+i*12))}
   if(st.deck<pst.deck&&deckR)st.players.forEach((p,j)=>{if(j==me)return;const inc=p.n-(pst.players[j]?pst.players[j].n:p.n),se=$('#seat-'+j);
-    if(inc>0&&se)for(let i=0;i<Math.min(inc,4);i++)ghost('card cback '+bkCls(st.deckBack,st.deckBd),{left:deckR.left+deckR.width-36,top:deckR.top,width:30,height:44},R(se),120+i*90,-20)})}
+    if(inc>0&&se)for(let i=0;i<Math.min(inc,LITE?1:4);i++)ghost('card cback '+bkCls(st.deckBack,st.deckBd),{left:deckR.left+deckR.width-36,top:deckR.top,width:30,height:44},R(se),120+i*90,-20)})}
 // печать на сукне: «Бито», «Беру»
 function stamp(t,sub,cls){const fe=$('.felt');if(!fe)return;const r=fe.getBoundingClientRect(),el=document.createElement('div');el.className='stamp fly '+(cls||'');el.innerHTML=t+(sub?`<small>${sub}</small>`:'');
   el.style.left=r.left+r.width/2+'px';el.style.top=r.top+r.height/2+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),1500)}
@@ -3003,13 +3054,13 @@ function draw(){
   const unread=chatOpen?0:st.logN-logSeen;
   const out=!!st.players[me].left&&!st.players[me].fin,nob=st.pair?st.lteam<0:st.loser<0,win=(st.pair?st.lteam!=me%2:st.loser!=me)&&!out,txt=out?'Вы выбыли из партии':nob?'Ничья':st.pair?(win?'Ваша пара победила':'Ваша пара проиграла'):st.loser==me?'Вы остались дураком':'Дурак: '+esc(st.players[st.loser].name);
   const F0=flipSnap();
-  a.innerHTML=`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${ni(muted?'snd0':'snd1')}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">${ni('radio')}</button></div>${deckHTML()}</div>
-  <div class="seats${st.players.length>4?' many':''}">${st.players.map((p,j)=>j==me?'':seat(p,j)).join('')}</div>
-  <div class="felt${st.table.length>4?' t5':''}">${st.table.length?st.table.map((t,j)=>`<div class="pair">${card(t.a,'a'+(selT===j?' sel':''),'a'+key(t.a),me==st.def&&!t.d?`onclick="selT=${j};draw()"`:'')}${t.d?card(t.d,'d','d'+key(t.d)):''}</div>`).join(''):'<div class="empty">Стол пуст</div>'}</div>
-  <div class="msg">${emH(msg)}</div>
-  <div class="bar">${seat(st.players[me],me,st.spec?0:1)}<div class="btns">${b.join('')}</div><div class="tools"><button class="ico" onclick="toggleReact()">${ni('smile')}</button><button class="ico" onclick="toggleChat()">${ni('chat')}${unread>0?`<i>${unread}</i>`:''}</button></div></div>
-  <div class="hand" style="--n:${Math.max(st.hand.length,2)}">${st.hand.map((c,k)=>card(c,'h'+(can(c,k)?'':' dim')+((st.trk||[]).includes(k)?' trk':''),'h'+key(c),`style="--i:${k}" onclick="play(${k})"`)).join('')}</div>
-  ${out&&!st.over?`<div class="res"><div class="box">${rIc('out')}<h2>Вы больше не в партии</h2><button class="btn" onclick="location.reload()">В меню</button></div></div>`:''}${st.over?`<div class="res${ovOld()}"><div class="box"><div class="stamp inbox ${out?'red':nob?'':win?'gold':'red'}">${out?'Вне игры':nob?'Ничья':win?'Победа':st.pair?'Поражение':'Дурак'}</div>${rIc(out?'out':nob?'draw':win?'win':'lose')}<h2>${txt}</h2>${resHTML(me)}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:(ovT=0,'')}`;
+  dkPut(a,[`<div class="top"><div style="display:flex;gap:6px;align-items:center"><div class="chip"><b>${esc(st.room)}</b></div><button class="ico snd" onclick="toggleSound()">${ni(muted?'snd0':'snd1')}</button><button class="ico rbtn ${st.radio&&!radioMuted?'on':''}" onclick="toggleRadio()">${ni('radio')}</button></div>${deckHTML()}</div>`,
+  `<div class="seats${st.players.length>4?' many':''}">${st.players.map((p,j)=>j==me?'':seat(p,j)).join('')}</div>`,
+  `<div class="felt${st.table.length>4?' t5':''}">${st.table.length?st.table.map((t,j)=>`<div class="pair">${card(t.a,'a'+(selT===j?' sel':''),'a'+key(t.a),me==st.def&&!t.d?`onclick="selT=${j};draw()"`:'')}${t.d?card(t.d,'d','d'+key(t.d)):''}</div>`).join(''):'<div class="empty">Стол пуст</div>'}</div>`,
+  `<div class="msg">${emH(msg)}</div>`,
+  `<div class="bar">${seat(st.players[me],me,st.spec?0:1)}<div class="btns">${b.join('')}</div><div class="tools"><button class="ico" onclick="toggleReact()">${ni('smile')}</button><button class="ico" onclick="toggleChat()">${ni('chat')}${unread>0?`<i>${unread}</i>`:''}</button></div></div>`,
+  `<div class="hand" style="--n:${Math.max(st.hand.length,2)}">${st.hand.map((c,k)=>card(c,'h'+(can(c,k)?'':' dim')+((st.trk||[]).includes(k)?' trk':''),'h'+key(c),`style="--i:${k}" onclick="play(${k})"`)).join('')}</div>`],
+  `${out&&!st.over?`<div class="res"><div class="box">${rIc('out')}<h2>Вы больше не в партии</h2><button class="btn" onclick="location.reload()">В меню</button></div></div>`:''}${st.over?`<div class="res${ovOld()}"><div class="box"><div class="stamp inbox ${out?'red':nob?'':win?'gold':'red'}">${out?'Вне игры':nob?'Ничья':win?'Победа':st.pair?'Поражение':'Дурак'}</div>${rIc(out?'out':nob?'draw':win?'win':'lose')}<h2>${txt}</h2>${resHTML(me)}<div class="row"><button class="btn" onclick="send({t:'again'})">Ещё раз</button><button class="btn ghost" onclick="location.reload()">В меню</button></div>${ovX()}</div></div>`:(ovT=0,'')}`);
   fitFelt();flipRun(F0,prevSt);sfx(seen,next,me,win);seen=next;prevSt=st;
   if(st.over)try{tg.HapticFeedback.notificationOccurred(win?'success':'error')}catch(e){}
 }
@@ -3029,7 +3080,7 @@ function toggleReact(){const r=$('#react');if(r.hidden)reactDraw();r.hidden=!r.h
 const VMO={tomato:['🍅','Помидор'],snow:['❄️','Снежок'],crown:['👑','Корона'],clap:['🙌','Овация'],rose:['🌹','Роза'],cup:['🏆','Кубок'],rocket:['🚀','Ракета'],popcorn:['🍿','Попкорн']};
 let vrAt=0;
 function vReact(k){const w=6000-(Date.now()-vrAt);if(w>0)return toast('Следующая особая реакция через '+Math.ceil(w/1000)+' с');vrAt=Date.now();send({t:'react',v:k});toggleReact()}
-const vLow=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+const vLow=()=>LITE||matchMedia('(prefers-reduced-motion:reduce)').matches;
 // во время партии реакции мельче, чтобы не закрывать стол; их можно скрыть совсем
 let vSeen=false;const vHid=()=>lsGet('vhid')=='1';
 function vHide(){const on=!vHid();lsSet('vhid',on?'1':'');reactDraw();toast(on?'Особые реакции скрыты':'Особые реакции снова видны')}
@@ -3566,7 +3617,7 @@ function crEv(m){if(m.ev=='crd')return crOnD(m);if(m.ev=='crsync')return crOnSyn
   if(m.ev=='crwarn'){crFlash('🙊 '+esc(m.text),2200);snd('warn',0,.5);return}}
 function crFlash(t,ms){crMsgT=Date.now()+ms;const el=$('#crmsg');if(el){el.innerHTML=emH(t);el.classList.add('on')}}
 // конфетти из цветов палитры: большое — когда угадали вы, маленькое — когда угадал кто-то другой
-function crConfetti(n){if(!flipOK())return;const box=document.createElement('div');box.className='crconf';
+function crConfetti(n){if(!flipOK()||LITE)return;const box=document.createElement('div');box.className='crconf';
   for(let k=0;k<n;k++){const i=document.createElement('i'),c=CR_PAL[1+Math.floor(Math.random()*11)];
     i.style.cssText=`left:${Math.random()*100}%;background:${c};width:${6+Math.random()*6}px;height:${8+Math.random()*10}px;border-radius:${Math.random()<.3?'50%':'2px'};animation-duration:${1.3+Math.random()*1.1}s;animation-delay:${Math.random()*.35}s;--dx:${(Math.random()-.5)*160}px;--r:${(Math.random()<.5?-1:1)*(360+Math.random()*540)}deg`;box.appendChild(i)}
   document.body.appendChild(box);setTimeout(()=>box.remove(),2900)}
@@ -4332,6 +4383,7 @@ function mdOne(){const D=mdData(),x=ACHL.find(a=>a.id==mdSel);if(!x){mdSel='';re
 const picRow=()=>CLUB&&U?'<label class="swt pct">'+ni('kframe')+'<span>Показывать моё фото<small>Фото из Telegram в рейтингах и комнатах</small></span><input type="checkbox" '+(CLUB.pic?'checked':'')+' onchange="picSet(this.checked)"></label>':'';
 // повесить медаль на витрину или снять её (до 3 медалей; сервер проверяет, что медаль получена)
 let achBusy=false;
+const liteRow=()=>'<label class="swt pct">'+ni('bolt')+'<span>Меньше эффектов<small>Включите, если на вашем телефоне игра идёт рывками</small></span><input type="checkbox" '+(LITE?'checked':'')+' onchange="liteSet(this.checked);hap(\'light\')"></label>';
 async function picSet(on){try{const r=await clubPost({a:'pic',on});if(r.err)return toast(r.err);if(r.me)setClub(r.me);hap('light');toast(on?'Фото будет видно в рейтингах':'Фото скрыто из рейтингов')}catch(e){toast('Сервер не ответил')}}
 async function achPin(id){if(achBusy||!CLUB)return;const dn=CLUB.achd||[],sh=(CLUB.show||[]).filter(x=>dn.includes(x)),k=sh.indexOf(id);
   const x=ACHL.find(a=>a.id==id),top=x&&x.grp?ACHL.filter(a=>a.grp==x.grp&&dn.includes(a.id)).sort((a,b)=>b.tier-a.tier)[0]:null;
