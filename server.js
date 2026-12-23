@@ -545,10 +545,10 @@ const kbSup = num => ({ inline_keyboard: [[admB('💬 Ответить', 'adn:mw
 // Ход рассылки лежит в базе (meta/bcast): если сервер перезапустится посреди неё, он продолжит с того же места.
 let BC = null;   // { text, at, chat, list, i, ok, no, run, stop, done }
 const admDraft = new Map();   // владелец → { text, list, at }: написано, но ещё не отправлено
-const BC_GAP = +process.env.BC_GAP_MS || 55, BC_WAIT = +process.env.BC_WAIT_MS || 90e3;
+const BC_GAP = +process.env.BC_GAP_MS || 55, BC_WAIT = +process.env.BC_WAIT_MS || 90e3, BC_NET = +process.env.BC_NET_MS || 1e4;
 const bcKb = () => ({ inline_keyboard: [...(APP_URL ? [[{ text: '🎮 Открыть клуб', web_app: { url: APP_URL + '/club' } }]] : []), [{ text: '🔕 Не присылать', callback_data: 'mute' }]] });
 const bcSave = () => { const { run, ...d } = BC; return db.dset('meta', 'bcast', { ...d, list: BC.done ? '' : BC.list.join(',') }).catch(e => console.error('bcast save:', e.message)); };
-const bcText = b => `Доставлено: <b>${b.ok}</b>${b.no ? `, не дошло: ${b.no} (закрыли чат с ботом)` : ''}`;
+const bcText = b => `Доставлено: <b>${b.ok}</b>${b.no ? `, не дошло: ${b.no}` : ''}`;
 async function bcRun() {
   if (!BC || BC.run) return; BC.run = true; const b = BC;
   try {
@@ -558,9 +558,10 @@ async function bcRun() {
         const r = await tgJ('sendMessage', { chat_id: num, parse_mode: 'HTML', text: escH(b.text), reply_markup: bcKb(), disable_web_page_preview: true });
         if (r && r.ok) b.ok++;
         else if (r && r.error_code === 429) { await new Promise(z => setTimeout(z, ((r.parameters && r.parameters.retry_after) || 3) * 1000 + 500)); continue; }   // Telegram просит подождать: этому же игроку пробуем ещё раз
+        else if ((!r || !r.error_code || r.error_code >= 500) && (b.net = (b.net || 0) + 1) <= 5) { await new Promise(z => setTimeout(z, BC_NET)); continue; }   // связь с Telegram пропала: ждём и пробуем ещё, а не пропускаем людей
         else { b.no++; if (r && (r.error_code === 403 || r.error_code === 400)) CL.markPM('tg' + num, false).catch(() => {}); }
       }
-      if (++b.i % 50 === 0) await bcSave();
+      b.net = 0; if (++b.i % 50 === 0) await bcSave();
       await new Promise(z => setTimeout(z, BC_GAP));
     }
   } catch (e) { console.error('bcast:', e && e.stack || e); }

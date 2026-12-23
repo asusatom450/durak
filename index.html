@@ -3120,7 +3120,7 @@ function monthPop(){if(!CLUB||!CLUB.mnew||mfBusy||gfBusy||(CLUB.gnew||[]).length
   CLUB.mnew='';clubPost({a:'month_seen'}).then(r=>{if(r&&r.me)setClub(r.me)}).catch(()=>{}).then(()=>mfBusy=false)}
 setInterval(monthPop,1700);
 // ---- сезон: 30 ступеней, две дорожки наград ----
-let SSR=null;
+let SSR=null,ssrId='';   // ssrId: для какого сезона загружен список наград
 NIP.peak='<path d="M2.500 20 9.500 8.500l4 6.500 2.500-3.500L21.500 20zM9.500 8.500V3l5 1.700-5 1.800"/>';
 const vipFull=()=>vipNow()&&!CLUB.tr;
 const ssIt=id=>CAT.find(x=>x.id==id)||null,ssTtl=(id)=>{const x=(CLUB.ttls||[]).find(t=>t[0]==id);return x?x[1]:CLUB.ssn.t};
@@ -3130,7 +3130,7 @@ const ssKind=id=>/^ttl_/.test(id)?'титул':/^back_/.test(id)?'рубашка
 const lvW=n=>n+' '+plur(n,'награду','награды','наград');
 function ssCell(r,l,v){const s=CLUB.ssn,got=l<=(v?s.v:s.f),rich=l<=s.lv,open=!v||vipFull(),c='ssc'+(v?' v':'')+(got?' got':rich&&open?' can':'')+(r.it?' itm':''),m=got?'<em>'+ni('ok')+'</em>':v&&!open?'<em class="lk">'+ni('lock')+'</em>':'';
   return r.it?'<button class="'+c+'" onclick="ssLook(\''+r.it+'\','+l+','+(v?1:0)+')">'+(/^ttl_/.test(r.it)?ssPic(r.it)+'<small>титул</small>':ssPic(r.it)+'<span>'+esc(ssName(r.it))+'</span>')+m+'</button>':'<div class="'+c+'">'+r.ch+' '+CHIP+m+'</div>'}
-async function showSeason(keep){if(!CLUB||!CLUB.ssn)return clubNA();if(!SSR){await loadClub();if(!SSR)return toast('Сервер не ответил')}
+async function showSeason(keep){if(!CLUB||!CLUB.ssn)return clubNA();if(!SSR||ssrId!==CLUB.ssn.id){await loadClub().catch(()=>{});if(!SSR||ssrId!==CLUB.ssn.id)return toast('Сервер не ответил')}   // начался новый сезон, пока игра была открыта: берём новый список
   const s=CLUB.ssn,full=vipFull(),done=s.lv>=s.max,in_=done?s.per:s.xp%s.per,C=2*Math.PI*32,wait=s.lv-s.v,fr=ssIt((SSR[s.max-1][full?1:0]||{}).it),y=keep?($('#pm .wnf')||{}).scrollTop||0:0;
   wnPut('<h3>'+esc(s.n)+'</h3><div class="lgtm">'+ni('clock')+'Сезон идёт ещё '+fmtLeft(s.end-Date.now())+'</div>'
    +'<div class="ssh"><div class="ssr"><svg class="r" viewBox="0 0 74 74"><circle cx="37" cy="37" r="32"/>'+(in_?'<circle class="f" cx="37" cy="37" r="32" stroke-dasharray="'+(C*in_/s.per).toFixed(1)+' '+C.toFixed(1)+'"/>':'')+'</svg><b>'+s.lv+'</b></div><span><b>Ступень '+s.lv+' из '+s.max+'</b>'+(done?'Сезон пройден до конца!':'До следующей: '+(s.per-in_)+' '+plur(s.per-in_,'очко','очка','очков'))+'</span>'+(fr?'<div class="ssf">'+prevItem(fr)+'ступень '+s.max+'</div>':'')+'</div>'
@@ -3148,7 +3148,7 @@ async function ssClaim(){const b=$('#ssgo');if(b){if(b.disabled)return;b.disable
 const popOK=()=>CLUB&&bootAt&&Date.now()-bootAt>1200&&$('#pm').hidden&&!document.hidden&&!st&&!cur;
 let ssBusy=false,trBusy=false;
 // прошлый сезон закончился: что выдали
-function ssPop(){const g=CLUB&&CLUB.sres;if(!g||ssBusy||!popOK())return;ssBusy=true;hap('heavy');snd('win');
+function ssPop(){const g=CLUB&&CLUB.sres;if(!g||ssBusy||!popOK())return;ssBusy=true;if(ssrId!==CLUB.ssn.id)return void loadClub().catch(()=>{}).then(()=>setTimeout(()=>ssBusy=false,ssrId===(CLUB.ssn||{}).id?0:2e4));hap('heavy');snd('win');
   wnPut(wHd('peak','Сезон закончен','«'+esc(g.n)+'»: вы дошли до ступени <b>'+g.lv+'</b>','#8fd8ff')+(g.ch||g.it.length?'<div class="wnn">Награды, которые вы не забрали, уже у вас</div>'+ssGot(g):'')+'<div class="rsb"><button class="btn" onclick="showSeason()">Новый сезон</button><button class="btn ghost" '+PMX+'>Позже</button></div>','rsw');
   CLUB.sres=null;clubPost({a:'season_seen'}).then(r=>{if(r&&r.me)setClub(r.me)}).catch(()=>{}).then(()=>ssBusy=false)}
 setInterval(ssPop,1900);
@@ -3789,7 +3789,7 @@ const CLOTHS={cloth_blue:{t:'#1767a3',f:'#0c3f68',c:'#17629d',e:'170,215,255',l1
 let BLC=CLOTHS.cloth_blue,CLUB=null,CAT=[],WEEK=null,backCur='';
 const bwBalls=()=>{const own=new Set((CLUB&&CLUB.own)||[]);return BWL.BALLS.map((b,i)=>[b,i]).filter(([b,i])=>i<(BWL.BASE||6)||own.has('ball_'+i))};
 const clubPost=b=>fetch('/api/club',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({d:(tg&&tg.initData)||'',uid,name:myName(),...b})}).then(r=>r.json());
-async function loadClub(){try{const r=await clubPost({a:'get',sp:SP});if(!r||r.err||!r.me)return;CAT=r.cat||[];WEEK=r.week;ACHL=r.ach||[];ACHP=r.achp||{};DLY=r.dly||null;ARENA=r.arena||null;SSR=r.ssr||null;setClub(r.me);if(r.onl)onlShow({all:r.onl});
+async function loadClub(){try{const r=await clubPost({a:'get',sp:SP});if(!r||r.err||!r.me)return;CAT=r.cat||[];WEEK=r.week;ACHL=r.ach||[];ACHP=r.achp||{};DLY=r.dly||null;ARENA=r.arena||null;SSR=r.ssr||null;ssrId=SSR&&r.me&&r.me.ssn?r.me.ssn.id:'';setClub(r.me);if(r.onl)onlShow({all:r.onl});
   await bootEnd;await new Promise(q=>setTimeout(q,Math.max(0,bootAt+(__f?1300:500)-Date.now())));
   while($('#pm .wta')&&!$('#pm').hidden)await new Promise(q=>setTimeout(q,300));
   if(r.daily)dailyPop(r.daily);else wresPop()}catch(e){}}
