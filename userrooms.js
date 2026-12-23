@@ -201,7 +201,7 @@ async function sweep(busy, notify) {
 }
 // для админа: найти по коду или названию (в любой игре)
 function find(q) { const k = nameKey(q), c = String(q || '').trim().toUpperCase(); return S.get(c) || [...S.values()].find(r => r.nk === k) || null; }
-const count = () => S.size;
+const count = () => S.size, all = () => [...S.values()];
 // владелец клуба выдаёт звезду на days дней (продлевает от текущего срока) или снимает её (days = 0)
 // VIP владельца: звезда на всех его комнатах до конца VIP (новые комнаты получают её при создании)
 async function setVip(uid, until) {
@@ -347,4 +347,4 @@ function topOf(code, uid) {
   return { name: r.name, paid: isPaid(r), rows, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null };
 }
 
-module.exports = { setMode, setDay, others, seat, look, setWeek, ICONS, COLS, badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };
+module.exports = { all, setMode, setDay, others, seat, look, setWeek, ICONS, COLS, badName, chatFilter, grant, setVip, starAt, load, create, remove, list, get, enter, touch, sweep, find, count, checkName, TTL, PRICE, PAID_DAYS, isPaid, rename, invoice, preCheck, paidOk, refunded, record, topOf };

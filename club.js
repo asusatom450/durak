@@ -694,16 +694,21 @@ async function unban(uid) {
 }
 // админ: поиск игроков по части имени или номеру. Список имён читаем из базы не чаще раза в 5 минут (чтения Firestore ограничены)
 let FL = null, FLt = 0;
-async function findPlayers(q) {
-  const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(), k = norm(q).replace(/^@/, '');
-  if (!FL || Date.now() - FLt > 3e5) { FL = await db.dall('club', ['uid', 'name', 'chips', 'vip', 'ban']); FLt = Date.now(); }
+async function allPlayers() {   // все игроки: база плюс свежие данные из памяти
+  if (!FL || Date.now() - FLt > 3e5) { FL = await db.dall('club', ['uid', 'name', 'chips', 'vip', 'ban', 'ls', 'at']); FLt = Date.now(); }
   const M = new Map(FL.filter(x => x.uid).map(x => [x.uid, x]));
   for (const [uid, e] of C) M.set(uid, e.c);   // кто заходил недавно: свежие данные из памяти
+  return [...M.values()].filter(x => /^tg\d+$/.test(x.uid));
+}
+const plRow = x => ({ id: x.uid.slice(2), name: x.name, chips: x.chips || 0, vip: vipOn(x) ? x.vip : 0, ban: isBanned(x), banTo: (x.ban && x.ban.until) || 0, banAt: (x.ban && x.ban.at) || 0, ls: x.ls || 0, at: x.at || 0 });
+const players = async () => (await allPlayers()).map(plRow);   // для списков в /admin
+async function findPlayers(q) {
+  const norm = s => String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(), k = norm(q).replace(/^@/, '');
   const num = k.replace(/^tg/, ''), byNum = /^\d{3,15}$/.test(num);
-  const L = [...M.values()].filter(x => /^tg\d+$/.test(x.uid) && (norm(x.name).includes(k) || (byNum && x.uid === 'tg' + num)));
+  const L = (await allPlayers()).filter(x => norm(x.name).includes(k) || (byNum && x.uid === 'tg' + num));
   const rank = x => (x.uid === 'tg' + num ? 0 : norm(x.name) === k ? 1 : norm(x.name).startsWith(k) ? 2 : 3);
   L.sort((a, b) => rank(a) - rank(b) || (b.chips || 0) - (a.chips || 0));
-  return { total: L.length, list: L.slice(0, 10).map(x => ({ id: x.uid.slice(2), name: x.name, chips: x.chips || 0, vip: vipOn(x) ? x.vip : 0, ban: isBanned(x) })) };
+  return { total: L.length, list: L.slice(0, 10).map(plRow) };
 }
 async function giveChips(uid, n) {
   const c = await get(uid); if (!c) return { err: 'Игрок не найден: он ещё ни разу не открывал игру' };
@@ -1387,8 +1392,9 @@ async function statsText(onl) {
     `⚡ быстрых игр ${t.quick || 0} (с компьютером ${t.quickbot || 0}) · ✅ заданий ${t.quest || 0} · 📤 поделились ${t.share || 0}\n` +
     `🤝 пришли по приглашению ${t.refnew || 0} · 🎲 позвали в комнату ${t.call || 0} · 🛍 покупок ${t.buy || 0}\n` +
     `🧩 задачу дня прошли ${t.daily || 0} (начали ${t.dailytry || 0}) · 🏟 записались на турнир ${t.arreg || 0} · 👥 новых дружб ${t.friend || 0} · 🏅 медалей ${t.ach || 0}\n` +
+    `⭐ оплат ${t.stars || 0} на ${t.stars_sum || 0} звёзд\n` +
     `\n<b>Вчера</b>: ${line(S[1])}\n${per(S[1])}\n` +
-    `\n<b>7 дней</b>: входов ${sum('dau')} (сумма по дням), новых ${sum('new')}, партий ${S.reduce((a, s) => a + games(s), 0)}\n` +
+    `\n<b>7 дней</b>: входов ${sum('dau')} (сумма по дням), новых ${sum('new')}, партий ${S.reduce((a, s) => a + games(s), 0)}, оплат ${sum('stars')} на ${sum('stars_sum')} ⭐\n` +
     (total != null ? `\nВсего профилей в клубе: <b>${total}</b>` : '');
 }
 // сколько людей в клубе прямо сейчас (открыли приложение за последние 5 минут)
@@ -1455,7 +1461,7 @@ module.exports = {
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
   init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
-  giveChips, findPlayers, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
+  giveChips, players, findPlayers, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
 };

@@ -469,6 +469,235 @@ function roomNotify(r, kind) {
     : `⭐ Срок звезды у комнаты <b>«${escH(r.name)}»</b> закончился. Комната пока на месте: продлите её в течение суток, иначе она станет обычной и удалится, если в ней не играть.\n${how}`;
   tgJ('sendMessage', { chat_id: chat, parse_mode: 'HTML', text }).catch(() => {});
 }
+// ---------- /admin: управление клубом кнопками (только владелец из ADMIN_ID, только в личном чате с ботом) ----------
+// Кнопки присылают «adm:страница:…» (меняется то же сообщение) или «adn:страница:…» (новое сообщение: кнопки под жалобами, оплатами и поддержкой).
+// Права проверяются при каждом нажатии и при каждом сообщении.
+const isOwnerId = id => ADMINS.includes(String(id));
+const admD = t => new Date(t).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' });
+const admDT = t => new Date(t).toLocaleString('ru-RU', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow' });
+const REP_WHY = ['Оскорбления', 'Нацизм или рознь', 'Спам или реклама', 'Мошенничество', 'Нечестная игра', 'Другое'];   // причины жалоб; они же — причины блокировки
+// сами действия: их вызывают и команды (/ban, /vip…), и кнопки; возвращают текст ответа
+async function admBan(num, ms, why, from) {
+  if (isOwnerId(num)) return 'Себя заблокировать нельзя';
+  why = String(why || '').trim().slice(0, 200);
+  const uid = 'tg' + num, r = await CL.ban(uid, why, ms); if (r.err) return escH(r.err);
+  const bm = banMsg({ ban: { until: r.until } });   // выгоняем из всех столов прямо сейчас
+  for (const R of Object.values(rooms)) for (const p of R.players) if (p.uid === uid && p.ws && p.ws.readyState === 1) { const w = p.ws; err(w, bm); setTimeout(() => { try { w.close(); } catch {} }, 300); }
+  tgJ('sendMessage', { chat_id: num, text: '⛔ Ваш аккаунт в Kwazar Games заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ' за нарушение правил клуба' + (why ? ': ' + why : '') + '.\nПравила: /clubrules\nЕсли это ошибка, напишите через кнопку «💬 Поддержка» в игре.' }).catch(() => {});
+  console.log('admin ban', from, '→', num);
+  return '⛔ Заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ': ' + escH(r.name || num);
+}
+async function admUnban(num, from) {
+  if (isOwnerId(num)) return 'Себя заблокировать нельзя';
+  const r = await CL.unban('tg' + num); if (r.err) return escH(r.err);
+  tgJ('sendMessage', { chat_id: num, text: '✅ Ваш аккаунт в Kwazar Games разблокирован. Пожалуйста, соблюдайте правила клуба: /clubrules' }).catch(() => {});
+  console.log('admin unban', from, '→', num);
+  return '✅ Разблокирован: ' + escH(r.name || num);
+}
+async function admChips(num, n, from) {
+  const r = await CL.giveChips('tg' + num, n); if (r.err) return escH(r.err);
+  console.log('admin chips:', from, '→', num, r.d);
+  if (r.d > 0) tgJ('sendMessage', { chat_id: num, parse_mode: 'HTML', text: `🎁 Клуб начислил вам <b>${r.d} фишек</b>. Теперь у вас ${r.chips} 🪙` }).catch(() => {});
+  return `${r.d >= 0 ? 'Начислено' : 'Списано'} ${Math.abs(r.d)} 🪙 игроку ${escH(r.name || num)}. Баланс: <b>${r.chips}</b> 🪙`;
+}
+async function admVip(num, days, from) {
+  const r = await CL.vipGive('tg' + num, days); if (r.err) return escH(r.err);
+  await UR.setVip('tg' + num, r.until);
+  console.log('admin vip:', from, '→', num, days);
+  const dt = r.until ? admD(r.until) : '';
+  if (r.until) tgJ('sendMessage', { chat_id: num, parse_mode: 'HTML', text: `👑 Клуб подарил вам <b>VIP</b> до ${dt} Откройте игру, всё уже работает.` }).catch(() => {});
+  return r.until ? `👑 Игроку ${escH(r.name || num)} выдан VIP до <b>${dt}</b>` : `VIP у игрока ${escH(r.name || num)} снят`;
+}
+async function admSay(num, text, sup) {   // sup: ответ на обращение в поддержку, иначе просто сообщение от клуба
+  const r = await tgJ('sendMessage', { chat_id: num, text: (sup ? '💬 Ответ поддержки Kwazar Games:\n' : '💬 Сообщение от администрации Kwazar Games:\n') + String(text).slice(0, 3000) + '\n\nЕсли нужно, ответьте через кнопку «💬 Поддержка» в игре' + (sup ? ': после ответа ждать сутки не нужно.' : '.') });
+  if (r.ok) await CL.supReset('tg' + num);   // после ответа игрок может написать сразу
+  return r.ok ? 'Отправлено' : 'Не доставлено: ' + escH(r.description || '');
+}
+async function admRefund(ch) {
+  const p = await db.dget('payments', ch); if (!p) return 'Платёж не найден';
+  if (p.refunded) return 'Этот платёж уже возвращён';
+  const r = await tgJ('refundStarPayment', { user_id: +String(p.uid).replace(/^tg/, ''), telegram_payment_charge_id: ch });
+  if (!r.ok) return 'Telegram не вернул: ' + escH(r.description || '');
+  PAYL = null; console.log('admin refund:', p.uid, p.amount);
+  if (p.kind === 'cu') { p.refunded = true; await db.dset('payments', ch, p); await CL.cuRefund(p.uid, p.ck); return `Возвращено ${p.amount} ⭐. С предмета «${CL.CU[p.ck] ? CL.CU[p.ck].n : p.ck}» сняты ${CL.CU_DAYS} дней.`; }
+  if (p.kind === 'vip') { p.refunded = true; await db.dset('payments', ch, p); const left = await CL.vipRefund(p.uid); await UR.setVip(p.uid, left); return `Возвращено ${p.amount} ⭐. С VIP сняты ${CL.VIP_DAYS} дней${left ? ', осталось до ' + new Date(left).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) : ', VIP выключен'}.`; }
+  if (p.kind === 'vipg') { p.refunded = true; await db.dset('payments', ch, p); const left = await CL.vipRefund(p.to); await UR.setVip(p.to, left); return `Возвращено ${p.amount} ⭐. У получателя подарка сняты ${CL.VIP_DAYS} дней VIP.`; }
+  if (p.kind === 'cb') { p.refunded = true; await db.dset('payments', ch, p); await CL.cbRefund(p.uid); return `Возвращено ${p.amount} ⭐. Со своей рубашки сняты ${CL.CB_DAYS} дней.`; }
+  await UR.refunded(ch);
+  return `Возвращено ${p.amount} ⭐. С комнаты сняты ${UR.PAID_DAYS} дней.`;
+}
+// список платежей: читаем базу не чаще раза в полчаса, новая оплата или возврат сбрасывают список.
+// Код платежа длиннее, чем помещается в кнопку, поэтому в кнопке его короткий отпечаток.
+let PAYL = null, PAYLt = 0;
+const payKey = ch => crypto.createHash('sha256').update(String(ch)).digest('hex').slice(0, 16);
+async function payList() {
+  if (!PAYL || Date.now() - PAYLt > 18e5) { const L = await db.dall('payments', ['id', 'kind', 'ck', 'uid', 'to', 'amount', 'at', 'until', 'refunded', 'name']); PAYL = L.filter(p => p.id).sort((a, b) => (b.at || 0) - (a.at || 0)); PAYLt = Date.now(); }
+  return PAYL;
+}
+const payWhat = p => p.kind === 'vip' ? 'VIP' : p.kind === 'vipg' ? 'VIP в подарок' : p.kind === 'cb' ? 'Своя рубашка' : p.kind === 'cu' ? (CL.CU[p.ck] ? CL.CU[p.ck].n : 'Своя вещь') : 'Комната' + (p.name ? ' «' + p.name + '»' : '');
+// кнопки под уведомлениями владельцу
+const admB = (text, d) => ({ text, callback_data: d });
+const kbPay = (ch, num) => ({ inline_keyboard: [[admB('👤 Игрок', 'adn:u:' + num), admB('↩️ Вернуть звёзды', 'adn:pr:' + payKey(ch))]] });
+const kbSup = num => ({ inline_keyboard: [[admB('💬 Ответить', 'adn:mw:' + num), admB('👤 Игрок', 'adn:u:' + num)]] });
+
+const ADM_BAN = [[36e5, '1 час'], [864e5, '1 день'], [7 * 864e5, '7 дней'], [30 * 864e5, '30 дней'], [0, 'Навсегда']];
+const ADM_LIST = {   // списки игроков: заголовок, отбор, порядок, подпись на кнопке, что можно сделать
+  a: { t: '👥 <b>Участники</b>', by: (a, b) => b.ls - a.ls, sub: 'Сначала те, кто заходил недавно' },
+  n: { t: '🆕 <b>Новые участники</b>', by: (a, b) => b.at - a.at, sub: 'Сначала самые новые', x: p => p.at ? new Date(p.at).toLocaleDateString('ru', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' }) : '' },
+  o: { t: '🟢 <b>Сейчас в клубе</b>', f: p => p.on, by: (a, b) => b.ls - a.ls, none: 'Сейчас в клубе никого нет.' },
+  c: { t: '🪙 <b>Фишки</b>', by: (a, b) => b.chips - a.chips, sub: 'Сначала те, у кого фишек больше', x: p => p.chips + ' 🪙', go: ['➕ Начислить или забрать', 'ch'] },
+  v: { t: '👑 <b>VIP</b>', f: p => p.vip, by: (a, b) => a.vip - b.vip, sub: 'Сначала те, у кого VIP скоро закончится', x: p => 'до ' + new Date(p.vip).toLocaleDateString('ru', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' }), go: ['➕ Выдать VIP', 'vp'], none: 'Сейчас VIP ни у кого нет.' },
+  b: { t: '🚫 <b>Баны</b>', f: p => p.ban, by: (a, b) => b.banAt - a.banAt, x: p => p.banTo ? 'до ' + new Date(p.banTo).toLocaleDateString('ru', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' }) : 'навсегда', go: ['➕ Заблокировать игрока', 'bn'], none: 'Заблокированных игроков нет.' }
+};
+const ADM_ASK = {   // что ждём следующим сообщением
+  f: 'Напишите имя игрока, часть имени или номер.',
+  ch: 'Напишите число фишек. С минусом — забрать, например <code>-500</code>.',
+  vp: 'Напишите, на сколько дней выдать VIP: от 1 до 3650. Если VIP уже есть, дни прибавятся.',
+  bw: 'Напишите причину блокировки. Её увидит игрок.',
+  mw: 'Напишите текст. Бот сразу отправит его игроку.',
+  rf: 'Напишите название комнаты, часть названия или код.'
+};
+const admWait = new Map();   // владелец → { k, num, ms, at, mid }: ждём его следующее сообщение, не дольше 10 минут
+const ADM_WAIT = 6e5, ADM_PAGE = 8;
+const admHome = [admB('🏠 В начало', 'adm:h')];
+const admBack = d => [admB('⬅️ Назад', d), admHome[0]];
+function admPager(L, page, base) {
+  const n = Math.max(1, Math.ceil(L.length / ADM_PAGE)), i = Math.max(0, Math.min(n - 1, page | 0));
+  return { L: L.slice(i * ADM_PAGE, (i + 1) * ADM_PAGE), nav: n > 1 ? [[admB(i ? '◀️' : '·', base + ':' + (i ? i - 1 : 0)), admB(`${i + 1} из ${n}`, base + ':' + i), admB(i < n - 1 ? '▶️' : '·', base + ':' + Math.min(n - 1, i + 1))]] : [] };
+}
+const admMark = p => (p.ban ? '🚫 ' : '') + (p.vip ? '👑 ' : '') + (p.name || 'Без имени');
+// страница меню → { text, kb }. note — итог только что сделанного действия, показываем сверху
+async function admPage(a, from) {
+  const [k, x, y, z] = a, P = (text, kb) => ({ text, kb: { inline_keyboard: kb } });
+  const ask = (w, title, back) => { admWait.set(String(from), { ...w, at: Date.now() }); return P(`${title}\n\n${ADM_ASK[w.k]}`, [[admB('✖️ Отмена', back)]]); };
+  if (k === 's') return P(await CL.statsText(online()), [[admB('🔄 Обновить', 'adm:s')], admHome]);
+  if (k === 'help') return P('⌨️ <b>Команды</b>\nВсё это есть в кнопках, но команды тоже работают:\n\n<code>/find имя</code> — найти игрока\n<code>/ban номер 7д причина</code> — заблокировать\n<code>/unban номер</code> — разблокировать\n<code>/vip номер дни</code> — выдать VIP, 0 — снять\n<code>/chips номер число</code> — фишки\n<code>/reply номер текст</code> — написать игроку\n<code>/rooms</code> и <code>/delroom название</code> — комнаты\n<code>/refund код</code> — вернуть звёзды\n<code>/stats</code> — статистика', [admHome]);
+  if (k === 'p') {   // списки игроков
+    const D = Object.hasOwn(ADM_LIST, x) ? ADM_LIST[x] : ADM_LIST.a, act = new Set(CL.activeNow());
+    const L = (await CL.players()).map(p => ({ ...p, on: act.has('tg' + p.id) })).filter(D.f || (() => true)).sort(D.by), g = admPager(L, y, 'adm:p:' + x);
+    const tabs = ['a', 'n', 'o'].includes(x) ? [[['a', 'Недавние'], ['n', 'Новые'], ['o', '🟢 В клубе']].map(([f, n]) => admB(f === x ? '• ' + n : n, 'adm:p:' + f + ':0'))] : [];
+    return P(`${D.t}: ${L.length}\n${L.length ? (D.sub ? D.sub + '. ' : '') + 'Нажмите на игрока.' : D.none || 'Пока никого нет.'}`, [...tabs, ...g.L.map(p => [admB(admMark(p) + (D.x && D.x(p) ? ' · ' + D.x(p) : ''), 'adm:u:' + p.id)]), ...g.nav, [D.go ? admB(D.go[0], 'adm:f:' + D.go[1]) : admB('🔎 Найти игрока', 'adm:f:u'), admHome[0]]]);
+  }
+  if (k === 'f') { const to = { u: '🔎 <b>Найти игрока</b>', ch: '🪙 <b>Кому изменить фишки?</b>', vp: '👑 <b>Кому выдать VIP?</b>', bn: '⛔ <b>Кого заблокировать?</b>' }; const t = to[x] ? x : 'u'; return ask({ k: 'f', to: t }, to[t], { ch: 'adm:p:c:0', vp: 'adm:p:v:0', bn: 'adm:p:b:0' }[t] || 'adm:h'); }
+  if (['u', 'bn', 'bd', 'bw', 'ch', 'cw', 'vp', 'vw', 'v0', 'mw', 'pu'].includes(k)) {   // всё об одном игроке
+    const num = String(x || ''), c = /^\d{3,15}$/.test(num) ? await CL.get('tg' + num) : null;
+    if (!c) return P('Игрок не найден: он ещё ни разу не открывал игру.', [admHome]);
+    const nm = escH(c.name || 'Без имени'), back = 'adm:u:' + num, ban = CL.isBanned(c), vip = CL.vipOn(c), own = isOwnerId(num);
+    if (k === 'bn' && !ban && !own) return P(`⛔ <b>Заблокировать: ${nm}</b>\nНа какой срок?`, [...byTwo(ADM_BAN.map(([, n], i) => admB(n, `adm:bd:${num}:${i}`))), admBack(back)]);
+    if ((k === 'bd' || k === 'bw') && !ban && !own && ADM_BAN[y]) {
+      const [ms, n] = ADM_BAN[y];
+      if (k === 'bw') return ask({ k: 'bw', num, ms }, `⛔ <b>Заблокировать: ${nm}</b>\nСрок: ${n.toLowerCase()}`, `adm:bd:${num}:${y}`);
+      return P(`⛔ <b>Заблокировать: ${nm}</b>\nСрок: <b>${n.toLowerCase()}</b>\n\nВыберите причину, и блокировка сразу включится. Игрок получит сообщение с причиной.`, [...byTwo(REP_WHY.slice(0, 5).map((w, i) => admB(w, `adm:bx:${num}:${y}:${i}`)).concat(admB('Без причины', `adm:bx:${num}:${y}:n`))), [admB('✍️ Своя причина', `adm:bw:${num}:${y}`)], admBack('adm:bn:' + num)]);
+    }
+    if (k === 'ch') return P(`🪙 <b>Фишки: ${nm}</b>\nСейчас: <b>${c.chips}</b> 🪙`, [[100, 500, 1000, 5000].map(n => admB('+' + n, `adm:cx:${num}:${n}`)), [100, 500, 1000, 5000].map(n => admB('−' + n, `adm:cx:${num}:-${n}`)), [admB('✍️ Другое число', 'adm:cw:' + num)], admBack(back)]);
+    if (k === 'cw') return ask({ k: 'ch', num }, `🪙 <b>Фишки: ${nm}</b>\nСейчас: <b>${c.chips}</b> 🪙`, 'adm:ch:' + num);
+    if (k === 'vp') return P(`👑 <b>VIP: ${nm}</b>\n${vip ? 'Действует до <b>' + admD(c.vip) + '</b>\nНовые дни прибавятся к этому сроку.' : 'Сейчас VIP нет.'}`, [[7, 30, 90, 365].map(n => admB('+' + n + ' дн.', `adm:vx:${num}:${n}`)), [admB('✍️ Другой срок', 'adm:vw:' + num)], ...(vip ? [[admB('❌ Снять VIP', 'adm:v0:' + num)]] : []), admBack(back)]);
+    if (k === 'vw') return ask({ k: 'vp', num }, `👑 <b>VIP: ${nm}</b>`, 'adm:vp:' + num);
+    if (k === 'v0' && vip) {
+      const paid = (await payList()).some(p => !p.refunded && ((p.kind === 'vip' && p.uid === 'tg' + num) || (p.kind === 'vipg' && p.to === 'tg' + num)) && (p.until || 0) > Date.now());
+      return P(`❌ <b>Снять VIP у игрока ${nm}?</b>\nОн действует до ${admD(c.vip)}${paid ? '\n\n⚠️ Этот VIP куплен за звёзды. Звёзды при этом не вернутся: для возврата откройте «⭐ Оплаты».' : ''}`, [[admB('❌ Да, снять', 'adm:vz:' + num), admB('Отмена', 'adm:vp:' + num)]]);
+    }
+    if (k === 'mw') return ask({ k: 'mw', num, sup: !!c.sup }, `✉️ <b>Сообщение игроку ${nm}</b>`, back);
+    if (k === 'pu') { const L = (await payList()).filter(p => p.uid === 'tg' + num || p.to === 'tg' + num); return P(`⭐ <b>Оплаты: ${nm}</b>\n${L.length ? 'Нажмите на оплату, чтобы посмотреть её или вернуть звёзды.' : 'Этот игрок ничего не покупал за звёзды.'}`, [...L.slice(0, 20).map(p => [admB(`${p.refunded ? '↩️ ' : ''}${p.amount} ⭐ · ${payWhat(p)} · ${new Date(p.at).toLocaleDateString('ru', { day: 'numeric', month: 'short', timeZone: 'Europe/Moscow' })}`.slice(0, 60), 'adm:pc:' + payKey(p.id))]), admBack(back)]); }
+    // карточка игрока
+    const at = Object.values(rooms).find(R => R.players.some(p => p.uid === 'tg' + num && p.ws && !p.left)), RM = UR.all().filter(r => r.owner === 'tg' + num);
+    return P(`👤 <b>${nm}</b>${own ? ' · владелец клуба' : ''}\nНомер: <code>${num}</code>\n\n` + (at ? `🟢 Сейчас за столом: ${GNAME[at.game]}\n` : CL.activeNow().includes('tg' + num) ? '🟢 Сейчас в клубе\n' : c.ls ? `Последний вход: ${admDT(c.ls)}\n` : '') +
+      (c.at ? `В клубе с ${admD(c.at)}\n` : '') + `Партий: ${c.gp || 0}\n🪙 Фишек: <b>${c.chips}</b>\n👑 VIP: ${vip ? 'до <b>' + admD(c.vip) + '</b>' : 'нет'}` + (RM.length ? `\n🚪 Комнаты: ${RM.slice(0, 5).map(r => '«' + escH(r.name) + '»').join(', ')}` : '') +
+      (ban ? `\n\n🚫 <b>Заблокирован ${c.ban.until ? 'до ' + banTill(c.ban.until) : 'навсегда'}</b>${c.ban.why ? '\nПричина: ' + escH(c.ban.why) : ''}` : ''), [
+      [admB('🪙 Фишки', 'adm:ch:' + num), admB('👑 VIP', 'adm:vp:' + num)], [admB('✉️ Написать', 'adm:mw:' + num), admB('⭐ Оплаты', 'adm:pu:' + num)],
+      ...RM.slice(0, 5).map(r => [admB(`🚪 ${r.name}`.slice(0, 60), 'adm:rc:' + r.code)]), ...(own ? [] : [[ban ? admB('✅ Разблокировать', 'adm:ub:' + num) : admB('⛔ Заблокировать', 'adm:bn:' + num)]]), [admB('👥 Участники', 'adm:p:a:0'), admHome[0]]]);
+  }
+  if (['r', 'rq', 'rf', 'rc', 'rd', 'r0'].includes(k)) {   // комнаты игроков
+    await UR.load();
+    if (k === 'rf') return ask({ k: 'rf' }, '🔎 <b>Найти комнату</b>', 'adm:r:0');
+    const live = r => (urLive(r.code) || {}).n || 0, star = r => UR.starAt(r) > Date.now();
+    if (k === 'r' || k === 'rq') {
+      const q = k === 'rq' ? String(x).toLowerCase().replace(/ё/g, 'е') : '', L = UR.all().filter(r => !q || r.nk.includes(q) || r.code.toLowerCase() === q).sort((a, b) => live(b) - live(a) || star(b) - star(a) || b.last - a.last), g = q ? { L: L.slice(0, 12), nav: [] } : admPager(L, x, 'adm:r');
+      return P(`🚪 <b>${q ? 'Найдено комнат' : 'Комнаты игроков'}</b>: ${L.length}${L.length > g.L.length && q ? ', показаны первые ' + g.L.length : ''}\n${L.length ? 'Нажмите на комнату.' : q ? 'Попробуйте другое название.' : 'Пока никто не создал комнату.'}`, [...g.L.map(r => [admB(`${star(r) ? '⭐ ' : ''}${r.pw ? '🔒 ' : ''}${r.name} · ${GNAME[r.game]}${live(r) ? ' · 👥 ' + live(r) : ''}`.slice(0, 60), 'adm:rc:' + r.code)]), ...g.nav, [admB('🔎 Найти комнату', 'adm:rf'), admHome[0]]]);
+    }
+    const r = UR.get(String(x || '')); if (!r) return P('Комната не найдена: возможно, её уже удалили.', [admBack('adm:r:0')]);
+    const nm = escH(r.name), st = UR.starAt(r), on = st > Date.now();
+    if (k === 'rd') return P(`🗑 <b>Удалить комнату «${nm}»?</b>\nИгра: ${GNAME[r.game]}. Создатель: ${escH(r.oname)}.${on ? `\n\n⚠️ Комната со звездой до ${admD(st)}${r.bought ? ', звезда куплена. Звёзды при удалении сами не вернутся' : ''}.` : ''}\n\nВернуть удалённую комнату нельзя.`, [[admB('🗑 Да, удалить', 'adm:rx:' + r.code), admB('Отмена', 'adm:rc:' + r.code)]]);
+    if (k === 'r0') return P(`❌ <b>Снять звезду с комнаты «${nm}»?</b>${r.bought ? '\n\n⚠️ Звезда куплена. Звёзды сами не вернутся: для возврата откройте «⭐ Оплаты».' : ''}`, [[admB('❌ Да, снять', 'adm:rz:' + r.code), admB('Отмена', 'adm:rc:' + r.code)]]);
+    const num = String(r.owner).replace(/^tg/, '');
+    return P(`🚪 <b>${nm}</b>\nИгра: ${GNAME[r.game]}\nКод: <code>${r.code}</code>\nСоздатель: ${escH(r.oname)}\nВход: ${r.pw ? '🔒 по паролю' : 'свободный'}\nСейчас за столом: ${live(r)}\n⭐ Звезда: ${on ? 'до <b>' + admD(st) + '</b>' + ((r.vip || 0) >= st ? ' (по VIP создателя)' : '') : 'нет'}`, [
+      [admB('⭐ Звезда на 30 дней', 'adm:rs:' + r.code), ...((r.paid || 0) > Date.now() ? [admB('❌ Снять звезду', 'adm:r0:' + r.code)] : [])], [...(/^\d{3,15}$/.test(num) ? [admB('👤 Создатель', 'adm:u:' + num)] : []), admB('🗑 Удалить', 'adm:rd:' + r.code)], admBack('adm:r:0')]);
+  }
+  if (['py', 'pc', 'pr'].includes(k)) {   // оплаты звёздами
+    let L = await payList();
+    const N = new Map((await CL.players()).map(p => ['tg' + p.id, p.name])), who = u => N.get(u) || String(u).replace(/^tg/, '');
+    if (k === 'py') {
+      const ok = L.filter(p => !p.refunded), sum = d => ok.reduce((s, p) => s + (p.at > Date.now() - d * 864e5 ? p.amount || 0 : 0), 0), g = admPager(L, x, 'adm:py');
+      return P(`⭐ <b>Оплаты</b>: ${L.length}\nЗа 24 часа: <b>${sum(1)}</b> ⭐, за 7 дней: <b>${sum(7)}</b> ⭐, за 30 дней: <b>${sum(30)}</b> ⭐\nВсего: <b>${sum(1e5)}</b> ⭐ (без возвращённых)`, [...g.L.map(p => [admB(`${p.refunded ? '↩️ ' : ''}${p.amount} ⭐ · ${who(p.uid)} · ${payWhat(p)}`.slice(0, 60), 'adm:pc:' + payKey(p.id))]), ...g.nav, admHome]);
+    }
+    let p = L.find(q => payKey(q.id) === x); if (!p) { PAYL = null; L = await payList(); p = L.find(q => payKey(q.id) === x); }
+    if (!p) return P('Платёж не найден.', [admBack('adm:py:0')]);
+    const info = `${p.amount} ⭐ · ${escH(payWhat(p))}\nИгрок: ${escH(who(p.uid))}${p.to ? '\nКому подарок: ' + escH(who(p.to)) : ''}\nКогда: ${admDT(p.at)} по Москве${p.until ? '\nОплачено до ' + admD(p.until) : ''}`, num = String(p.uid).replace(/^tg/, '');
+    if (k === 'pr' && !p.refunded) return P(`↩️ <b>Вернуть звёзды?</b>\n\n${info}\n\nИгрок получит ${p.amount} ⭐ назад, а купленные дни снимутся. Отменить возврат нельзя.`, [[admB('↩️ Да, вернуть', 'adm:px:' + x), admB('Отмена', 'adm:pc:' + x)]]);
+    return P(`⭐ <b>Оплата</b>\n\n${info}${p.refunded ? '\n\n↩️ <b>Звёзды возвращены</b>' : ''}\nКод платежа: <code>${escH(p.id)}</code>`, [[admB('👤 Игрок', 'adm:u:' + num), ...(p.refunded ? [] : [admB('↩️ Вернуть звёзды', 'adm:pr:' + x)])], admBack('adm:py:0')]);
+  }
+  const o = online(); await UR.load().catch(() => {});
+  return P(`🛠 <b>Управление клубом</b>\n\n🟢 Сейчас в клубе: <b>${o.all}</b>, за столами: <b>${o.play}</b>\n🚪 Комнат игроков: <b>${UR.count()}</b>`, [
+    [admB('📊 Статистика', 'adm:s'), admB('👥 Участники', 'adm:p:a:0')], [admB('🔎 Найти игрока', 'adm:f:u'), admB('🚫 Баны', 'adm:p:b:0')],
+    [admB('👑 VIP', 'adm:p:v:0'), admB('🪙 Фишки', 'adm:p:c:0')], [admB('🚪 Комнаты', 'adm:r:0'), admB('⭐ Оплаты', 'adm:py:0')], [admB('⌨️ Команды', 'adm:help')]]);
+}
+// кнопки, которые что-то меняют: → [итог, какую страницу показать дальше]
+const ADM_DO = {
+  bx: async ([, n, d, w], f) => [ADM_BAN[d] ? await admBan(n, ADM_BAN[d][0], REP_WHY[w] || '', f) : 'Выберите срок', ['u', n]],
+  ub: async ([, n], f) => [await admUnban(n, f), ['u', n]],
+  cx: async ([, n, d], f) => [await admChips(n, +d || 0, f), ['ch', n]],
+  vx: async ([, n, d], f) => [+d > 0 && +d <= 3650 ? await admVip(n, +d, f) : 'Выберите срок', ['vp', n]],
+  vz: async ([, n], f) => [await admVip(n, 0, f), ['u', n]],
+  rs: async ([, c]) => { const r = await UR.grant(c, 30); return [r.err || `⭐ Звезда действует до ${admD(r.until)}`, ['rc', c]]; },
+  rz: async ([, c]) => { const r = await UR.grant(c, 0); return [r.err || 'Звезда снята', ['rc', c]]; },
+  rx: async ([, c], f) => { const r = await UR.remove(c, '', true); if (r.ok) console.log('admin room delete:', f, c, r.name); return [r.err || `🗑 Комната «${escH(r.name)}» удалена`, ['r', 0]]; },
+  px: async ([, h]) => { const p = (await payList()).find(q => payKey(q.id) === h); return [p ? await admRefund(p.id) : 'Платёж не найден', ['pc', h]]; }
+};
+const admHit = new Map();   // двойное нажатие не должно начислить дважды
+async function admShow(chat, from, a, note, mid) {
+  let p;
+  try { p = await admPage(a, from); } catch (e) { console.error('admin page:', a[0], e && e.stack || e); p = { text: 'База сейчас не отвечает, попробуйте через минуту.', kb: { inline_keyboard: [admHome] } }; }
+  const k = { chat_id: chat, parse_mode: 'HTML', disable_web_page_preview: true, text: (note ? note + '\n\n' : '') + p.text, reply_markup: p.kb };
+  let r = mid ? await tgJ('editMessageText', { ...k, message_id: mid }) : null;
+  if (r && !r.ok && /not modified/i.test(r.description || '')) return;
+  if (!r || !r.ok) r = await tgJ('sendMessage', k);
+  if (!r.ok) console.error('admin menu:', r.description);
+  const w = admWait.get(String(from)); if (w && !w.mid) w.mid = (r.result && r.result.message_id) || mid || 0;
+}
+async function admTap(cb) {
+  tg('answerCallbackQuery', { callback_query_id: cb.id });
+  const m = cb.message, from = String(cb.from.id); if (!m || m.chat.type !== 'private' || !isOwnerId(from)) return;
+  const a = cb.data.slice(4).split(':'), mid = cb.data.startsWith('adn:') ? 0 : m.message_id, go = Object.hasOwn(ADM_DO, a[0]) ? ADM_DO[a[0]] : null;
+  admWait.delete(from);   // нажали другую кнопку: текст больше не ждём
+  if (!go) return admShow(m.chat.id, from, a, '', mid);
+  const hk = from + ':' + m.message_id + ':' + cb.data, now = Date.now();
+  if (now - (admHit.get(hk) || 0) < 1500) return; if (admHit.size > 200) admHit.clear(); admHit.set(hk, now);
+  let r; try { r = await go(a, from); } catch (e) { console.error('admin do:', a[0], e && e.stack || e); r = ['Не получилось: база сейчас не отвечает. Проверьте результат и попробуйте ещё раз.', ['h']]; }
+  return admShow(m.chat.id, from, r[1], r[0], mid);
+}
+// сообщение без команды от владельца: ответ на вопрос меню (имя, число, причина, текст игроку)
+async function admText(m) {
+  const from = String(m.from.id), chat = m.chat.id, w = admWait.get(from), t = m.text.trim(), say = text => tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text });
+  if (!w || Date.now() - w.at > ADM_WAIT) { admWait.delete(from); return say('Сейчас я не жду сообщения. Управление клубом: /admin'); }
+  if (w.k === 'f' && t.length < 2) return say('Нужно хотя бы две буквы.');
+  if (w.k === 'ch' && (!/^[+\-−]?\s?\d{1,7}$/.test(t) || !+t.replace(/\D/g, ''))) return say('Нужно целое число, например <code>500</code> или <code>-500</code>.');
+  if (w.k === 'vp' && (!/^\d{1,4}$/.test(t) || !+t || +t > 3650)) return say('Нужно число дней от 1 до 3650.');
+  if (w.k === 'mw' && t.length > 3000) return say(`Слишком длинно: ${t.length} знаков, а можно до 3000.`);
+  if (w.k === 'bw' && t.length > 200) return say(`Слишком длинно: ${t.length} знаков, а можно до 200.`);
+  admWait.delete(from);
+  if (w.mid) tg('editMessageReplyMarkup', { chat_id: chat, message_id: w.mid, reply_markup: { inline_keyboard: [] } });   // у отвеченного вопроса убираем «Отмена»
+  try {
+    if (w.k === 'f') {
+      const r = await CL.findPlayers(t.slice(0, 40)), L = r.list;
+      return tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text: L.length ? `🔎 Найдено: <b>${r.total}</b>${r.total > L.length ? `, показаны первые ${L.length}` : ''}\nНажмите на игрока.` : `Игрок «${escH(t.slice(0, 40))}» не найден. Ищу среди тех, кто хотя бы раз открывал игру.`, reply_markup: { inline_keyboard: [...L.map(p => [admB(`${admMark(p)} · ${p.chips} 🪙 · ${p.id}`, `adm:${w.to}:${p.id}`)]), [admB('🔎 Искать ещё', 'adm:f:' + w.to), admHome[0]]] } });
+    }
+    if (w.k === 'rf') return admShow(chat, from, ['rq', t.slice(0, 60)]);
+    if (w.k === 'ch') return admShow(chat, from, ['ch', w.num], await admChips(w.num, (/^[\-−]/.test(t) ? -1 : 1) * +t.replace(/\D/g, ''), from));
+    if (w.k === 'vp') return admShow(chat, from, ['vp', w.num], await admVip(w.num, +t, from));
+    if (w.k === 'bw') return admShow(chat, from, ['u', w.num], await admBan(w.num, w.ms, t, from));
+    if (w.k === 'mw') { const r = await admSay(w.num, t, w.sup); return admShow(chat, from, ['u', w.num], (r === 'Отправлено' ? '✅ ' : '⚠️ ') + r); }
+  } catch (e) { console.error('admin text:', w.k, e && e.stack || e); return say('Не получилось: база сейчас не отвечает. Проверьте результат в /admin и попробуйте ещё раз.'); }
+}
 async function onUpdate(u) {
   const msg = (chat, text, kb) => tg('sendMessage', { chat_id: chat, parse_mode: 'HTML', text, reply_markup: kb, disable_web_page_preview: true });
   if (u.inline_query) return inlineAnswer(u.inline_query);
@@ -481,6 +710,7 @@ async function onUpdate(u) {
   }
   const cb = u.callback_query;
   if (cb) {
+    if (/^ad[mn]:/.test(cb.data || '')) return admTap(cb);   // меню /admin
     if (cb.data === 'mute') {
       await CL.setMute('tg' + cb.from.id, true).catch(() => {});
       return tg('answerCallbackQuery', { callback_query_id: cb.id, text: '🔕 Уведомления отключены. Включить их снова можно в клубе, в окне заданий.', show_alert: true });
@@ -509,12 +739,13 @@ async function onUpdate(u) {
     const v = /^vipg:/.test(q.invoice_payload || '') ? await CL.vipgPre(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency).catch(() => ({ err: 'Сервер занят, попробуйте через минуту' })) : isCu ? await CL.cuPre(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency).catch(() => ({ err: 'Сервер занят, попробуйте через минуту' })) : isVip ? await CL.vipPre(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency).catch(() => ({ err: 'Сервер занят, попробуйте через минуту' })) : isCb ? await CL.cbPre(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency).catch(() => ({ err: 'Сервер занят, попробуйте через минуту' })) : await UR.preCheck(q.invoice_payload, 'tg' + q.from.id, q.total_amount, q.currency);
     return tg('answerPreCheckoutQuery', v.ok ? { pre_checkout_query_id: q.id, ok: true } : { pre_checkout_query_id: q.id, ok: false, error_message: v.err });
   }
+  if (u.message && u.message.successful_payment) PAYL = null;   // список оплат в /admin перечитаем
   if (u.message && u.message.successful_payment && /^cu:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рамка / своё сукно
     const m = u.message, sp = m.successful_payment, r = await CL.cuPaid(sp.invoice_payload, 'tg' + m.from.id, sp);
     if (r.dup) return;
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }), n = CL.CU[r.k].n;
-    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${n.toLowerCase()} до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${n.toLowerCase()} до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
     return msg(m.chat.id, r.k === 'frame' ? `💍 Спасибо! Ваша рамка действует до <b>${till}</b>. Её видят все во всех играх и рейтингах.\nЦвета, движение и эмодзи можно менять когда угодно: Коллекция → Рамки → Своя рамка.`
       : r.k === 'ball' ? `🎳 Спасибо! Ваш шар действует до <b>${till}</b>. Его видят все на дорожке, а вес выбирайте любой, как раньше.\nЦвета, узор и эмодзи можно менять когда угодно: Коллекция → Шары → Свой шар.`
       : r.k === 'fleet' ? `⚓ Спасибо! Ваш флот действует до <b>${till}</b>. Соперник видит ваш флаг и цвет ваших кораблей.\nЦвета и флаг можно менять когда угодно: Коллекция → Флот → Свой флот.`
@@ -528,7 +759,7 @@ async function onUpdate(u) {
     await UR.setVip(r.to, r.until).catch(e => console.error('setVip:', e.message));
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
-    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `🎁 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP в подарок игроку ${escH(r.n || '')} (${escH(r.to.replace(/^tg/, ''))}) до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `🎁 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP в подарок игроку ${escH(r.n || '')} (${escH(r.to.replace(/^tg/, ''))}) до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
     return msg(m.chat.id, `🎁 Спасибо! ${escH(r.n || 'Ваш друг')} получает VIP до <b>${till}</b>. Мы уже сообщили, что подарок от вас.`);
   }
   if (u.message && u.message.successful_payment && /^vip:/.test(u.message.successful_payment.invoice_payload || '')) {   // VIP
@@ -537,7 +768,7 @@ async function onUpdate(u) {
     await UR.setVip(uid, r.until).catch(e => console.error('setVip:', e.message));
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
-    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `👑 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `👑 Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): VIP до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
     return msg(m.chat.id, `👑 Спасибо! VIP действует до <b>${till}</b>.\n\n⭐ Все ваши комнаты со звездой (по одной в каждой игре)\n🎴 Своя рубашка, 💍 рамка, 🎱 сукно, ♟️ доска, 🎳 шар, ⚓ флот и 👁 карточки: всё в Коллекции, менять можно сколько угодно\n👑 Значок VIP рядом с именем за столом и в рейтингах\n🎆 Эффект победы и 🍅 особые реакции: их видит весь стол\n🖼 Рамка месяца: остаётся у вас навсегда\n🎁 Награда дня ×2 и защита серии входов`);
   }
   if (u.message && u.message.successful_payment && /^cb:/.test(u.message.successful_payment.invoice_payload || '')) {   // своя рубашка
@@ -545,7 +776,7 @@ async function onUpdate(u) {
     if (r.dup) return;
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
     const till = new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
-    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): своя рубашка до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): своя рубашка до ${till}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
     return msg(m.chat.id, `🎴 Спасибо! Ваша рубашка действует до <b>${till}</b>. Её видят все за столом в дураке.\nНадпись, эмблему и цвета можно менять когда угодно: Коллекция → Рубашки → Своя рубашка.`);
   }
   if (u.message && u.message.successful_payment) {
@@ -554,15 +785,16 @@ async function onUpdate(u) {
     if (!r.ok) {   // комнату удалили, пока человек платил: возвращаем звёзды сразу
       const rf = await tgJ('refundStarPayment', { user_id: m.from.id, telegram_payment_charge_id: sp.telegram_payment_charge_id }).catch(e => ({ ok: false, description: e.message }));
       if (rf.ok) await UR.refunded(sp.telegram_payment_charge_id).catch(() => {});
-      for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): комнату удалили во время оплаты. ${rf.ok ? 'Звёзды возвращены автоматически.' : 'Вернуть не удалось (' + escH(rf.description || '') + '), сделайте /refund'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+      for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): комнату удалили во время оплаты. ${rf.ok ? 'Звёзды возвращены автоматически.' : 'Вернуть не удалось (' + escH(rf.description || '') + '), сделайте /refund'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
       return msg(m.chat.id, rf.ok ? `Комнату удалили, пока шла оплата, поэтому мы сразу вернули ${sp.total_amount} ⭐. Создайте комнату заново и оплатите её ещё раз.` : 'Оплата прошла, но комнату за это время удалили. Мы вернём звёзды: напишите /paysupport, если они не пришли в течение суток.');
     }
     CL.stat('stars'); CL.stat('stars_sum', sp.total_amount);
-    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${r.ok ? 'комната «' + escH(r.name) + '»' : 'комната уже удалена, нужен возврат'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>` });
+    for (const a of ADMINS) tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `⭐ Оплата ${sp.total_amount} звёзд от ${escH(m.from.first_name || '')} (${m.from.id}): ${r.ok ? 'комната «' + escH(r.name) + '»' : 'комната уже удалена, нужен возврат'}\nКод платежа: <code>${escH(sp.telegram_payment_charge_id)}</code>`, reply_markup: kbPay(sp.telegram_payment_charge_id, m.from.id) });
     return msg(m.chat.id, r.ok ? `⭐ Спасибо! Комната <b>«${escH(r.name)}»</b> со звездой до <b>${new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' })}</b>.\nТеперь у неё золотая карточка вверху списка, свободное название и рейтинг игроков комнаты.`
       : 'Оплата прошла, но комнату за это время удалили. Мы вернём звёзды: напишите /paysupport, если они не пришли в течение суток.');
   }
   const m = u.message; if (!m || !m.text) return;
+  if (m.chat.type === 'private' && m.from && isOwnerId(m.from.id)) { if (!m.text.startsWith('/')) return admText(m); admWait.delete(String(m.from.id)); }
   const cm = /^\/([a-z]+)(?:@(\w+))?/i.exec(m.text); if (!cm) return;
   if (cm[2] && cm[2].toLowerCase() !== BOT.toLowerCase()) return;   // команда другому боту
   const c0 = cm[1].toLowerCase(), c = c0 === 'seabattle' ? 'sea' : c0, id = m.chat.id, from = m.from && m.from.id;
@@ -575,6 +807,10 @@ async function onUpdate(u) {
     return;
   }
   if (c == 'start' || c == 'menu' || c == 'play') { if (from) CL.markPM('tg' + from, true, { name: String(m.from.first_name || 'Игрок').slice(0, 24) }).catch(() => {}); return sendMenu(id, m.from); }
+  if (c == 'admin') {   // всё управление кнопками; посторонним бот не отвечает
+    if (isOwnerId(from)) return admShow(id, from, ['h']);
+    return ADMINS.length ? null : msg(id, `Меню управления видно только владельцу. Добавьте на Render переменную <code>ADMIN_ID</code> со значением <code>${from}</code> (это ваш номер в Telegram) и перезапустите сервер.`);
+  }
   if (c == 'durak') return msg(id, CARD_D, KB_D);
   if (c == 'chess') return msg(id, CARD_C, KB_C);
   if (c == 'mafia') return msg(id, CARD_M, KB_M);
@@ -590,42 +826,27 @@ async function onUpdate(u) {
   if (c == 'paysupport') {   // обязательная для оплаты звёздами команда поддержки
     const t = m.text.replace(/^\/\S+\s*/, '').trim().slice(0, 1500);
     if (!t) return msg(id, '💬 <b>Поддержка оплат</b>\nОпишите проблему одним сообщением после команды, например:\n<code>/paysupport оплатил комнату, а звезда не появилась</code>\nМы ответим здесь, в этом чате. Если оплата не прошла по нашей вине, вернём звёзды.');
-    for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>` });
+    for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>`, reply_markup: { inline_keyboard: [...kbSup(from).inline_keyboard, [admB('⭐ Оплаты игрока', 'adn:pu:' + from)]] } });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
   if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца остаются навсегда. При возврате звёзд за VIP рамка текущего месяца снимается, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
-    const r = await tgJ('sendMessage', { chat_id: mm[1], text: '💬 Ответ поддержки Kwazar Games:\n' + mm[2].slice(0, 3000) + '\n\nЕсли нужно, ответьте через кнопку «💬 Поддержка» в игре: после ответа ждать сутки не нужно.' });
-    if (r.ok) await CL.supReset('tg' + mm[1]);   // после ответа игрок может написать сразу
-    return msg(id, r.ok ? 'Отправлено' : 'Не доставлено: ' + escH(r.description || ''));
+    return msg(id, await admSay(mm[1], mm[2], true));
   }
   if (c == 'clubrules') return msg(id, CLUB_RULES);
   if ((c == 'ban' || c == 'unban') && ADMINS.includes(String(from))) {   // /ban номер [срок] причина · /unban номер
     const mm = /^\/\S+\s+(?:tg)?(\d{3,15})(?:\s+(\d{1,4})\s*([мmчhдd])(?=\s|$))?(?:\s+([\s\S]{1,200}))?$/i.exec(m.text.trim());
     if (!mm) return msg(id, c == 'ban' ? 'Напишите: <code>/ban номер срок причина</code>\nНапример <code>/ban 123456789 7д оскорбления в чате</code>\nСрок: <code>30м</code>, <code>12ч</code>, <code>7д</code>. Без срока — навсегда: <code>/ban 123456789 нацизм</code>\nНомер есть в жалобе' : 'Напишите: <code>/unban номер</code>');
-    if (ADMINS.includes(mm[1])) return msg(id, 'Себя заблокировать нельзя');
-    const ms = mm[2] ? Math.min(3650 * 864e5, +mm[2] * BAN_DUR[mm[3].toLowerCase()]) : 0, why = mm[4] || '';
+    const ms = mm[2] ? Math.min(3650 * 864e5, +mm[2] * BAN_DUR[mm[3].toLowerCase()]) : 0;
     if (mm[2] && !ms) return msg(id, 'Срок должен быть больше нуля');
-    const uid = 'tg' + mm[1], r = c == 'ban' ? await CL.ban(uid, why, ms) : await CL.unban(uid);
-    if (r.err) return msg(id, escH(r.err));
-    if (c == 'ban') {   // выгоняем из всех столов прямо сейчас
-      const bm = banMsg({ ban: { until: r.until } });
-      for (const R of Object.values(rooms)) for (const p of R.players) if (p.uid === uid && p.ws && p.ws.readyState === 1) { const w = p.ws; err(w, bm); setTimeout(() => { try { w.close(); } catch {} }, 300); }
-      tgJ('sendMessage', { chat_id: mm[1], text: '⛔ Ваш аккаунт в Kwazar Games заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ' за нарушение правил клуба' + (why ? ': ' + why.slice(0, 200) : '') + '.\nПравила: /clubrules\nЕсли это ошибка, напишите через кнопку «💬 Поддержка» в игре.' }).catch(() => {});
-    } else tgJ('sendMessage', { chat_id: mm[1], text: '✅ Ваш аккаунт в Kwazar Games разблокирован. Пожалуйста, соблюдайте правила клуба: /clubrules' }).catch(() => {});
-    console.log('admin', c, from, '→', mm[1]);
-    return msg(id, (c == 'ban' ? '⛔ Заблокирован ' + (r.until ? 'до ' + banTill(r.until) : 'навсегда') + ': ' : '✅ Разблокирован: ') + escH(r.name || mm[1]));
+    return msg(id, c == 'ban' ? await admBan(mm[1], ms, mm[4], from) : await admUnban(mm[1], from));
   }
   if (c == 'id') return msg(id, `Ваш номер в Telegram: <code>${from}</code>\nЕго можно переслать владельцу клуба, если он просит.`);
   if (c == 'chips' && ADMINS.includes(String(from))) {   // выдать или забрать фишки: /chips номер количество
     const mm = /^\/\S+\s+(?:tg)?(\d{3,15})\s+([+-]?\d{1,7})\s*$/i.exec(m.text);
     if (!mm || !+mm[2]) return msg(id, 'Напишите: <code>/chips номер количество</code>\nНапример <code>/chips 392781624 5000</code> — начислить, <code>/chips 392781624 -500</code> — забрать.\nНомер игрок узнает командой /id');
-    const r = await CL.giveChips('tg' + mm[1], +mm[2]);
-    if (r.err) return msg(id, escH(r.err));
-    console.log('admin chips:', from, '→', mm[1], r.d);
-    if (r.d > 0) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `🎁 Клуб начислил вам <b>${r.d} фишек</b>. Теперь у вас ${r.chips} 🪙` }).catch(() => {});
-    return msg(id, `${r.d >= 0 ? 'Начислено' : 'Списано'} ${Math.abs(r.d)} 🪙 игроку ${escH(r.name || mm[1])}. Баланс: <b>${r.chips}</b> 🪙`);
+    return msg(id, await admChips(mm[1], +mm[2], from));
   }
   if (c == 'find' && ADMINS.includes(String(from))) {   // найти игрока по имени: /find имя
     const q = m.text.replace(/^\/\S+\s*/, '').trim().slice(0, 40);
@@ -640,26 +861,11 @@ async function onUpdate(u) {
   if (c == 'vip' && ADMINS.includes(String(from))) {   // выдать или снять VIP: /vip номер дни
     const mm = /^\/\S+\s+(?:tg)?(\d{3,15})\s+(\d{1,4})\s*$/i.exec(m.text);
     if (!mm || +mm[2] > 3650) return msg(id, 'Напишите: <code>/vip номер дни</code>\nНапример <code>/vip 392781624 30</code> — выдать VIP на 30 дней (если VIP уже есть, дни прибавятся), <code>/vip 392781624 0</code> — снять VIP.\nНомер игрока: <code>/find имя</code>, или он сам узнает его командой /id');
-    const r = await CL.vipGive('tg' + mm[1], +mm[2]);
-    if (r.err) return msg(id, escH(r.err));
-    await UR.setVip('tg' + mm[1], r.until);
-    console.log('admin vip:', from, '→', mm[1], mm[2]);
-    const dt = r.until ? new Date(r.until).toLocaleDateString('ru', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }) : '';
-    if (r.until) tgJ('sendMessage', { chat_id: mm[1], parse_mode: 'HTML', text: `👑 Клуб подарил вам <b>VIP</b> до ${dt} Откройте игру, всё уже работает.` }).catch(() => {});
-    return msg(id, r.until ? `👑 Игроку ${escH(r.name || mm[1])} выдан VIP до <b>${dt}</b>` : `VIP у игрока ${escH(r.name || mm[1])} снят`);
+    return msg(id, await admVip(mm[1], +mm[2], from));
   }
   if (c == 'refund' && ADMINS.includes(String(from))) {   // вернуть звёзды по коду платежа
     const ch = m.text.replace(/^\/\S+\s*/, '').trim(); if (!ch) return msg(id, 'Напишите: /refund код_платежа (он приходит вам в уведомлении об оплате)');
-    const p = await db.dget('payments', ch); if (!p) return msg(id, 'Платёж не найден');
-    if (p.refunded) return msg(id, 'Этот платёж уже возвращён');
-    const r = await tgJ('refundStarPayment', { user_id: +String(p.uid).replace(/^tg/, ''), telegram_payment_charge_id: ch });
-    if (!r.ok) return msg(id, 'Telegram не вернул: ' + escH(r.description || ''));
-    if (p.kind === 'cu') { p.refunded = true; await db.dset('payments', ch, p); await CL.cuRefund(p.uid, p.ck); return msg(id, `Возвращено ${p.amount} ⭐. С предмета «${CL.CU[p.ck] ? CL.CU[p.ck].n : p.ck}» сняты ${CL.CU_DAYS} дней.`); }
-    if (p.kind === 'vip') { p.refunded = true; await db.dset('payments', ch, p); const left = await CL.vipRefund(p.uid); await UR.setVip(p.uid, left); return msg(id, `Возвращено ${p.amount} ⭐. С VIP сняты ${CL.VIP_DAYS} дней${left ? ', осталось до ' + new Date(left).toLocaleDateString('ru', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }) : ', VIP выключен'}.`); }
-    if (p.kind === 'vipg') { p.refunded = true; await db.dset('payments', ch, p); const left = await CL.vipRefund(p.to); await UR.setVip(p.to, left); return msg(id, `Возвращено ${p.amount} ⭐. У получателя подарка сняты ${CL.VIP_DAYS} дней VIP.`); }
-    if (p.kind === 'cb') { p.refunded = true; await db.dset('payments', ch, p); await CL.cbRefund(p.uid); return msg(id, `Возвращено ${p.amount} ⭐. Со своей рубашки сняты ${CL.CB_DAYS} дней.`); }
-    await UR.refunded(ch);
-    return msg(id, `Возвращено ${p.amount} ⭐. С комнаты сняты ${UR.PAID_DAYS} дней.`);
+    return msg(id, await admRefund(ch));
   }
   if (c == 'rooms' || c == 'delroom') {   // свои комнаты игроков: список и удаление (только владелец клуба)
     if (!ADMINS.includes(String(from))) return msg(id, 'Эта команда только для владельца клуба.');
@@ -671,6 +877,7 @@ async function onUpdate(u) {
     }
     if (!q) return msg(id, 'Напишите: /delroom код или название комнаты');
     const r = UR.find(q); if (!r) return msg(id, 'Комната не найдена');
+    if (UR.starAt(r) > Date.now()) return admShow(id, from, ['rd', r.code]);   // комнату со звездой удаляем только после подтверждения
     await UR.remove(r.code, '', true);
     return msg(id, `Комната «${escH(r.name)}» для ${GN[r.game]} удалена`);
   }
@@ -703,7 +910,7 @@ async function support(me, b) {
   const cs = await CL.cached(me.uid) || await CL.get(me.uid).catch(() => null);
   const rec = ((cs && cs.recent) || []).slice(0, 6).map(x => `${escH(x.n || '?')} (<code>${String(x.u || '').replace(/^tg/, '')}</code>)${GNAME[x.g] ? ' · ' + GNAME[x.g] : ''}`).join('\n');
   let ok = false;
-  for (const a of ADMINS) { const r = await tgJ('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `🆘 <b>Поддержка</b> от ${escH(me.name)} (${who})${g ? ' · ' + g : ''}:\n${escH(t)}${rec ? `\n\n👥 Недавние соперники:\n${rec}` : ''}${me.tgId ? `\n\nОтветить: <code>/reply ${me.tgId} текст</code>\nЗаблокировать: <code>/ban номер причина</code>` : ''}` }); if (r && r.ok) ok = true; }
+  for (const a of ADMINS) { const r = await tgJ('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `🆘 <b>Поддержка</b> от ${escH(me.name)} (${who})${g ? ' · ' + g : ''}:\n${escH(t)}${rec ? `\n\n👥 Недавние соперники:\n${rec}` : ''}${me.tgId ? `\n\nОтветить: <code>/reply ${me.tgId} текст</code>\nЗаблокировать: <code>/ban номер причина</code>` : ''}`, reply_markup: me.tgId ? kbSup(me.tgId) : undefined }); if (r && r.ok) ok = true; }
   if (!ok) return { err: 'Не получилось отправить, попробуйте позже' };
   await CL.supMark(me.uid);
   console.log('support from', me.uid, t.length, 'chars');
@@ -3064,14 +3271,13 @@ async function onMessage(ws, raw) {
       if ((rp.to[o.uid || o.name] || 0) > now2 - 6e5) return done(false, 'Вы уже пожаловались на этого игрока. Мы разберёмся');
       if (rp.at.length >= 5) return done(false, 'Слишком много жалоб за час. Если нужно, напишите в «💬 Поддержку»');
       rp.at.push(now2); rp.to[o.uid || o.name] = now2;
-      const WHY = ['Оскорбления', 'Нацизм или рознь', 'Спам или реклама', 'Мошенничество', 'Нечестная игра', 'Другое'];
-      const why = WHY[m.w | 0] || 'Другое', note = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
+      const why = REP_WHY[m.w | 0] || 'Другое', note = String(m.text || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300);
       const idOf = p => p.uid && /^tg\d+$/.test(p.uid) ? p.uid.slice(2) : '';
       const oid = idOf(o), mid = idOf(me);
       const said = (R.log || []).filter(e => e && byWhom(e, o) && e.text).slice(-6).map(e => '• ' + escH(String(e.text).slice(0, 120))).join('\n');
       const txt = `🚩 <b>Жалоба на игрока</b> · ${GNAME[R.game] || R.game}${R.quick ? ' · быстрая игра' : ''}\n\nНа кого: ${escH(o.name)}${oid ? ` (<code>${oid}</code>)` : ' (гость без Telegram)'}\nОт кого: ${escH(me.name)}${mid ? ` (<code>${mid}</code>)` : ''}\nПричина: <b>${why}</b>${note ? '\nКомментарий: ' + escH(note) : ''}\n\n💬 Последние сообщения ${escH(o.name)}:\n${said || '— нет —'}${oid ? `\n\nЗаблокировать: <code>/ban ${oid} 7д ${why.toLowerCase()}</code>` : ''}`;
       let ok = false;
-      for (const ad of ADMINS) { const r = await tgJ('sendMessage', { chat_id: ad, parse_mode: 'HTML', text: txt }).catch(() => null); if (r && r.ok) ok = true; }
+      for (const ad of ADMINS) { const r = await tgJ('sendMessage', { chat_id: ad, parse_mode: 'HTML', text: txt, reply_markup: oid ? { inline_keyboard: [[admB('⛔ Заблокировать', 'adn:bn:' + oid), admB('👤 ' + o.name, 'adn:u:' + oid)]] } : undefined }).catch(() => null); if (r && r.ok) ok = true; }
       console.log('report', mid || me.name, '→', oid || o.name, why);
       return done(ok, ok ? 'Жалоба отправлена. Спасибо, мы разберёмся' : 'Не получилось отправить, попробуйте позже');
     }
@@ -3199,7 +3405,9 @@ srv.listen(process.env.PORT || 3000, () => {
       if (!r.result.supports_inline_queries) console.log('Подсказка: включите инлайн-режим в @BotFather (/setinline), тогда друзей можно звать через @' + BOT + ' в любом чате');
     });
     tg('setMyCommands', { scope: { type: 'all_group_chats' }, commands: [{ command: 'play', description: 'Выбрать игру для чата' }, { command: 'durak', description: 'Стол для дурака' }, { command: 'chess', description: 'Партия в шахматы' }, { command: 'mafia', description: 'Город для мафии' }, { command: 'billiards', description: 'Стол для бильярда' }, { command: 'bowling', description: 'Дорожка для боулинга' }, { command: 'eye', description: 'Стол для «Зоркого глаза»' }, { command: 'rainbow', description: 'Стол для «Радуги»' }, { command: 'checkers', description: 'Доска для шашек' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Доска для нард' }, { command: 'croc', description: 'Крокодил: рисуем и угадываем' }, { command: 'top', description: 'Рейтинг чата за неделю' }] });
-    tg('setMyCommands', { commands: [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'checkers', description: 'Шашки' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Нарды' }, { command: 'croc', description: 'Крокодил' }, { command: 'rules', description: 'Правила игр' }, { command: 'paysupport', description: 'Поддержка оплат' }, { command: 'clubrules', description: 'Правила клуба' }, { command: 'terms', description: 'Условия покупок' }] });
+    const CMDS = [{ command: 'start', description: 'Меню игр' }, { command: 'durak', description: 'Подкидной дурак' }, { command: 'chess', description: 'Шахматы' }, { command: 'mafia', description: 'Мафия' }, { command: 'billiards', description: 'Бильярд' }, { command: 'bowling', description: 'Боулинг' }, { command: 'eye', description: 'Зоркий глаз: найди пару' }, { command: 'rainbow', description: 'Радуга: карты на сброс' }, { command: 'checkers', description: 'Шашки' }, { command: 'seabattle', description: 'Морской бой' }, { command: 'nardy', description: 'Нарды' }, { command: 'croc', description: 'Крокодил' }, { command: 'rules', description: 'Правила игр' }, { command: 'paysupport', description: 'Поддержка оплат' }, { command: 'clubrules', description: 'Правила клуба' }, { command: 'terms', description: 'Условия покупок' }];
+    tg('setMyCommands', { commands: CMDS });
+    for (const a of ADMINS) tg('setMyCommands', { scope: { type: 'chat', chat_id: a }, commands: [{ command: 'admin', description: '🛠 Управление клубом' }, ...CMDS] });   // эту строку видит только владелец
     tg('setMyDescription', { description: `✨ Kwazar Games — игры в телеге с друзьями
 
 Подкидной дурак, шахматы, шашки, нарды, морской бой, мафия, «Крокодил», бильярд, боулинг, «Зоркий глаз» и «Радуга». Играйте с друзьями или с ботами прямо в Telegram: быстрый подбор соперника, задача дня, лиги недели, турнир выходных, медали и рейтинг в каждой игре.
