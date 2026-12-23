@@ -1,4 +1,4 @@
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const db = require('./db');
 const CL = require('./club.js');   // общий профиль клуба: фишки, задания, неделя, коллекция, приглашения
@@ -1127,8 +1127,53 @@ async function cardApi(b) {
   if (!r.ok) console.error('share:', r.description);
   return { id: r.ok ? r.result.id : null, url, err: r.ok ? null : r.description };
 }
+// ---------- страница игры ----------
+// index.html лежит одним файлом, а игрокам уходит по частям: маленькая страница, стили и код отдельно.
+// В адресе частей стоит отпечаток содержимого (/a/1a2b3c.js), поэтому телефон хранит их у себя и при переходах между играми
+// заново не скачивает. Загрузили новый index.html: отпечаток другой, и новая версия приходит сама.
+let PG = null;
+const hashOf = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 12);
+function asset(text, type) {   // сжатые копии готовим один раз, до их готовности отдаём как есть
+  const raw = Buffer.from(text), a = { raw, type, h: hashOf(raw), br: null, gz: null };
+  zlib.brotliCompress(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: raw.length } }, (e, b) => { if (!e) a.br = b; });
+  zlib.gzip(raw, { level: 9 }, (e, b) => { if (!e) a.gz = b; });
+  return a;
+}
+// если код не скачался (пропала связь), пробуем ещё два раза, потом предлагаем обновить самим
+const GUARD = "<script>(function(){var ok=false;try{ok=!!bootEnd&&!window.__ce}catch(e){}var n=0;try{n=+sessionStorage.getItem('rl')||0;if(ok)sessionStorage.removeItem('rl');else sessionStorage.setItem('rl',n+1)}catch(e){n=9}if(ok)return;if(n<2)return void setTimeout(function(){location.reload()},1200);try{sessionStorage.removeItem('rl')}catch(e){}var b=document.createElement('button');b.textContent='Нет связи. Нажмите, чтобы обновить';b.style.cssText='position:fixed;left:50%;bottom:16%;transform:translateX(-50%);z-index:999;padding:14px 20px;border:0;border-radius:14px;background:#ffd84d;color:#241a05;font:700 15px system-ui,sans-serif';b.onclick=function(){location.reload()};document.body.appendChild(b)})()</script>";
+function page() {
+  const f = path.join(__dirname, 'index.html'), fb = path.join(__dirname, 'bowling.js'), t = fs.statSync(f).mtimeMs + ':' + fs.statSync(fb).mtimeMs;
+  if (PG && PG.t === t) return PG;
+  let html = fs.readFileSync(f, 'utf8'); const parts = {};
+  const S = '<style>', SE = '</style>', J = '<script>', JE = '</script>', BOOT = '<script src="https://telegram.org/js/telegram-web-app.js"></script>', BW = '<script src="/bowling.js"></script>';
+  const s0 = html.indexOf(S), s1 = html.indexOf(SE, s0), j0 = html.lastIndexOf(J), j1 = html.lastIndexOf(JE);
+  if (s0 > 0 && s1 > s0 && j0 > s1 && j1 > j0 && html.indexOf(BOOT) > s1 && html.indexOf(BOOT) < j0 && html.includes(BW)) {   // разметка знакомая: делим
+    const css = html.slice(s0 + S.length, s1), js = html.slice(j0 + J.length, j1);
+    const C = asset(css, 'text/css;charset=utf-8'), K = asset(js, 'application/javascript;charset=utf-8'), B = asset(fs.readFileSync(fb), 'application/javascript;charset=utf-8');
+    Object.assign(parts, { css: C, js: K, bw: B });
+    const first = css.split('\n').filter(l => /#boot|\.qz|@keyframes (btin|btbar|nin)\b/.test(l) && !/^@media/.test(l)).join('\n');   // стили заставки сразу в странице: она видна, пока грузится остальное
+    html = html.slice(0, s0) + '<style>body{margin:0;background:#07060f}\n' + first + SE + html.slice(s1 + SE.length, j0) + '<script src="/a/' + K.h + '.js"></script>' + GUARD + html.slice(j1 + JE.length);
+    html = html.replace(BOOT, () => '<link rel="stylesheet" href="/a/' + C.h + '.css" onerror="window.__ce=1">' + BOOT).replace(BW, () => '<script src="/a/' + B.h + '.bw.js"></script>');
+  } else console.error('index.html: разметка изменилась, отдаём страницу целиком');
+  return PG = { t, html: asset(html, 'text/html;charset=utf-8'), parts };
+}
+function sendAsset(q, r, a, cache) {
+  const h = { 'content-type': a.type, 'cache-control': cache, vary: 'Accept-Encoding' };
+  if (cache === 'no-cache') {   // страницу телефон каждый раз сверяет: не изменилась — ответ пустой
+    h.etag = 'W/"' + a.h + '"';
+    if (String(q.headers['if-none-match'] || '').includes(a.h)) { r.writeHead(304, h); return r.end(); }
+  }
+  const ae = String(q.headers['accept-encoding'] || ''), enc = a.br && /\bbr\b/.test(ae) ? 'br' : a.gz && /\bgzip\b/.test(ae) ? 'gzip' : '';
+  const body = enc === 'br' ? a.br : enc ? a.gz : a.raw; if (enc) h['content-encoding'] = enc; h['content-length'] = body.length;
+  r.writeHead(200, h); r.end(q.method === 'HEAD' ? undefined : body);
+}
 const srv = http.createServer((q, r) => {
   const pth = q.url.split('?')[0];
+  if (pth.startsWith('/a/')) {   // части страницы: отпечаток совпал — хранить год, не совпал (идёт обновление) — отдать нынешнюю и не хранить
+    const m = /^\/a\/([0-9a-f]{12})\.(css|js|bw\.js)$/.exec(pth), a = m && page().parts[m[2] === 'bw.js' ? 'bw' : m[2]];
+    if (!a) { r.writeHead(404, { 'cache-control': 'no-store' }); return r.end(); }
+    return sendAsset(q, r, a, a.h === m[1] ? 'public, max-age=31536000, immutable' : 'no-store');
+  }
   if (pth === '/bowling.js') {   // физика и счёт боулинга нужны и браузеру (прицел, табло)
     r.writeHead(200, { 'content-type': 'application/javascript;charset=utf-8', 'cache-control': 'no-cache' });
     return r.end(fs.readFileSync(path.join(__dirname, 'bowling.js')));
@@ -1184,9 +1229,9 @@ const srv = http.createServer((q, r) => {
       .catch(e => console.error('update:', e && e.stack || e));
     return;
   }
-  r.writeHead(200, { 'content-type': 'text/html;charset=utf-8' });
-  r.end(fs.readFileSync(path.join(__dirname, 'index.html')));
+  sendAsset(q, r, page().html, 'no-cache');
 });
+page();   // сжатые копии готовим заранее, до первого игрока
 // maxPayload: сообщение больше 64 КБ сервер не принимает (самое большое у игры — штрих «Крокодила», 2–3 КБ)
 const wss = new WebSocketServer({ server: srv, perMessageDeflate: { threshold: 1024 }, maxPayload: 64 * 1024 });
 const rooms = {};
