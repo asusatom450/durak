@@ -4313,7 +4313,7 @@ function dlyBanners(){const el=$('#dbn');if(!el)return;let h='';const now=Date.n
 // ---- дуэли на фишки и победная серия ----
 const DLG=['durak','chess','checkers','billiards','sea'];let duN=0,duG='',duF=0,duP=2,duW=[],duIv=0;const duNp=g=>g=='durak'?duP:2;
 // стол собирается: кто уже внёс взнос; хозяин может начать, не дожидаясь всех
-function duTb(m){if(!cur||!cur.duel)return;if(cur.dn!=m.n){cur.dn=m.n;mmUpd()}const e=$('#dut');if(!e)return;const k=m.l.length;if(m.n<3){e.innerHTML='';return}if(k>(e._k||0)&&e._k)hap('medium');e._k=k;
+function duTb(m){if(!cur||!cur.duel)return;if(m.host)cur.to='';if(cur.dn!=m.n){cur.dn=m.n;mmUpd()}const e=$('#dut');if(!e)return;const k=m.l.length;if(m.n<3){e.innerHTML='';return}if(k>(e._k||0)&&e._k)hap('medium');e._k=k;
   e.innerHTML=m.l.map((x,i)=>'<span>'+ni(i?'ok':'crown')+esc(x)+(i==m.you?' (вы)':'')+'</span>').join('')+'<span class="no">ждём ещё '+(m.n-k)+'</span>'+(m.host&&k>=2?'<button class="btn" onclick="this.disabled=true;send({t:\'dlgo\'})">Начать сейчас: банк '+duNum(m.f*k)+'</button>':'')}
 const duWarn=()=>st&&st.duel&&!st.duel.r?' Ваш взнос ('+duNum(st.duel.f)+') достанется '+(st.duel.n>2?'победителю':'сопернику')+'.':'';
 // итог дуэли в окне результата

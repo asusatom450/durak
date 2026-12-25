@@ -1474,6 +1474,8 @@ function drop(R, p) {
   p.left = true; p.off = false; p.fin = done; p.hand = [];
   sys(R, p.name + ' покидает игру');
   if (!R.started || R.over) return;
+  // игра на фишки: взнос ушедшего пропадает сразу, а не в конце партии. Иначе новый вызов вернул бы ему уже разыгранные фишки
+  if (R.duel && !R.duel.r) CL.dlEnd(p.uid, R.duel.id, 'loss').catch(e => console.error('duel left:', p.uid, e.message));
   if (done) {
     if (i != R.att) return;
     if (R.table.length && !open(R)) return endRound(R, false);
@@ -3320,7 +3322,7 @@ async function dlJoin(ws, m) {
   const R0 = Object.values(rooms).find(R => R.duel && R.started && !R.over && R.players.some(p => p.uid === A.uid && !p.left));
   if (R0) return R0.game === g ? reattach(ws, R0, A.uid) : err(ws, 'У вас уже идёт партия на фишки: ' + GNAME[R0.game]);
   for (const e of DQ.filter(e => e.uid === A.uid)) { dqOut(e, true); err(e.ws, 'Игра на фишки открыта в другом окне'); }
-  if (A.cl.dh) { await CL.dlEnd(A.uid, A.cl.dh.id, 'void', true); if (ws.readyState !== 1 || ws.R || ws.q) return; }   // стола уже нет, а взнос остался: возвращаем
+  if (A.cl.dh) { const id = A.cl.dh.id, live = Object.values(rooms).some(R => R.duel && R.duel.id === id && !R.duel.r); await CL.dlEnd(A.uid, id, live ? 'loss' : 'void', !A.cl.dh.q); if (ws.readyState !== 1 || ws.R || ws.q) return; }   // стола уже нет, а взнос остался: возвращаем
   let host = null;
   if (to) {   // садится к чужому вызову: сумму берём из вызова, а не из запроса
     host = DQ.find(e => e.id === to && e.h === e.id && e.g === g && dlLive(e)); const L = host ? dlTbl(host.h) : [];
