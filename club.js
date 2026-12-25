@@ -639,9 +639,12 @@ const fresh = (uid, info) => ({
 });
 const C = new Map(), loading = new Map(), dirty = new Set(), active = new Map();
 let flushT = null;
+const BOOT = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);   // этот запуск сервера: по нему видно взносы, оставшиеся от прошлого
 function adopt(raw) {   // документ из базы → профиль в памяти (новые поля получают значения по умолчанию)
   const c = { ...fresh(raw.uid, {}), ...raw }; c.eq = { ...DEF, ...(raw.eq || {}) }; c.own = raw.own || []; c.recent = raw.recent || []; c.ach = raw.ach || {}; c.achd = raw.achd || []; c.show = raw.show || []; c.chats = raw.chats || []; c.fr = raw.fr || []; c.frq = raw.frq || []; c.gs = raw.gs || [];
-  C.set(c.uid, { c, t: Date.now() }); return c;
+  C.set(c.uid, { c, t: Date.now() });
+  if (c.dh && c.dh.b !== BOOT) { c.chips += c.dh.f; delete c.dh; save(c); }   // дуэль оборвалась вместе с сервером: взнос возвращаем
+  return c;
 }
 // info ({ name, photo }) передают при входе игрока: тогда профиль создаётся, если его ещё нет
 async function get(uid, info) {
@@ -692,6 +695,7 @@ function view(c) {
     vfx: c.vfx || 'salute', mnew: c.mnew || '', mf: (monthFrame() || {}).id || '', frz: frzFree(c, d) ? '' : c.frz ? dayAdd(c.frz, FRZ_GAP) : '',
     ssn: ssView(c), sres: c.sres || null, tr: trOn(c), tro: trCan(c) ? (c.trs ? 2 : 1) : 0, trL: trHad(c) ? -1 : Math.max(0, TR_GAMES - (c.tg || 0)), trD: TR_DAYS, ttl: vipOn(c) ? c.ttl || '' : '', ttls: ttlMine(c),
     gnew: c.gnew || [], gf: Object.fromEntries((c.gifts || []).map(g => [g.id, g.n])),
+    wn: wnView(c), dl: dlView(c),
     lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
@@ -882,6 +886,78 @@ async function ev(uid, g, add) {
   if (progress(c, g, add, out)) { save(c); if (out.length) O.push(uid, { ev: 'club', toasts: out, me: view(c) }); }
 }
 // партия закончилась. r: { res: 'win' | 'loss' | 'draw', extra: { score }, rating, ms: сколько шла }, others: люди за столом [{ uid, name }]
+// ---------- победная серия: победы подряд над живыми соперниками ----------
+// Партии с компьютером серию не меняют, ничья тоже. С одним и тем же соперником в день засчитывается не больше WN_SAME побед,
+// каждая награда выдаётся раз в день: иначе двое друзей могли бы набивать фишки по очереди.
+const WN_STEP = [[3, 30], [5, 60], [10, 150]], WN_SAME = 3;
+function wnDay(c) {
+  const w = c.wn = c.wn || { n: 0, b: 0, d: '', o: {}, p: [] }, d = dayOf();
+  if (w.d !== d) { w.d = d; w.o = {}; w.p = []; }
+  return w;
+}
+function wnGame(c, res, peers, real, out) {
+  if (!peers.length || res === 'draw') return;
+  const w = wnDay(c);
+  if (res !== 'win') { if (w.n >= 2) out.push({ t: `⚡ Победная серия прервалась: было ${w.n} подряд` }); w.n = 0; return; }
+  if (!real || peers.every(o => (w.o[o.uid] || 0) >= WN_SAME)) return;
+  for (const o of peers) w.o[o.uid] = (w.o[o.uid] || 0) + 1;
+  w.n++; w.b = Math.max(w.b, w.n);
+  const hit = WN_STEP.find(([n]) => n === w.n), pay = hit && !w.p.includes(hit[0]);
+  if (pay) { w.p.push(hit[0]); c.chips += hit[1]; stat('wnpay'); stat('wnsum', hit[1]); out.push({ t: `⚡ Победная серия: ${w.n} подряд!`, chips: hit[1] }); return; }
+  const nx = WN_STEP.find(([n]) => n > w.n && !w.p.includes(n));
+  if (w.n >= 2) out.push({ t: `⚡ Победная серия: ${w.n} подряд` + (nx ? `. До награды ещё ${nx[0] - w.n}` : '') });
+}
+// ушёл из партии с живыми соперниками: это поражение, серия прерывается
+async function wnLeft(uid) {
+  const c = cached(uid) || await get(uid); if (!c || !c.wn || !c.wn.n) return;
+  const out = []; wnGame(c, 'loss', [{ uid: '' }], true, out); save(c);
+  O.push(uid, { ev: 'club', toasts: out, me: view(c) });
+}
+const wnView = c => { const w = wnDay(c); return { n: w.n, b: w.b, p: w.p, st: WN_STEP, same: WN_SAME }; };
+// ---------- дуэли: двое вносят поровну, победитель забирает всё ----------
+// Взнос списывается, когда соперник найден, и до конца партии лежит в c.dh. Если сервер перезапустился посреди дуэли,
+// при следующей загрузке профиля взнос возвращается (см. adopt).
+const DL_FEE = [20, 50, 100], DL_DAY = +process.env.DL_DAY || 5, DL_PAIR = +process.env.DL_PAIR || 2, DL_GP = process.env.DL_GP != null ? +process.env.DL_GP : 10;
+function dlDay(c) {
+  const x = c.dl = c.dl || { d: '', n: 0, o: {}, w: 0, g: 0 }, d = dayOf();
+  if (x.d !== d) { x.d = d; x.n = 0; x.o = {}; }
+  return x;
+}
+// можно ли сыграть дуэль: '' — да, иначе объяснение для игрока
+function dlCan(c, fee) {
+  const x = dlDay(c);
+  if (!DL_FEE.includes(fee)) return 'Такого взноса нет';
+  const vip = vipOn(c);   // с VIP нет ни ожидания, ни лимитов: нужно только, чтобы фишек хватало на взнос
+  if (!vip && (c.gp || 0) < DL_GP) return `Дуэли откроются после ${DL_GP} партий, а с VIP сразу. У вас ${c.gp || 0}`;
+  if (c.dh) return 'У вас уже идёт дуэль';
+  if (!vip && x.n >= DL_DAY) return `На сегодня дуэли закончились: в день можно сыграть ${DL_DAY}, а с VIP сколько угодно. Новые появятся завтра`;
+  if (c.chips < fee) return `Не хватает фишек: взнос ${fee}, у вас ${c.chips}`;
+  if (!vip && c.chips < fee * 2) return `Для взноса ${fee} нужно хотя бы ${fee * 2} фишек: так вы не останетесь ни с чем`;
+  return '';
+}
+// у каждого свой лимит на одного соперника: у VIP его нет, у игрока без VIP остаётся
+const dlFree = (c, o) => vipOn(c) || (dlDay(c).o[o.uid] || 0) < DL_PAIR;
+const dlPair = (a, b) => a.uid !== b.uid && dlFree(a, b) && dlFree(b, a);
+function dlStart(a, b, fee, id) {   // без ожиданий внутри: взносы списываются у обоих сразу или ни у кого
+  if (dlCan(a, fee) || dlCan(b, fee) || !dlPair(a, b)) return false;
+  for (const [c, o] of [[a, b], [b, a]]) {
+    const x = dlDay(c); x.n++; x.o[o.uid] = (x.o[o.uid] || 0) + 1;
+    c.chips -= fee; c.dh = { b: BOOT, id, f: fee }; save(c);
+    O.push(c.uid, { ev: 'club', toasts: [{ t: `⚔️ Дуэль! Взнос ${fee}, победитель заберёт ${fee * 2}` }], me: view(c) });
+  }
+  stat('duel'); return true;
+}
+// res: win | loss | draw | void (партия не состоялась). keep: попытка этого дня не тратится
+async function dlEnd(uid, id, res, keep) {
+  const c = cached(uid) || await get(uid); if (!c || !c.dh || c.dh.id !== id) return;
+  const f = c.dh.f, x = dlDay(c); delete c.dh;
+  if (res === 'win') c.chips += f * 2; else if (res !== 'loss') c.chips += f;
+  if (res === 'void') { if (keep && x.n > 0) x.n--; } else { x.g++; if (res === 'win') x.w++; }
+  save(c);
+  O.push(uid, { ev: 'club', toasts: res === 'win' ? [{ t: '⚔️ Дуэль выиграна, банк ваш', chips: f * 2 }] : res === 'loss' ? [] : [{ t: '⚔️ Взнос вернулся', chips: f }], me: view(c) });
+}
+const dlView = c => { const x = dlDay(c); return { fee: DL_FEE, un: vipOn(c), k: vipOn(c) ? 1 : 2, left: vipOn(c) ? 99 : Math.max(0, DL_DAY - x.n), day: DL_DAY, pair: DL_PAIR, gp: vipOn(c) ? 0 : DL_GP, my: c.gp || 0, w: x.w, g: x.g, on: !!c.dh }; };
+
 async function game(uid, g, r, others) {
   const c = cached(uid) || await get(uid); if (!c) return;
   roll(c); c.gp++; c.gl = g; stat('pg');   // gl: последняя игра, её предлагает бот по /start
@@ -892,6 +968,7 @@ async function game(uid, g, r, others) {
   if (real) c.tg = (c.tg || 0) + 1;
   const sx = real ? ssAdd(c, SS_PTS[r.res] || SS_PTS.loss, out, true) : 0;
   const win = r.res === 'win', x = r.extra || {};
+  wnGame(c, r.res, (others || []).filter(o => o.uid && o.uid !== uid), real, out);
   achGrow(c, 'games', c.gp, 1, out);
   c.gw = c.gw || {}; if (r.wins != null) c.gw[g] = Math.max(c.gw[g] || 0, r.wins);   // победы по играм из рейтинга: так ступени учитывают и старые победы
   if (win) { achSet(c, 'first_win', 1, 'add', out); achGrow(c, 'wins', Object.values(c.gw).reduce((s, v) => s + v, 0), 1, out); if (TIERS[g]) achGrow(c, g, r.wins, 1, out); }
@@ -1519,6 +1596,7 @@ async function statsText(onl) {
     `🤝 пришли по приглашению ${t.refnew || 0} · 🎲 позвали в комнату ${t.call || 0} · 🛍 покупок ${t.buy || 0}\n` +
     `🧩 задачу дня прошли ${t.daily || 0} (начали ${t.dailytry || 0}) · 🏟 записались на турнир ${t.arreg || 0} · 👥 новых дружб ${t.friend || 0} · 🏅 медалей ${t.ach || 0}\n` +
     `👑 включили пробный VIP ${t.trial || 0} · 🎖 забирали награды сезона ${t.ssclaim || 0}\n` +
+    `⚔️ дуэлей ${t.duel || 0} · ⚡ наград за победную серию ${t.wnpay || 0} (${t.wnsum || 0} 🪙)\n` +
     `⭐ оплат ${t.stars || 0} на ${t.stars_sum || 0} звёзд\n` +
     `\n<b>Вчера</b>: ${line(S[1])}\n${per(S[1])}\n` +
     `\n<b>7 дней</b>: входов ${sum('dau')} (сумма по дням), новых ${sum('new')}, партий ${S.reduce((a, s) => a + games(s), 0)}, оплат ${sum('stars')} на ${sum('stars_sum')} ⭐\n` +
@@ -1579,6 +1657,7 @@ async function init(opts) {
 async function flushAll() { await Promise.all([flush(), chatFlush(), ready && wkDirty ? db.dset('weeks', WK.id, WK).catch(() => {}) : null, ready && arDirty ? db.dset('arena', AR.id, AR).catch(() => {}) : null, ready && dyDirty ? db.dset('daily', DY.day, DY).catch(() => {}) : null, flushStats()]); }
 
 module.exports = {
+  wnLeft, DL_FEE, dlCan, dlPair, dlStart, dlEnd, dlView,
   seasonId, seasonEnd, seasonClaim, seasonSeen, ssTable, ssView, itemName, SEASONS, trialStart, trialSeen, trOn, trCan, fullVip, TR_DAYS, TR_GAMES, setTitle, ttlOf, TITLES, bcList, bcSkip,
   monthFrame, monthSeen, catFor, VFX, vfxOf, setVfx, frzFree,
   gift, giftInfo, giftSeen, vipgInvoice, vipgPre, vipgPaid,

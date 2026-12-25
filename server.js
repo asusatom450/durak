@@ -351,7 +351,7 @@ const CLUB_RULES = `📜 <b>Правила клуба Kwazar Games</b>
 5. Реклама, ссылки, спам и попрошайничество.
 6. Материалы 18+ и всё, что запрещено законом.
 7. Мошенничество, обман игроков, продажа и покупка фишек, вещей и аккаунтов за деньги вне клуба.
-8. Сговор с соперником, использование ошибок игры и сторонних программ для победы.
+8. Сговор с соперником, в том числе в дуэлях на фишки, использование ошибок игры и сторонних программ для победы.
 9. Выдавать себя за администрацию клуба.
 
 <b>Нарушения</b>
@@ -896,7 +896,7 @@ async function onUpdate(u) {
     for (const a of ADMINS) await tg('sendMessage', { chat_id: a, parse_mode: 'HTML', text: `💬 <b>Поддержка оплат</b> от ${escH(m.from.first_name || '')} (<code>${from}</code>):\n${escH(t)}\n\nОтветить: <code>/reply ${from} текст</code>`, reply_markup: { inline_keyboard: [...kbSup(from).inline_keyboard, [admB('⭐ Оплаты игрока', 'adn:pu:' + from)]] } });
     return msg(id, ADMINS.length ? '✅ Передали владельцу клуба. Ответ придёт сюда.' : 'Поддержка пока не настроена, попробуйте позже.');
   }
-  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, дорожка VIP в сезоне, титул под именем, награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Пробный VIP на ${CL.TR_DAYS} дня даётся бесплатно один раз после ${CL.TR_GAMES} партий и сам не продлевается; рамку месяца и дорожку VIP в сезоне он не открывает. Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца и вещи из дорожки VIP остаются навсегда. При возврате звёзд за VIP рамка текущего месяца и награды дорожки VIP этого сезона снимаются, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
+  if (c == 'terms') return msg(id, `📄 <b>Условия покупок в Kwazar Games</b>\n\n⭐ Комната со звездой стоит ${UR.PRICE} звёзд Telegram и действует ${UR.PAID_DAYS} дней с момента оплаты (повторная оплата продлевает срок). \n🎴 Своя рубашка стоит ${CL.CB_PRICE} звёзд и действует ${CL.CB_DAYS} дней (повторная оплата продлевает срок). Надпись и эмблему видят все за столом, поэтому без мата, оскорблений и рекламы. Менять рисунок можно сколько угодно, пока рубашка оплачена.\n💍 Своя рамка стоит ${CL.CU.frame.price} звёзд, 🎱 своё сукно в бильярде — ${CL.CU.cloth.price} звёзд, ♟️ своя доска для шахмат, шашек и нард — ${CL.CU.board.price} звёзд, 🎳 свой шар — ${CL.CU.ball.price}, ⚓ свой флот — ${CL.CU.fleet.price}, 👁 свои карточки — ${CL.CU.tile.price}, 🎯 свой кий в бильярде — ${CL.CU.cue.price} звёзд, каждое на ${CL.CU_DAYS} дней (повторная оплата продлевает срок). Их видят другие игроки, поэтому без мата, оскорблений и рекламы.\n👑 VIP стоит ${CL.VIP_PRICE} звёзд и действует ${CL.VIP_DAYS} дней (повторная оплата продлевает срок): звезда на всех ваших комнатах, свои рубашка, рамка, сукно, доска, шар, флот и карточки, значок VIP, эффект победы, особые реакции, рамка месяца, дорожка VIP в сезоне, титул под именем, дуэли на фишки сразу и без ограничений (без VIP — после 10 партий, до 5 в день), награда дня ×2 и защита серии входов (один пропущенный день не чаще раза в неделю). Пробный VIP на ${CL.TR_DAYS} дня даётся бесплатно один раз после ${CL.TR_GAMES} партий и сам не продлевается; рамку месяца и дорожку VIP в сезоне он не открывает. Когда VIP заканчивается, комнаты теряют звезду, рисунок рубашки сохраняется, а полученные рамки месяца и вещи из дорожки VIP остаются навсегда. При возврате звёзд за VIP рамка текущего месяца и награды дорожки VIP этого сезона снимаются, если других дней VIP не осталось. То, что куплено отдельно, действует свой срок.\n\nЭто цифровая услуга внутри игры, звёзды не обмениваются на деньги.\n\nЕсли комната не получила звезду или была удалена по нашей вине, мы вернём звёзды: напишите /paysupport. Название комнаты должно соблюдать правила: без мата, оскорблений и рекламы, иначе комнату могут удалить без возврата.`);
   if (c == 'reply' && ADMINS.includes(String(from))) {   // ответ владельца на обращение в поддержку
     const mm = /^\/\S+\s+(\d{3,15})\s+([\s\S]+)$/.exec(m.text); if (!mm) return msg(id, 'Напишите: /reply id текст');
     return msg(id, await admSay(mm[1], mm[2], true));
@@ -1023,7 +1023,8 @@ async function clubApi(b) {
     return { me: CL.view(c), daily, cat: CL.catFor(c), week: CL.weekView(me.uid), onl: online().all, ach: CL.achList(c), achp: CL.achPct(), dly: CL.dailyView(me.uid), arena: CL.arenaView(me.uid), ssr: CL.ssTable() };
   }
   let res;
-  if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
+  if (a == 'duel') { await CL.get(me.uid, info); res = { ok: true, wait: await dlWait(me.uid) }; }   // окно дуэли: кто ждёт соперника
+  else if (a == 'buy') res = await CL.buy(me.uid, String(b.id || ''));
   else if (a == 'gift_info') return await CL.giftInfo(me.uid, String(b.to || ''));
   else if (a == 'gift') res = await CL.gift(me.uid, String(b.to || ''), String(b.id || ''));   // подарок другу за фишки
   else if (a == 'gift_seen') res = await CL.giftSeen(me.uid);
@@ -1298,7 +1299,8 @@ function clubEnd(R, list) {
     if (king) sys(R, `👑 Новый король комнаты: ${king.n}`);
     if (best) sys(R, '🔥 Теперь это комната недели: здесь играют больше всех');
     for (const x of list) {
-      const p = x.p; if (!p.prof || p.bot || gone(p)) continue;
+      const p = x.p; if (p.prof && !p.bot && gone(p) && hum.length > 1) CL.wnLeft(p.uid).catch(e => console.error('wnLeft:', e.message));
+      if (!p.prof || p.bot || gone(p)) continue;
       CL.game(p.uid, R.game, { res: x.res, extra: x.extra, rating: p.prof.rating, wins: p.prof.wins, ms: ms || null }, hum).catch(e => console.error('club game:', e.message));
     }
     // эффект победы: если победителей с VIP несколько, показываем одного
@@ -1445,7 +1447,9 @@ function attack(R, i, k) { R.mv++; const c = R.players[i].hand.splice(k, 1)[0]; 
 function defend(R, i, k, oi) { R.mv++; const c = R.players[i].hand.splice(k, 1)[0]; R.table[oi].d = c; fin(R); }
 const take = (R, i) => endRound(R, true);
 
-function drop(R, p) { R.mv++; if (R.game === 'chess') return chDrop(R, p);
+function drop(R, p) {
+  if (!R.players.includes(p)) return;   // таймер обрыва связи от прошлой партии: за этим столом игрока уже нет
+  R.mv++; if (R.game === 'chess') return chDrop(R, p);
   if (R.game === 'mafia') return mfDrop(R, p);
   if (R.game === 'billiards') return blDrop(R, p);
   if (R.game === 'bowling') return bwDrop(R, p);
@@ -1559,7 +1563,11 @@ function chElo(R) {
   const mate = R.result && R.result.reason === 'mate' ? Math.ceil(R.ch.history().length / 2) : 0;
   clubEnd(R, [[a, sa], [b, 1 - sa]].map(([p, sc]) => ({ p, res: sc === 1 ? 'win' : sc === 0 ? 'loss' : 'draw', extra: mate ? { mate } : {} })));
 }
-function chEnd(R, res) { if (R.over) return; R.over = true; R.result = res; R.draw = null; chElo(R); }
+function chEnd(R, res) {
+  if (R.over) return; R.over = true; R.result = res; R.draw = null;
+  if (R.duel) dlDone(R, res.winner ? R.col.indexOf(res.winner) : -1, R.ch.history().length < 4);
+  chElo(R);
+}
 function chMove(R, i, m) {
   const c = R.col[i]; if (R.ch.turn() !== c) return;
   const promo = ['q', 'r', 'b', 'n'].includes(m.promo) ? m.promo : undefined;
@@ -1896,6 +1904,7 @@ function blStart(R) {
 function blEnd(R) {
   const bl = R.bl; R.over = true; bl.over = true; R.rres = null;
   if (R.daily) { R.rres = []; return dailyDone(R, bl.daily.pots * 100 + bl.daily.left, { pots: bl.daily.pots, shots: bl.shots }); }
+  if (R.duel) dlDone(R, bl.winner, bl.shots < 2);
   // Бильярд: обычное Эло, партия с компьютером тоже идёт в зачёт
   const [a, b] = R.players, ra = rOf(a, 'billiards'), rb = rOf(b, 'billiards');
   R.rres = [];
@@ -2521,6 +2530,7 @@ function presence(uid) {
     if (p) return { g: R.game, room: R.code, lobby: !R.started || R.over, free: (!R.started || R.over) && !R.daily && R.players.length < roomMax(R), daily: !!R.daily, watch: R.started && !R.over && !R.daily };
   }
   for (const [g, Q] of Object.entries(MMQ)) if (Q.some(e => e.uid === uid && e.ws.readyState === 1)) return { g, q: 1 };
+  const D = DQ.find(e => e.uid === uid && e.ws.readyState === 1); if (D) return { g: D.g, q: 1 };
   return null;
 }
 
@@ -2560,6 +2570,7 @@ const CK_RS = { all: 'все шашки соперника сбиты', blocked:
 function ckEnd(R, winCol, reason) {
   const ck = R.ck; if (ck.over) return;
   ck.over = true; R.over = true; ck.winner = winCol; ck.reason = reason; R.rres = [];
+  if (R.duel) dlDone(R, winCol ? R.col.indexOf(winCol) : -1, ck.seq < 4);
   const [a, b] = R.players, sa = !winCol ? .5 : (R.col[0] === winCol ? 1 : 0), res = sc => (sc === 1 ? 'win' : sc === 0 ? 'loss' : 'draw');
   if (ck.seq >= 4) {   // очень короткие партии рейтинг не меняют
     const ra = rOf(a, 'checkers'), rb = rOf(b, 'checkers');
@@ -2646,6 +2657,7 @@ const SB_RS = { fleet: 'весь флот потоплен', resign: 'сопер
 function sbEnd(R, w, reason) {
   const sb = R.sb; if (sb.over) return;
   sb.over = true; R.over = true; sb.winner = w; sb.reason = reason; sb.phase = 'over'; R.rres = [];
+  if (R.duel) dlDone(R, w, sb.count[0] + sb.count[1] < 6);
   const [a, b] = R.players, ra = rOf(a, 'sea'), rb = rOf(b, 'sea');
   if (sb.count[0] + sb.count[1] >= 6) {
     [[a, 0, ra, rb], [b, 1, rb, ra]].forEach(([p, i, r1, r2]) => { if (!p.prof || p.bot) return; const sc = w === i ? 1 : 0; R.rres.push({ i, ...rate(p.prof, RT.duel(p.prof.games, r1, r2, sc), sc ? 'win' : 'loss') }); });
@@ -3055,6 +3067,7 @@ function botStep(R) {
 function stateFor(R, i) {
   const st = stateFor0(R, i);
   st.sn = (R.spec || []).length;
+  if (R.duel) st.duel = { f: R.duel.f, r: R.duel.r || null };
   if (R.daily) st.daily = { type: R.daily.type, res: R.dres || null };
   if (R.over && !R.daily) { st.ag = R.players.map((p, j) => (p.ag ? j : -1)).filter(j => j >= 0); st.agIn = R.agAt ? Math.max(0, R.agAt - Date.now()) : 0; }
   return st;
@@ -3108,7 +3121,7 @@ const err = (ws, m) => ws.send(JSON.stringify({ err: m }));
 
 // После конца партии комната возвращается в лобби, чтобы мог зайти новый игрок
 function toLobby(R) {
-  R.started = false; R.over = false; R.mf = null; R.rres = null; R.result = null; R.mv++;
+  R.started = false; R.over = false; R.mf = null; R.rres = null; R.result = null; R.duel = null; R.mv++;
   R.players = R.players.filter(p => p.bot || p.ws);   // кто на связи, остаётся, даже если выходил из прошлой партии
   R.players.forEach(p => { p.off = false; p.left = false; p.fin = false; p.auto = false; p.ag = false; clearTimeout(p.tm); p.lc = 0; }); clearTimeout(R.agTm); R.agAt = 0;
 }
@@ -3149,7 +3162,7 @@ const MM_BOT = +process.env.MM_BOT_MS || 20000;
 const MM = { durak: { max: 4, fill: 3 }, chess: { max: 2, fill: 2 }, billiards: { max: 2, fill: 2 }, bowling: { max: 4, fill: 2 }, mafia: { max: 12, fill: 7 }, eye: { max: 6, fill: 3 }, rainbow: { max: 4, fill: 4 }, checkers: { max: 2, fill: 2 }, sea: { max: 2, fill: 2 }, nardy: { max: 2, fill: 2 }, croc: { max: 6, fill: 3 } };
 const MM_PICK = ['durak', 'bowling', 'eye', 'rainbow', 'croc'];   // игры, где можно выбрать, сколько игроков за столом
 const MMQ = { durak: [], chess: [], mafia: [], billiards: [], bowling: [], eye: [], rainbow: [], checkers: [], sea: [], nardy: [], croc: [] };
-function mmLeave(ws) { const Q = MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => e.ws === ws); if (k >= 0) Q.splice(k, 1); } ws.q = null; }
+function mmLeave(ws) { const Q = ws.q === 'duel' ? DQ : MMQ[ws.q]; if (Q) { const k = Q.findIndex(e => e.ws === ws); if (k >= 0) Q.splice(k, 1); } ws.q = null; }
 // игрок уже за этим столом (приложение закрыли и открыли снова): подключаем новое соединение к его месту
 function reattach(ws, R, uid) {
   const p = R.players.find(q => q.uid === uid && !q.bot);
@@ -3174,7 +3187,9 @@ function agStart(R) {
   }
   R.players = R.players.filter(p => p.bot || p.ws);
   R.players.forEach(p => { if (!p.bot) { p.left = false; p.fin = false; } p.ag = false; });
-  AGAIN[R.game](R); send(R);
+  const du = R.duel; R.duel = null; AGAIN[R.game](R);
+  if (du && R.started) sys(R, '⚔️ Реванш: обычная партия, без взноса');
+  send(R);
 }
 function agCheck(R) {
   if (!R.over || R.daily) return;
@@ -3251,7 +3266,76 @@ function mmLaunch(g, grp, size) {
   for (const e of grp) e.ws.send(JSON.stringify({ ev: 'matched', room: code }));
   send(R);
 }
-setInterval(() => { try { mmTick(); } catch (e) { console.error('mm:', e && e.stack || e); } }, 1000);
+setInterval(() => { try { mmTick(); } catch (e) { console.error('mm:', e && e.stack || e); } try { dlTick(); } catch (e) { console.error('duel:', e && e.stack || e); } }, 1000);
+// ---------- дуэли на фишки ----------
+// Только игры один на один, где решает умение. Соперника подбирает клуб, ботов нет, позвать знакомого нельзя.
+// Правила взносов и ограничений — в club.js (dlCan, dlPair); здесь очередь, стол и итог.
+const DL_G = ['chess', 'checkers', 'billiards', 'sea'], DL_WAIT = +process.env.DL_WAIT_MS || 180000, DL_GAP = 400;   // DL_GAP: наибольшая разница в рейтинге
+const DQ = [];
+async function dlJoin(ws, m) {
+  if (ws.S) specLeave(ws);
+  if (ws.R || ws.q) return;
+  const g = gameOf(m), f = +m.f; let A;
+  if (!DL_G.includes(g)) return err(ws, 'В этой игре дуэлей нет');
+  try { A = await auth(m, g); A.cl = A.prof ? await CL.get(A.uid, { name: A.prof.name, photo: A.prof.photo }) : null; }
+  catch (e) { console.error('auth:', e.message); return err(ws, 'Не удалось войти, попробуйте ещё раз'); }
+  if (!A.cl) return err(ws, 'Дуэли доступны, когда игра открыта в Telegram');
+  if (CL.isBanned(A.cl)) return err(ws, banMsg(A.cl));
+  if (ws.readyState !== 1 || ws.R || ws.q) return;
+  const R0 = Object.values(rooms).find(R => R.duel && R.started && !R.over && R.players.some(p => p.uid === A.uid && !p.left));
+  if (R0) return R0.game === g ? reattach(ws, R0, A.uid) : err(ws, 'У вас уже идёт дуэль: ' + GNAME[R0.game]);
+  if (A.cl.dh) await CL.dlEnd(A.uid, A.cl.dh.id, 'void', true);   // стола уже нет, а взнос остался: возвращаем
+  if (ws.readyState !== 1 || ws.R || ws.q) return;
+  const no = CL.dlCan(A.cl, f); if (no) return err(ws, no);
+  for (const e of DQ.filter(e => e.uid === A.uid)) { mmLeave(e.ws); err(e.ws, 'Поиск продолжается в другом окне'); }
+  ws.q = 'duel'; ws.quid = A.uid; CL.touch(A.uid);
+  DQ.push({ ws, A, uid: A.uid, g, f, name: String(m.name || 'Игрок').slice(0, 12), r: A.prof.rating, t: Date.now() });
+  dlTick();
+}
+const dlMatch = (a, b) => { const x = CL.cached(a.uid), y = CL.cached(b.uid); return a.g === b.g && a.f === b.f && Math.abs(a.r - b.r) <= DL_GAP && !!x && !!y && CL.dlPair(x, y); };
+function dlTick() {
+  const now = Date.now();
+  for (const e of [...DQ]) {
+    if (!DQ.includes(e)) continue;
+    if (e.ws.readyState !== 1 || e.ws.R || e.ws.q !== 'duel') { DQ.splice(DQ.indexOf(e), 1); continue; }
+    if (now - e.t >= DL_WAIT) { mmLeave(e.ws); e.ws.send('{"ev":"dlnone"}'); continue; }
+    if (!CL.cached(e.uid)) { CL.get(e.uid).catch(() => {}); continue; }
+    const no = CL.dlCan(CL.cached(e.uid), e.f); if (no) { mmLeave(e.ws); err(e.ws, no); continue; }
+    const o = DQ.filter(x => x !== e && x.ws.readyState === 1 && !x.ws.R && x.ws.q === 'duel' && dlMatch(e, x) && !CL.dlCan(CL.cached(x.uid), x.f)).sort((x, y) => Math.abs(x.r - e.r) - Math.abs(y.r - e.r))[0];
+    if (o) dlLaunch(e, o);
+  }
+}
+function dlLaunch(a, b) {
+  const code = rcode(5), id = code + Date.now().toString(36);
+  mmLeave(a.ws); mmLeave(b.ws);
+  if (!CL.dlStart(CL.cached(a.uid), CL.cached(b.uid), a.f, id)) { for (const e of [a, b]) err(e.ws, 'Не удалось начать дуэль, попробуйте ещё раз'); return; }
+  const R = rooms[code] = { code, players: [], started: false, over: false, table: [], deck: [], loser: -1, log: [], logN: 0, mv: 0, game: a.g, quick: true, duel: { f: a.f, id, u: [a.uid, b.uid], r: null } };
+  try {
+    for (const e of [a, b]) addPlayer(e.ws, e.A, e.name, R);
+    if (a.g === 'chess') chStart(R, 5); else AGAIN[a.g](R);
+    if (!R.started) throw Error('duel did not start');
+    sys(R, `⚔️ Дуэль: взнос ${a.f}, победитель заберёт ${a.f * 2} 🪙`);
+    for (const e of [a, b]) e.ws.send(JSON.stringify({ ev: 'matched', room: code }));
+    send(R);
+  } catch (e) {   // стол не открылся: взносы сразу возвращаются
+    console.error('duel:', e && e.stack || e); dlVoid(R); delete rooms[code];
+    for (const x of [a, b]) { x.ws.R = null; x.ws.p = null; err(x.ws, 'Не удалось начать дуэль, взнос вернулся'); }
+  }
+}
+// итог дуэли: w — номер победителя, -1 ничья; short — партия толком не началась: взносы возвращаются обоим
+function dlDone(R, w, short) {
+  const D = R.duel; if (!D || D.r) return;
+  D.r = D.u.map((_, i) => (short ? 'void' : w < 0 ? 'draw' : i === w ? 'win' : 'loss'));
+  return Promise.all(D.u.map((u, i) => CL.dlEnd(u, D.id, D.r[i], w === i || w < 0).catch(e => console.error('duel end:', u, e.message))));
+}
+const dlVoid = R => dlDone(R, -1, true);
+// кто сейчас ждёт соперника: только те, с кем этот игрок правда может сыграть. Имён не показываем
+async function dlWait(uid) {
+  const c = CL.cached(uid) || await CL.get(uid); if (!c) return [];
+  const L = DQ.filter(e => e.uid !== uid && e.ws.readyState === 1), rt = {};
+  for (const g of new Set(L.map(e => e.g))) { const u = await db.peekRating(uid, g).catch(() => null); rt[g] = u ? u.rating : RT.ELO.start; }
+  return L.filter(e => { const o = CL.cached(e.uid); return o && Math.abs(e.r - rt[e.g]) <= DL_GAP && CL.dlPair(c, o); }).slice(0, 6).map(e => ({ g: e.g, f: e.f, r: e.r }));
+}
 // сколько людей в клубе: за столами, в поиске и с открытым приложением за последние 5 минут
 function online() {
   const seen = new Set(CL.activeNow()), at = new Set(), g = {}, w = {}; let queue = 0, nr = 0;   // w: сколько открытых комнат каждой игры ждут игроков
@@ -3262,7 +3346,9 @@ function online() {
     const ur = any && !R.started && UR.get(R.code); if (ur && !ur.pw && R.players.length < maxOf(R)) w[R.game] = (w[R.game] || 0) + 1;
   }
   for (const [k, Q] of Object.entries(MMQ)) for (const e of Q) if (e.ws.readyState === 1) { seen.add(e.uid); g[k] = (g[k] || 0) + 1; queue++; }
-  return { all: seen.size, g, w, play: at.size, queue, rooms: nr };
+  const d = {};   // d: сколько человек ждут соперника для дуэли
+  for (const e of DQ) if (e.ws.readyState === 1) { seen.add(e.uid); g[e.g] = (g[e.g] || 0) + 1; d[e.g] = (d[e.g] || 0) + 1; queue++; }
+  return { all: seen.size, g, w, d, play: at.size, queue, rooms: nr };
 }
 // сообщение всем открытым окнам игрока (задание выполнено, фишки и т. п.)
 const RL_CAP = 80, RL_RATE = 40;   // ограничение частоты сообщений от одного соединения (см. wss.on('connection'))
@@ -3353,6 +3439,7 @@ async function onMessage(ws, raw) {
       return send(R);
     }
     if (m.t == 'quick') return mmJoin(ws, m);   // быстрая игра: подбор соперника
+    if (m.t == 'duel') return dlJoin(ws, m);   // дуэль на фишки
     if (m.t == 'daily') return dailyJoin(ws, m);   // задача дня
     if (m.t == 'unquick') { mmLeave(ws); return; }
     if (ws.S && !ws.R) return specMsg(ws, m);
@@ -3486,7 +3573,7 @@ function onClose(ws, bye) {
     if (!R.players.some(q => q.ws)) {
       clearTimeout(R.tm);
       if (!R.started || R.over) { delete rooms[R.code]; specEnd(R); }
-      else R.gc = setTimeout(() => { if (!R.players.some(q => q.ws)) { clearTimeout(R.tm); delete rooms[R.code]; specEnd(R); } }, GRACE + 30000);
+      else R.gc = setTimeout(() => { if (!R.players.some(q => q.ws)) { if (R.duel) dlVoid(R); clearTimeout(R.tm); delete rooms[R.code]; specEnd(R); } }, GRACE + 30000);
     } else {
       if (R.started && R.over && !R.daily && !p.bot) {
         if (bye) { p.ag = false; p.agT = 0; }
@@ -3506,7 +3593,8 @@ process.on('uncaughtException', e => console.error('uncaughtException:', e && e.
 let stopping = false;
 for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => {
   if (stopping) return; stopping = true;
-  Promise.race([Promise.all([CL.flushAll(), BC && !BC.done ? bcSave() : null]), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).then(() => process.exit(0));
+  const back = Promise.all(Object.values(rooms).filter(R => R.duel && !R.duel.r).map(dlVoid)).catch(() => {});   // идущие дуэли прерываются: взносы возвращаем
+  Promise.race([Promise.all([back.then(() => CL.flushAll()), BC && !BC.done ? bcSave() : null]), new Promise(r => setTimeout(r, 4000))]).catch(() => {}).then(() => process.exit(0));
 });
 srv.listen(process.env.PORT || 3000, () => {
   db.migrate().catch(e => console.error('migrate:', e.message));
