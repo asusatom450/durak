@@ -995,7 +995,7 @@ const CARDS = new Map();   // картинки результатов для «�
 const urGame = g => (GAMES.includes(g) ? g : 'durak');
 // сколько человек помещается за столом
 const seatMax = g => ({ mafia: 12, bowling: BW_MAX, eye: EY_MAX, rainbow: RB_MAX, croc: CR_MAX, durak: 6 })[g] || 2;
-// что происходит за столом: сколько людей, идёт ли партия, кто сидит (фото — только если игрок разрешил показывать его в рейтингах)
+// что происходит за столом: сколько людей, идёт ли партия, кто сидит (фото — если игрок не скрыл его из рейтингов)
 function urLive(code, uid) {
   const R = rooms[code]; if (!R) return null;
   const on = !!(R.started && !R.over), P = R.players.filter(p => on ? !p.left : p.bot || p.ws), H = P.filter(p => !p.bot);
@@ -1100,7 +1100,7 @@ async function clubApi(b) {
   }
   else if (a == 'show') res = await CL.showSet(me.uid, b.ids);   // витрина медалей
   else if (a == 'pic') res = await CL.picSet(me.uid, b.on);   // показывать фото в рейтингах
-  else if (a == 'week') return { week: CL.weekView(me.uid) };
+  else if (a == 'week') return { week: await CL.weekFull(me.uid) };
   else if (a == 'friends') return await CL.friendsView(me.uid);
   else if (a == 'fr_add') res = await CL.friendAdd(me.uid, String(b.to || ''));
   else if (a == 'fr_ok' || a == 'fr_no') res = await CL.friendAnswer(me.uid, String(b.u || ''), a == 'fr_ok');
@@ -1204,7 +1204,7 @@ const srv = http.createServer((q, r) => {
       if (q.url.startsWith('/api/online')) return json(online());
       const gp = new URL(q.url, 'http://x').searchParams, g = GAMES.includes(gp.get('g')) ? gp.get('g') : 'durak';
       if (q.url.startsWith('/api/rules')) { const h = RULES_BY[gp.get('g')]; return json({ html: h ? h + '\n\n' + CLUB_RULES : '' }); }
-      if (q.url.startsWith('/api/top')) {   // лучшие игроки: медали с витрины, рамка и фото (если игрок разрешил) из профиля клуба
+      if (q.url.startsWith('/api/top')) {   // лучшие игроки: медали с витрины, рамка и фото (если игрок не скрыл его) из профиля клуба
         const L = await db.top(10, g), C = await Promise.all(L.map(u => u.uid ? CL.get(u.uid).catch(() => null) : null));
         return json(L.map((u, i) => ({ name: u.name, rating: u.rating, games: u.games, wins: u.wins, md: CL.showcase(C[i]), vip: CL.vipOn(C[i]), fr: C[i] ? C[i].eq.frame || '' : '', fd: CL.cuOf(C[i], 'frame'), ph: CL.picOf(C[i]) })));
       }

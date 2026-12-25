@@ -635,7 +635,7 @@ const fresh = (uid, info) => ({
   uid, name: info.name || 'Игрок', photo: info.photo || '', chips: START_CHIPS, streak: 0, best: 0, last: '', seen: '',
   q: null, own: [], eq: { ...DEF }, gp: 0, at: Date.now(), ref: '', refOk: false, refs: 0, crowns: 0, champ: null, wres: null,
   recent: [], calls: null, inc: null, pm: true, mute: false, push: '', rk: 0,
-  lg: 0, ach: {}, achd: [], show: [], pic: false, chats: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
+  lg: 0, ach: {}, achd: [], show: [], nopic: false, chats: [], gs: [], fr: [], frq: [], trophies: 0, ls: 0, dly: null, ares: null, dres: null
 });
 const C = new Map(), loading = new Map(), dirty = new Set(), active = new Map();
 let flushT = null;
@@ -696,7 +696,7 @@ function view(c) {
     ssn: ssView(c), sres: c.sres || null, tr: trOn(c), tro: trCan(c) ? (c.trs ? 2 : 1) : 0, trL: trHad(c) ? -1 : Math.max(0, TR_GAMES - (c.tg || 0)), trD: TR_DAYS, ttl: vipOn(c) ? c.ttl || '' : '', ttls: ttlMine(c),
     gnew: c.gnew || [], gf: Object.fromEntries((c.gifts || []).map(g => [g.id, g.n])),
     wn: wnView(c), dl: dlView(c),
-    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !!c.pic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
+    lg: c.lg || 0, ach: c.ach || {}, achd: c.achd || [], show: c.show || [], pic: !c.nopic, chn: (c.chats || []).length, frn: (c.fr || []).length, frq: (c.frq || []).length, trophies: c.trophies || 0, ares: c.ares || null, dres: c.dres || null
   };
 }
 // Вход в клуб (экран игры открылся): серия входов, награда дня, приглашение
@@ -1117,6 +1117,7 @@ async function chatsFinalize(wid) {
 }
 async function chatTop(chatId, uid) {
   const d = await chatGet(chatId); if (d.wid !== WK.id) await chatClose(d);
+  await warm(chatRows(d).slice(0, 20).map(([u]) => u));
   return { id: d.id, title: d.title, ends: weekEnd(), rows: chatRows(d).slice(0, 20).map(([u, e]) => ({ n: e.n, p: e.p, g: e.g || 0, me: u === uid, md: showcase(cached(u)), vip: vipOn(cached(u)), fr: (cached(u) || { eq: {} }).eq.frame || '', fd: cuOf(cached(u), 'frame'), ph: picOf(cached(u)) })) };
 }
 // текст для команды /top в группе
@@ -1135,6 +1136,13 @@ async function chatsOf(uid) {
 }
 async function chatDead(chatId, dead) { const d = await chatGet(chatId); if (d.dead !== dead) { d.dead = dead; chatSave(d); } }
 const weekView = lgView;
+// фото, рамка и медали берутся из профиля. Кто давно не заходил, того в памяти нет: перед показом таблицы подгружаем (не дольше 1,5 с)
+const warm = L => { const n = [...new Set(L)].filter(u => u && !cached(u)); return n.length ? Promise.race([Promise.all(n.map(u => get(u).catch(() => null))), sleep(1500)]) : null; };
+async function weekFull(uid) {
+  weekCheck(); const e = WK.pts[uid];
+  await warm([...(e && e.lg != null ? lgGroup(WK, e) : []), ...Object.entries(WK.pts).filter(([, x]) => x.p > 0).sort((a, b) => b[1].p - a[1].p).slice(0, 10).map(([u]) => u)]);
+  return lgView(uid);
+}
 // итоги недели по группам лиг: призы тройке и десятке, пятёрка поднимается, пятёрка опускается, первый в группе получает корону
 async function finalize(W) {
   if (!W || W.done) return;
@@ -1312,9 +1320,9 @@ function achSet(c, id, v, mode, out) {
 }
 // ---------- витрина: до 3 медалей, которые видят другие игроки ----------
 const SHOW_MAX = 3;
-// фото из Telegram в общих рейтингах: только если игрок сам разрешил (по умолчанию выключено)
-const picOf = c => (c && c.pic && c.photo) || '';
-async function picSet(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.pic = !!on; save(c); return { ok: true }; }
+// фото из Telegram в общих рейтингах: показывается всем, пока игрок сам не скрыл его (nopic). Старое поле pic больше не читается
+const picOf = c => (c && !c.nopic && c.photo) || '';
+async function picSet(uid, on) { const c = await get(uid); if (!c) return { err: 'Профиль не найден' }; c.nopic = !on; save(c); return { ok: true }; }
 async function showSet(uid, ids) {
   const c = await get(uid); if (!c) return { err: 'Профиль не найден' };
   const L = [...new Set((Array.isArray(ids) ? ids : []).map(String))];
@@ -1703,7 +1711,7 @@ module.exports = {
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
-  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, weekView, statsText, stat, activeNow, touch, flushAll, has,
+  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, weekView, weekFull, statsText, stat, activeNow, touch, flushAll, has,
   giveChips, players, findPlayers, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
