@@ -138,7 +138,7 @@ function pub(r, uid, live, best) {
   const p = isPaid(r);
   return { code: r.code, g: r.game, name: r.name, oname: r.oname, ic: r.ic || '', col: r.col || '', wg: wkGames(r), best: best === r, king: k ? { n: k.n, w: k.w, me: k.uid === uid } : null, sz: L.sz || 0, max: L.max || 0, over: !!L.over, here: !!L.here, wait: !!L.n && !L.on && !L.over && L.sz < L.max,
     seats: r.pw && r.owner !== uid ? [] : L.seats || [],   // кто сидит за паролем, посторонним не показываем
-    tr: L.n ? !!L.tr : !!r.tr, pair: L.n ? !!L.pair : !!r.pair, sn: L.sn || 0,
+    tr: L.n ? !!L.tr : !!r.tr, pair: L.n ? !!L.pair : !!r.pair, sn: L.sn || 0, stk: L.stk || 0,
     lock: !!r.pw, n: L.n || 0, on: !!L.on, mine: r.owner === uid, ends: p ? starAt(r) : r.last + TTL, paid: p, vip: (r.vip || 0) > Date.now(), bought: p && !!r.bought, top: p && r.top ? Object.keys(r.top).length : 0 };
 }
 // список комнат игры: сначала те, где сейчас кто-то есть; пустые чужие не показываем, их находят поиском по названию

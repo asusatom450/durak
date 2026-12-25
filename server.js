@@ -999,7 +999,7 @@ const seatMax = g => ({ mafia: 12, bowling: BW_MAX, eye: EY_MAX, rainbow: RB_MAX
 function urLive(code, uid) {
   const R = rooms[code]; if (!R) return null;
   const on = !!(R.started && !R.over), P = R.players.filter(p => on ? !p.left : p.bot || p.ws), H = P.filter(p => !p.bot);
-  return { n: H.length, on, over: !!R.over, sz: P.length, max: maxOf(R), tr: !!R.tr, pair: !!R.pair, sn: (R.spec || []).length, here: !!uid && H.some(p => p.uid === uid),
+  return { n: H.length, on, stk: on ? (R.duel ? R.duel.f : 0) : R.stk || 0, over: !!R.over, sz: P.length, max: maxOf(R), tr: !!R.tr, pair: !!R.pair, sn: (R.spec || []).length, here: !!uid && H.some(p => p.uid === uid),
     seats: P.slice(0, 6).map(p => p.bot ? { b: 1 } : { n: p.name, ph: CL.picOf(CL.cached(p.uid)), fr: p.fr || '', fd: p.fd || null }) };
 }
 UR.setWeek(() => CL.weekOf()); UR.setDay(() => CL.dayOf());
@@ -1410,7 +1410,7 @@ function canTr(R, i, c) {
   if (!R.tr || i !== R.def || !R.table.length || R.table.length >= 6 || !R.table.every(t => !t.d && t.a.r === c.r)) return false;
   const j = nxtFoe(R, i); return j >= 0 && j !== i && R.players[j].hand.length > R.table.length;
 }
-function transfer(R, i, k) { const j = nxtFoe(R, i); R.mv++; R.table.push({ a: R.players[i].hand.splice(k, 1)[0] }); R.att = i; R.def = j; }
+function transfer(R, i, k) { const j = nxtFoe(R, i); R.mv++; R.table.push({ a: R.players[i].hand.splice(k, 1)[0] }); R.att = i; R.def = j; dkOut(R, i); }
 function start(R) { R.mv++;
   R.players = R.players.filter(p => p.bot || (p.ws && !p.left));
   R.players.forEach(p => { p.off = false; clearTimeout(p.tm); });
@@ -3077,6 +3077,7 @@ function stateFor(R, i) {
   const st = stateFor0(R, i);
   st.sn = (R.spec || []).length;
   if (R.duel) st.duel = { f: R.duel.f, n: R.duel.u.length, r: R.duel.r || null };
+  if (rsRoom(R) && (!R.started || R.over)) st.stk = { f: R.stk || 0, ok: R.players.map((p, j) => (R.stk && (R.started ? p.ag && p.agf === R.stk : p.sk === R.stk) ? j : -1)).filter(j => j >= 0) };
   if (R.daily) st.daily = { type: R.daily.type, res: R.dres || null };
   if (R.over && !R.daily) { st.ag = R.players.map((p, j) => (p.ag ? j : -1)).filter(j => j >= 0); st.agIn = R.agAt ? Math.max(0, R.agAt - Date.now()) : 0; }
   return st;
@@ -3132,7 +3133,7 @@ const err = (ws, m) => ws.send(JSON.stringify({ err: m }));
 function toLobby(R) {
   R.started = false; R.over = false; R.mf = null; R.rres = null; R.result = null; R.duel = null; R.mv++;
   R.players = R.players.filter(p => p.bot || p.ws);   // кто на связи, остаётся, даже если выходил из прошлой партии
-  R.players.forEach(p => { p.off = false; p.left = false; p.fin = false; p.auto = false; p.ag = false; clearTimeout(p.tm); p.lc = 0; }); clearTimeout(R.agTm); R.agAt = 0;
+  R.players.forEach(p => { p.off = false; p.left = false; p.fin = false; p.auto = false; p.ag = false; p.sk = 0; clearTimeout(p.tm); p.lc = 0; }); clearTimeout(R.agTm); R.agAt = 0;
 }
 // новый игрок за столом; A — результат auth() с профилем клуба (A.cl): рамка аватара и редкий шар
 function addPlayer(ws, A, name, R) {
@@ -3199,8 +3200,11 @@ function agStart(R) {
   }
   R.players = R.players.filter(p => p.bot || p.ws);
   R.players.forEach(p => { if (!p.bot) { p.left = false; p.fin = false; } p.ag = false; });
-  const du = R.duel; R.duel = null; AGAIN[R.game](R);
-  if (du && R.started) sys(R, '⚔️ Реванш: обычная партия, без взноса');
+  const du = R.duel; R.duel = null;
+  // реванш на фишки: только если на этот взнос согласились все, кто садится играть
+  let no = ''; if (rsRoom(R) && R.stk && R.players.length >= 2 && R.players.every(p => !p.bot && p.agf === R.stk)) no = rsHold(R);
+  AGAIN[R.game](R);
+  if (R.duel) rsBegun(R); else if (du && R.started) sys(R, '⚔️ Реванш: обычная партия, без взноса' + (no ? '. ' + no : ''));
   send(R);
 }
 function agCheck(R) {
@@ -3211,9 +3215,11 @@ function agCheck(R) {
   if (!wait.length) { if (enough || H.length === 1 && R.agSolo) return agStart(R); yes.forEach(p => { p.ag = false; }); clearTimeout(R.agTm); R.agAt = 0; return; }
   if (enough && !R.agAt) { R.agAt = Date.now() + AG_MS; R.agTm = setTimeout(() => { if (R.over && R.agAt && rooms[R.code] === R) agStart(R); }, AG_MS); }
 }
-function agMsg(R, i) {
-  const p = R.players[i]; if (p.ag) return;
-  p.ag = true; R.agSolo = here(R).length === 1 && !blink(R).length; agCheck(R);   // за столом один: новая партия или лобби сразу
+function agMsg(R, i, f) {
+  const p = R.players[i]; f = rsRoom(R) && R.stk && f === R.stk ? f : 0;
+  if (f) { const c = CL.cached(p.uid), e = c ? CL.dlCan(c, f) : 'Не получилось, попробуйте ещё раз'; if (e) return notify(p, { ev: 'chatno', text: e }); }
+  if (p.ag && (!f || p.agf === f)) return;
+  p.ag = true; p.agf = f; R.agSolo = here(R).length === 1 && !blink(R).length; agCheck(R);   // за столом один: новая партия или лобби сразу
 }
 async function mmJoin(ws, m) {
   if (ws.S) specLeave(ws);
@@ -3378,6 +3384,59 @@ function dlDone(R, w, short) {
   return Promise.all(D.u.map((u, i) => CL.dlEnd(u, D.id, D.r[i], w === i || w < 0).catch(e => console.error('duel end:', u, e.message))));
 }
 const dlVoid = R => dlDone(R, -1, true);
+// ---------- игра на фишки в комнате: с друзьями или в комнате игроков ----------
+// Взнос (R.stk) предлагает любой за столом. Каждый соглашается сам (p.sk — на какую сумму), сменилась сумма — согласие снимается.
+// Фишки списываются у всех разом, когда партия начинается; до этого можно передумать.
+const rsRoom = R => DL_G.includes(R.game) && !R.quick && !R.daily;
+async function rsSet(ws, R, m) {
+  const p = ws.p, f = m.f, no = t => notify(p, { ev: 'chatno', text: t }), ok = () => ws.R === R && ws.p === p && !R.started && R.players.includes(p);
+  if (!ok()) return; if (!rsRoom(R)) return no('В эту игру на фишки не играют');
+  const now = Date.now(); if (now - (p.skAt || 0) < 300) return; p.skAt = now;
+  if (f === 0 || m.on === false) {
+    if (m.t == 'stok') p.sk = 0; else if (R.stk) { R.stk = 0; R.players.forEach(q => { q.sk = 0; }); sys(R, `${p.name}: играем без взноса`); }
+    return send(R);
+  }
+  if (R.pair) return no('Пара на пару играют без фишек. Выберите «Каждый за себя»');
+  const c = p.prof && p.uid ? await CL.get(p.uid).catch(() => null) : null; if (!ok()) return;
+  if (!c) return no('На фишки играют, когда клуб открыт в Telegram');
+  const e = CL.dlCan(c, f); if (e) return no(e);
+  if (m.t == 'stok' && f !== R.stk) { no('Взнос изменили, проверьте сумму'); return send(R); }
+  if (R.stk !== f) {
+    R.stk = f; R.players.forEach(q => { q.sk = 0; });
+    if (R.players.some(q => q.bot)) R.players = R.players.filter(q => !q.bot);
+    sys(R, `⚔️ ${p.name} предлагает взнос ${f} 🪙. Партия начнётся, когда согласятся все`);
+  }
+  p.sk = f; send(R);
+}
+// списать взносы у всех за столом. '' — готово (R.duel заведён), иначе объяснение; фишки при отказе ни у кого не пропадают
+function rsHold(R) {
+  const P = R.players, f = R.stk, C = P.map(p => (p.bot || !p.prof ? null : CL.cached(p.uid)));
+  if (P.length < 2 || P.length > dlMax(R.game) || C.some(c => !c)) return 'Не удалось собрать взносы, попробуйте ещё раз';
+  for (let i = 0; i < P.length; i++) { const e = CL.dlCan(C[i], f); if (e) { P[i].sk = 0; notify(P[i], { ev: 'chatno', text: e }); return `${P[i].name} сейчас не может внести взнос`; } }
+  if (C.some((c, i) => C.some((o, j) => j > i && !CL.dlPair(c, o)))) return `Без VIP с одним и тем же игроком можно сыграть на фишки ${CL.DL_PAIR} раза в день. Сейчас можно сыграть без взноса`;
+  const id = R.code + Date.now().toString(36), L = [];
+  for (const c of C) { if (CL.dlHold(c, f, id)) break; L.push({ c, i: id }); }
+  if (L.length !== C.length || !CL.dlStart(L, id, R.game)) { for (const x of L) CL.dlBack(x.c.uid, id).catch(e => console.error('room back:', e.message)); return 'Не удалось собрать взносы, фишки вернулись'; }
+  R.duel = { f, id, u: P.map(p => p.uid), r: null }; return '';
+}
+// партия открылась; если нет — взносы сразу возвращаются
+function rsBegun(R) {
+  const n = R.duel.u.length;
+  if (!R.started || R.over || R.players.length !== n) { console.error('room duel did not start', R.game); dlVoid(R); R.duel = null; return; }
+  sys(R, `⚔️ Игра на фишки: взнос ${R.duel.f}, победитель заберёт ${R.duel.f * n} 🪙` + (n > 2 ? '. Банк берёт тот, кто первым останется без карт' : ''));
+}
+async function rsGo(ws, R, m) {
+  const no = t => ws.p && notify(ws.p, { ev: 'chatno', text: t });
+  const bad = () => { const P = R.players; if (P.length < 2) return 'Нужен ещё один игрок'; const w = P.filter(p => p.bot || !p.ws || p.sk !== R.stk); return w.length ? 'Ждём согласия: ' + w.map(p => p.name).join(', ') : ''; };
+  let e = bad(); if (e) return no(e);
+  await Promise.all(R.players.map(p => CL.get(p.uid).catch(() => null)));
+  if (R.started || !R.stk || rooms[R.code] !== R || ws.R !== R) return;   // пока ждали базу, партию начали или стол опустел
+  e = bad(); if (e) { no(e); return send(R); }
+  e = rsHold(R); if (e) { R.players.forEach(p => { if (p.sk) notify(p, { ev: 'chatno', text: e }); }); return send(R); }   // причину видят все за столом
+  R.players.forEach(p => { p.sk = 0; });
+  try { if (R.game === 'chess') chStart(R, +m.tc); else AGAIN[R.game](R); } catch (x) { console.error('room duel:', x && x.stack || x); R.started = false; }
+  rsBegun(R); send(R);
+}
 // кто сейчас ждёт соперника: только те, с кем этот игрок правда может сыграть. Свежие вызовы первыми
 async function dlWait(uid) {
   const c = CL.cached(uid) || await CL.get(uid); if (!c) return [];
@@ -3553,7 +3612,14 @@ async function onMessage(ws, raw) {
       sys(R, stn ? `🎵 Радио: ${stn.name} (запустил ${R.players[i].name})` : `🔇 Радио выключено (${R.players[i].name})`);
       return send(R);
     }
-    if (m.t == 'again' && R.game !== 'mafia') { if (R.over && !R.daily) { agMsg(R, i); if (R.over) send(R); } return; }
+    if (m.t == 'stake' || m.t == 'stok') return rsSet(ws, R, m);   // взнос в комнате: предложить, согласиться, отменить
+    if (R.stk && !R.started) {
+      if (m.t == 'start') return rsGo(ws, R, m);
+      if (m.t == 'bot') return notify(R.players[i], { ev: 'chatno', text: 'На фишки играют только живые люди' });
+      if (m.t == 'dmode' && m.pair) { R.stk = 0; sys(R, 'Взнос отменён: пара на пару играют без фишек'); }
+      else if (m.t == 'dmode' && !!m.tr !== !!R.tr) R.players.forEach(p => { p.sk = 0; });   // правила сменились: согласие спрашиваем снова
+    }
+    if (m.t == 'again' && R.game !== 'mafia') { if (R.over && !R.daily) { agMsg(R, i, m.f); if (R.over) send(R); } return; }
     if (R.game === 'mafia' && m.t == 'chat') { mfChat(R, i, m); return send(R); }
     if (R.game === 'croc' && m.t == 'chat') { crChat(R, i, m); return send(R); }
     if (m.t == 'chat') {

@@ -1711,7 +1711,7 @@ module.exports = {
   supLeft, supMark, supReset,
   chatJoin, chatHas, chatTopText, chatsOf, chatDead,
   CUSTOM, cbOn, cbOf, cbSet, cbInvoice, cbPre, cbPaid, cbRefund, CB_PRICE, CB_DAYS,
-  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, weekView, weekFull, statsText, stat, activeNow, touch, flushAll, has,
+  init, get, cached, visit, view, buy, equip, setMute, setPcol, PCOL_N, setLw, lwOf, ban, unban, isBanned, markPM, ev, game, call, DL_PAIR, weekView, weekFull, statsText, stat, activeNow, touch, flushAll, has,
   giveChips, players, findPlayers, worth, ACH, TIERS, TIER_N, achPct, achList, LEAGUES, achEv, showSet, showcase, picSet, picOf, friendAdd, friendAnswer, friendDel, friendsView, arenaReg, arenaView, arenaLive, dailyOf, dailyView, dailyResult, dailyDoneBy, AR_GN,
   get DY() { return DY; },
   CAT, DEF, dayOf, weekOf, _t: { finalize, streakJob, dailyQuests, weekEnd, get WK() { return WK; }, set WK(v) { WK = v; }, jobs: () => jobs, arenaFinish, arenaJob, get AR() { return AR; }, set AR(v) { AR = v; }, dailyFinish, get DYv() { return DY; }, set DYv(v) { DY = v; } }
